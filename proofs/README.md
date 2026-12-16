@@ -20,14 +20,16 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 
 For a fixed matrix, choose either profile, any message and any target commitment. Consider the fraction of masks that produce that target **before rejection**. Section 4 bounds the average of this fraction over a uniform matrix, even when all three choices depend on the matrix.
 
-[PointMass.lean](PointMass.lean) proves `pointMass` under the two hypotheses in `ProjectionBounds`. It multiplies out the denominators to express the strict bound $2^{-2303}$ using only natural numbers. The theorem is conditional. It gives no guarantee about a particular deployed key.
+**Both rank properties are proved for both profiles.** [MatrixRank.lean](MatrixRank.lean) combines them in `expandedPointMass`. For uniform expanded NTT matrices and uniform mask offsets the mean probability is strictly below $2^{-2303}$. The choices of profile, output translation and target can all depend on the matrix. This is a pre-rejection average. It gives no bound of that size for an individual fixed key.
+
+[PointMass.lean](PointMass.lean) multiplies out the denominators to use natural numbers. Its intermediate theorem `pointMass` takes two counting hypotheses. The following modules supply both for the concrete model.
 
 - `digitDistance` and `translated` show that the square of a target count is bounded by the number of close ordered pairs. Translation cancels, so this bound works for every message.
 - [Counts.lean](Counts.lean) proves the sum over common-zero patterns in `averageClose`, the average-of-squares inequality in `squareSum` and the two-profile calculation in `twoProfiles`. Each profile keeps its own count of masks.
 - `numeric` checks the strict numerical inequality with kernel arithmetic. `numericLimit` shows that the same estimate is too large to certify $2^{-2304}$. The actual maximum could be smaller. `slotResidue` and `maskSize` check the coordinate injection and minimum width used in the model.
 - `hintDistance` separately checks the §7 error bound of 523777 for either value of a hint bit, including a hint that an honest signer would never generate.
 
-The two counting bounds in `ProjectionBounds` concern the number theoretic transform (NTT). For a difference with exactly $d$ common zero positions across the five polynomials, they bound the fraction of pairs in that pattern by $262437^{-5d}$ and the fraction of close matrices for a fixed pair by $(1047553/8380417)^{6(256-d)}$. These are separate counting obligations. Neither uses signatures observed in the experiments.
+The two counting bounds in `ProjectionBounds` concern the number theoretic transform (NTT). For a difference with exactly $d$ common zero positions across the five polynomials, they bound the fraction of pairs in that pattern by $262437^{-5d}$ and the fraction of close matrices for a fixed pair by $(1047553/8380417)^{6(256-d)}$. Both counts follow from the coordinate properties below. Neither uses signatures observed in the experiments.
 
 ### Evaluation and interpolation
 
@@ -44,7 +46,15 @@ The two counting bounds in `ProjectionBounds` concern the number theoretic trans
 | `MaskRank` — with the second mask and the pattern fixed, some $1280-5d$ entries of the first mask determine the rest. | `sourceCount` counts pairs using the whole second mask and only those entries of the first. |
 | `MatrixRank` — for a fixed mask pair, some $7680-k$ matrix entries and $k=6(256-d)$ selected image differences together determine the matrix. | `matrixCount` uses only 1047553 possibilities for each of those $k$ differences on the proximity event. |
 
-[MaskRank.lean](MaskRank.lean) proves `maskRank160` and `maskRank320` for the actual evaluation pattern, including the all-zero and no-zero cases. For each of the five mask polynomials, keep the highest $256-d$ coefficients. At the other $d$ evaluation constraints, the two candidate masks must both agree with the fixed second mask. Interpolation gives equality in the field, and each mask width is smaller than the modulus, so equality of offsets follows. The matrix property is still open. The mask widths are 524483 and 262437. Matrix-dependent profile selection, translation and target choice are all allowed.
+[MaskRank.lean](MaskRank.lean) proves `maskRank160` and `maskRank320` for the actual evaluation pattern, including the all-zero and no-zero cases. For each of the five mask polynomials, keep the highest $256-d$ coefficients. At the $d$ common zeros, the two candidate masks must both agree with the fixed second mask. Interpolation gives equality in the field, and each mask width is smaller than the modulus, so equality of offsets follows.
+
+[MatrixRank.lean](MatrixRank.lean) proves `matrixRank160` and `matrixRank320`. The expanded matrix is stored in NTT order, as in the signer's row dot products. The masks and output are in coefficient order. Write $h=256-d$.
+
+1. For each active frequency, choose a column where the two transformed masks differ. In each of six rows retain the other four entries. At each common zero retain all five.
+2. Read the highest $h$ coefficients of each output difference. At the $d$ common zeros the transformed difference vanishes. Interpolation determines each full output difference.
+3. At an active frequency the four retained entries give the same terms for any two candidate matrices. Cancel the nonzero mask difference in the remaining term to identify the omitted entry.
+
+This retains $7680-6h$ matrix coordinates and reads exactly $6h$ output coefficients. In particular, equal masks require no output reads. The theorem uses all 7680 uniform field entries. It does not replace that distribution with a short seed.
 
 ## Key recovery and verification bounds
 
@@ -56,4 +66,4 @@ The two counting bounds in `ProjectionBounds` concern the number theoretic trans
 
 ## Open work
 
-The matrix coordinate property and the connection to the signer in §4, the link from ring arithmetic to the shared postcheck, composition across adaptive signing requests, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.
+The connection to the implemented signer, the link from ring arithmetic to the shared postcheck, composition across adaptive signing requests, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.

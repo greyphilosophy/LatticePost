@@ -143,8 +143,8 @@ theorem fromRanks (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
   ⟨sourceCount b wide uniform masks, matrixCount b matrices⟩
 
 /-- §4 with all counting and averaging discharged for the concrete dimensions.
-    It remains to prove the two coordinate separation statements for the ring
-    operations and identify the translated images with those of the signer. -/
+    MaskRank.lean and MatrixRank.lean discharge the coordinate conditions
+    for the concrete transform model in expandedPointMass. -/
 theorem pointMassFromRanks
     (a : Box Matrix (Mask 524483)) (b : Box Matrix (Mask 262437))
     (ua : a.draws = (tuples 1280 524483).xs) (ub : b.draws = (tuples 1280 262437).xs)

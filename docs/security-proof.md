@@ -92,6 +92,8 @@ An implementation of the reduction keeps a classical override dictionary, with t
 
 ## 4. A point-mass bound uniform over messages
 
+[Lean verification](../proofs/README.md#how-often-can-a-commitment-occur) covers the strict numerical bound in this section for uniform expanded matrices. The `expandedPointMass` theorem enumerates matrices in NTT coordinates and offsets in coefficient coordinates. It allows a separate output translation, target and profile for each matrix. It makes no assumption of uniformity after rejection.
+
 **Lemma 3.** Let $\epsilon(A)=\max_{m,w}\Pr_{y\gets Y_m}[D(Ay)=w]$ where the draw is uniform **before** rejection. With $p_0=(4\gamma+1)/q$,
 
 $$
