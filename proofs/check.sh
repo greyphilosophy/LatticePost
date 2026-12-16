@@ -8,7 +8,7 @@ export LEAN_PATH="$build"
 lean --version
 for module in LatticePost Counts PointMass Space Ranks Bounds Modulus Interpolation \
     MaskRank MatrixRank Translation Classical Setup Residual Simulator \
-    Theorem1 GameChecks Witness Distinguisher Theorem2 RecoveryChecks Target; do
+    Theorem1 GameChecks Witness Distinguisher Theorem2 RecoveryChecks Target ForgeryGame; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
