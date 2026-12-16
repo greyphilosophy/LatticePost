@@ -29,6 +29,12 @@ For a fixed matrix, choose either profile, any message and any target commitment
 
 The two counting bounds in `ProjectionBounds` concern the number theoretic transform (NTT). For a difference with exactly $d$ common zero positions across the five polynomials, they bound the fraction of pairs in that pattern by $262437^{-5d}$ and the fraction of close matrices for a fixed pair by $(1047553/8380417)^{6(256-d)}$. These are separate counting obligations. Neither uses signatures observed in the experiments.
 
+### Evaluation and interpolation
+
+[Modulus.lean](Modulus.lean) proves the divisor and cancellation facts for 8380417. It checks that the 256 points $1753^{2\,\mathrm{BitRev}_8(i)+1}$ from [FIPS 204 §2.5](https://doi.org/10.6028/NIST.FIPS.204) are distinct roots of $X^{256}+1$. These computations reduce in the Lean kernel.
+
+[Interpolation.lean](Interpolation.lean) proves `determine` by synthetic division. The highest $256-d$ coefficients and the values at any $d$ distinct evaluation points determine a polynomial. Taking all 256 points gives an injection, hence a bijection on the finite space. The proof defines the mathematical inverse by unique existence. This does not check a particular butterfly implementation.
+
 ### From algebra to counts
 
 [Ranks.lean](Ranks.lean) proves both counting bounds given two **coordinate separation** properties. Its `pointMassFromRanks` theorem uses all $8380417^{7680}$ matrices and both full uniform mask boxes. [Space.lean](Space.lean) proves the enumerations have the required sizes and no duplicates. It counts by injection, so the checker never materializes those spaces.
