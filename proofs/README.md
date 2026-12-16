@@ -271,6 +271,14 @@ For the count normalization let $L$ count strategy, block and signing-tape combi
 
 The rightmost column depends on the preceding hypotheses. Lean proves the mathematical counts for the restricted classical model. The cost of implementing the clients and reductions, the computational advantage bounds, concrete SHAKE, byte encodings and quantum queries remain outside this result.
 
+## Limits of the SelfTargetMSIS assumption
+
+The [parameter analysis](../docs/self-target.md) explains three results for the direct polynomial game.
+
+- [TargetSupport.lean](TargetSupport.lean) bounds the mass of possible targets under the independent uniform distribution for each fixed public column.
+- [CoverageCounts.lean](CoverageCounts.lean) proves a finite overlap inequality. [SyndromeCounts.lean](SyndromeCounts.lean) applies both rank proofs to the collision count for $Az+u$. [Coverage.lean](Coverage.lean) shows that fewer than $2^{-64}$ of uniform matrices are exceptional. [DenseWitnesses.lean](DenseWitnesses.lean) verifies more than $2^{18893}$ distinct admissible offers at every input and reply for each remaining matrix and every column. [QueryLimit.lean](QueryLimit.lean) shows why a bound on oracle calls alone fails, using a noncomputable choice of offers.
+- [ChallengeRank.lean](ChallengeRank.lean) bounds the number of public columns that allow two replies to share a response. [ResponseLists.lean](ResponseLists.lean) takes the zero count `FewZeros` as a hypothesis for the exceptional-column estimate. The external number-theoretic step and the adaptive sum over lists are explained in the analysis. The general game has no prior list requirement.
+
 ## Verification arithmetic
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.

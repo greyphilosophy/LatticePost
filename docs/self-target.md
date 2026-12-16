@@ -1,6 +1,6 @@
 # What supports the SelfTargetMSIS assumption?
 
-**No 128-bit work bound follows from the evidence reviewed here.** The direct reduction [in §7.1](security-proof.md#71-direct-polynomial-oracle) is a classical probability theorem. Its largest unresolved term concerns a solver that can choose its oracle input. This note separates that question from two easier calculations.
+**No 128-bit work bound follows from the evidence reviewed here.** The direct reduction [in §7.1](security-proof.md#71-direct-polynomial-oracle) is a classical probability theorem. Its largest unresolved term concerns a solver that can choose its oracle input. The results below explain why oracle query limits alone cannot settle the question and give a concrete bound for a restricted class of solvers.
 
 ## The exact claim we need
 
@@ -77,3 +77,35 @@ No union bound over targets is needed. For each $t$, averaging over the first dr
 [QueryLimit.lean](../proofs/QueryLimit.lean) proves a limitation in the existing classical oracle interface. On the same good matrices, for each public column and fixed input there exists a plan making one seed read and one expansion that attains the full score for **every** direct oracle. The plan is fixed before the oracle. Its continuation uses mathematical choice of a witness for each possible reply. The interface charges no cost for representing or evaluating this function.
 
 This rules out a bound below $1-2^{-64}$ based solely on query counts for the general polynomial game with at least those calls. It gives no efficient procedure, no conclusion about plans that arise specifically from the forgery reduction, and no signature. The direct reduction remains valid. Its hardness premise must restrict computation or exploit additional properties of the reduced solver.
+
+## A concrete bound when responses come from a prior list
+
+There is a positive result if we restrict **when** the solver chooses $z$. At each first query to a label, let the solver specify a list of possible $z$ vectors before it gets the fresh reply. The input and list may depend on the public instance, private randomness and the entire preceding transcript. The solver can choose among those vectors later and can choose $u$ after seeing the reply. A win must refer to the original list for that label. Repeated reads do not generate a new opportunity to specify a list.
+
+If these lists contain at most $L$ entries in total along any run, counting multiplicities, then in the classical uniform experiment
+
+$$
+\Pr[\text{success}]\le L/D + 2^{-1515}.
+$$
+
+| Total entries $L$ | Upper bound on success |
+| ---: | ---: |
+| $2^{64}$ | $2^{-161}$ |
+| $2^{128}$ | $2^{-97}$ |
+| $2^{223}$ | $1/4$ |
+
+The following argument explains why letting $u$ depend on the reply does not invalidate the bound.
+
+1. Suppose two distinct replies $c,c'$ admit witnesses with the same input and the same $z$. Subtraction gives $b(c-c')=u'-u$ modulo $q$. Every centered coefficient of that product is in $[-1448962,1448962]$, a set of $2897925$ values. This condition no longer mentions $A,w,z$.
+2. The integer coefficient vector of $c-c'$ is nonzero and has Euclidean norm at most $2\sqrt{49}=14$. The ring splits into 256 linear factors over the field. Since $14^{256}<q^{43}$, [Ngoc Khanh Nguyen, Lemma 3.2](https://fileserver-az.core.ac.uk/download/579864298.pdf#page=8) bounds the number $d$ of zero frequencies by 42. In this case the argument also follows from the integer matrix of multiplication by $c-c'$. Its determinant is nonzero since $X^{256}+1$ is irreducible over the rationals. Its columns are signed rotations, so Hadamard's bound gives magnitude at most $14^{256}$. Nullity $d$ modulo $q$ implies divisibility by $q^d$ by Smith normal form.
+3. For this pair, store the $d$ unconstrained transformed entries of each row of $b$ and the high $256-d$ coefficients of its product. The zero evaluations and high coefficients determine the product by interpolation. Division at the remaining frequencies recovers the other entries of $b$. Thus for uniform $b$ the fraction satisfying the necessary condition is at most $(2897925/q)^{6(256-d)}$. This counts the ring distribution directly.
+4. A union bound over fewer than $2^{452}$ ordered pairs costs less than $2^{-1515}$, charged **once** for the public column. Outside this event, every fixed input and $z$ can fit at most one reply. The fraction of replies covered by a list of length $l$ is at most $l/D$.
+5. Condition on a good public column and the history immediately before a fresh reply. This reply remains uniform. Sum the conditional bounds over first reads, padding with zero-length lists after termination, and take expectations. The sum of the list lengths on each path is at most $L$. Add the exceptional-column probability.
+
+[ChallengeRank.lean](../proofs/ChallengeRank.lean) and [ResponseLists.lean](../proofs/ResponseLists.lean) verify the subtraction, projection count, union over pairs **conditional on** the explicit hypothesis `FewZeros`, single-list count and numerical budgets. The number-theoretic lemma and the last adaptive summation are paper arguments. [The independent checks](../tests/proof_checks.py) include small split rings with rank loss.
+
+## Decision for the 128-bit claim
+
+The two results are compatible. A single reply can have many witnesses even when the possible $z$ vectors for different replies are disjoint. A program that sees $c$ first can have a large range of outputs while doing little work on any one input. The direct game permits that dependence. Neither the work cap nor the query cap implies a short prior list.
+
+Keep the direct theorem conditional. A convincing next result would control how often a **computationally bounded** strategy can produce a suitable $z$ after seeing the reply. It must cover the public column, adaptive grid labels and any preprocessing, or justify a restriction specific to the compiled solver. The work test still needs the separate Module-LWE bound and reduction costs. No security level for LatticePost or its implementation follows from these counts.

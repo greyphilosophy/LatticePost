@@ -229,6 +229,88 @@ class ProofChecks(unittest.TestCase):
             self.assertEqual(Fraction(work, 2**(132 + overhead)), Fraction(1, 16))
             self.assertEqual(Fraction(work, 2**(130 + overhead)), Fraction(1, 4))
 
+    def test_self_target_counts(self):
+        d = 2**49 * comb(256, 49)
+        width = 2**19 - BETA
+        radius = ALPHA + 1 + 49 * 4096
+        u = radius + 1
+        g = Q**1536
+        n = width**1280 * u**1536
+        price = u**6 * width**5
+        self.assertLess(16**1536 * d * 2**28956, g)
+        self.assertGreater(16**1536 * d * 2**28957, g)
+        excess = (price + Q**6)**256 - price**256
+        self.assertLess(excess * 2**65, price**256)
+        self.assertGreater(excess * 2**66, price**256)
+        self.assertLess(2 * g * 2**18893, n)
+        self.assertGreater(2 * g * 2**18894, n)
+        self.assertLess(14**256, Q**43)
+        self.assertGreater(14**256, Q**42)
+        narrow = 4 * radius + 1
+        self.assertLess(2**452 * narrow**1284 * 2**1515, Q**1284)
+        for entries, bits in [(64, 161), (128, 97), (223, 2)]:
+            self.assertLess(Fraction(2**entries, d) + Fraction(1, 2**1515),
+                            Fraction(1, 2**bits))
+
+    def test_all_shifts_in_split_ring(self):
+        # X^2 + 1 splits at ±5 modulo 13. Check every matrix and shift
+        # in the one-row, one-column version, including deficient ranks.
+        q, w = 13, 4
+        g, n = q**2, w**4
+        points = list(product(range(q), repeat=2))
+        collisions = 0
+        heavy = missing = 0
+        for a, b in points:
+            freq = Counter(((a*x - b*y + u) % q, (a*y + b*x + v) % q)
+                           for x, y, u, v in product(range(w), repeat=4))
+            c = sum(k*k for k in freq.values())
+            collisions += c
+            good = 2*g*c < 3*n*n
+            heavy += not good
+            self.assertGreaterEqual(g*c, n*n)
+            for s, t in points:
+                k = sum(count * freq[(x+s) % q, (y+t) % q]
+                        for (x, y), count in freq.items())
+                self.assertGreaterEqual(g*(c+k), 2*n*n)
+                missing += k == 0
+                if good:
+                    self.assertGreater(2*g*k, n*n)
+        self.assertEqual(heavy, 53)
+        self.assertGreater(missing, 0)
+        self.assertLessEqual(collisions * (w*w)**2, n*n * (w*w + q)**2)
+
+    def test_shared_response_in_split_ring(self):
+        # Allow a zero divisor (4 + X) as one challenge difference.
+        q = 17
+        points = list(product(range(q), repeat=2))
+        replies = [(0, 0), (1, 0), (4, 1)]
+        def mul(b, c):
+            x, y = b
+            z, t = c
+            return ((x*z - y*t) % q, (x*t + y*z) % q)
+        def near(p, bound):
+            return all(min(x, q-x) <= bound for x in p)
+        def sub(p, r):
+            return tuple((x-y) % q for x, y in zip(p, r))
+        exceptional = set()
+        ranks = set()
+        for c, d in product(replies, repeat=2):
+            if c == d:
+                continue
+            v = sub(c, d)
+            rank = sum((v[0] + root*v[1]) % q != 0 for root in (4, -4))
+            ranks.add(rank)
+            close = {b for b in points if near(mul(b, v), 2)}
+            self.assertLessEqual(len(close), 5**rank * q**(2-rank))
+            exceptional.update(close)
+        self.assertEqual(ranks, {1, 2})
+        self.assertTrue(0 < len(exceptional) < len(points))
+        # alpha*w - A*z may depend on b. Cover every possible value.
+        for b in set(points) - exceptional:
+            images = [mul(b, c) for c in replies]
+            for rhs in points:
+                self.assertLessEqual(sum(near(sub(rhs, y), 1) for y in images), 1)
+
     def test_complete_toy_distributions(self):
         self.assertTrue(__debug__, "Run with Python assertions enabled")
         self.assertEqual(small_experiment(), 192)

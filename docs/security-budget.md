@@ -118,7 +118,7 @@ where $\eta'$ is the auxiliary Module-LWE noise bound. Here the polynomial degre
 
 Lean checks the arithmetic in `parameterCheck` and `radiusLimit`. The external theorem itself is outside the formalization. This rules out that particular transfer at our parameters. It gives no evidence of an efficient forgery and does not turn the classical seed comparison into a quantum proof.
 
-See the [independent SelfTargetMSIS assessment](self-target.md) for the published cost models and a check of the target distribution at these parameters.
+The [independent SelfTargetMSIS assessment](self-target.md) compares the published cost models, rules out a proof from query counts alone and bounds success for lists of responses fixed before each fresh oracle reply. The direct reduction does not supply such a list bound.
 
 ## Optional seeded and buffer losses
 
