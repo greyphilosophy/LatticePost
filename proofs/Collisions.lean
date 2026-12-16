@@ -20,7 +20,7 @@ private theorem independent (x : X) (w : Table X V → Nat)
   simp only [test,exchange,stableW,constant,vs.size,← scaleL,← scale] at e
   exact (Nat.mul_comm _ _).trans e
 
-private theorem cell (x : X) (f : V → Nat) :
+theorem cell (x : X) (f : V → Nat) :
     total hs.xs (fun h => f (h x)) * m = n * total vs.xs f := by
   simpa only [Nat.one_mul,constant,hs.size,Nat.mul_one] using
     independent hs vs x (fun _ => 1) (fun _ _ => rfl) f
