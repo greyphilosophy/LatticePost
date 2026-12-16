@@ -24,7 +24,7 @@ For a fixed matrix, choose either profile, any message and any target commitment
 
 - `digitDistance` and `translated` show that the square of a target count is bounded by the number of close ordered pairs. Translation cancels, so this bound works for every message.
 - [Counts.lean](Counts.lean) proves the sum over common-zero patterns in `averageClose`, the average-of-squares inequality in `squareSum` and the two-profile calculation in `twoProfiles`. Each profile keeps its own count of masks.
-- `numeric` checks the strict numerical inequality with kernel arithmetic. `slotResidue` and `maskSize` check the coordinate injection and minimum width used in the model.
+- `numeric` checks the strict numerical inequality with kernel arithmetic. `numericLimit` shows that the same estimate is too large to certify $2^{-2304}$. The actual maximum could be smaller. `slotResidue` and `maskSize` check the coordinate injection and minimum width used in the model.
 - `hintDistance` separately checks the §7 error bound of 523777 for either value of a hint bit, including a hint that an honest signer would never generate.
 
 The two counting bounds in `ProjectionBounds` concern the number theoretic transform (NTT). For a difference with exactly $d$ common zero positions across the five polynomials, they bound the fraction of pairs in that pattern by $262437^{-5d}$ and the fraction of close matrices for a fixed pair by $(1047553/8380417)^{6(256-d)}$. These are separate counting obligations. Neither uses signatures observed in the experiments.
@@ -39,6 +39,14 @@ The two counting bounds in `ProjectionBounds` concern the number theoretic trans
 | `MatrixRank` — for a fixed mask pair, some $7680-k$ matrix entries and $k=6(256-d)$ selected image differences together determine the matrix. | `matrixCount` uses only 1047553 possibilities for each of those $k$ differences on the proximity event. |
 
 These properties require a proof for the actual ring and transform. The model currently takes the unrounded image and the zero pattern as inputs. The mask widths are 524483 and 262437. Matrix-dependent profile selection, translation and target choice are all allowed.
+
+## Key recovery and verification bounds
+
+[Bounds.lean](Bounds.lean) proves the following individual claims.
+
+- `shift196` bounds each signed negacyclic product coefficient by 196 given 49 terms and input coefficients of magnitude at most four.
+- `uniformWitness` bounds the fraction of **uniform replacement** values of $t$ with a short witness by $2^{-26399}$. This holds for any fixed map from the $9^{2816}$ possible short pairs. Real key generation supplies a witness by construction. The reduction from real to uniform remains open.
+- `shortError` gives the §7 coefficient bound 724481 for every Boolean hint. `verificationIdentity` checks the modular identity assuming the decomposition of the full relation, and `differenceBound` checks the §8 coefficient bound 1448962. The forking argument remains open.
 
 ## Open work
 

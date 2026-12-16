@@ -101,6 +101,11 @@ def den : Nat := (q*s)^256
 set_option exponentiation.threshold 5000 in
 theorem numeric : (2^2303 : Nat)^2 * (2*num) < den := by decide +kernel
 
+set_option exponentiation.threshold 5000 in
+/-- The *estimate* in §4 cannot by itself certify one more binary digit.
+    This lower bound concerns the formula, not the true point mass. -/
+theorem numericLimit : den ≤ (2^2304 : Nat)^2 * (2*num) := by decide +kernel
+
 theorem maskSize (b : Bool) : 262437 ≤ width b + 2*196 := by
   cases b <;> decide
 
@@ -172,6 +177,7 @@ theorem pointMass (ks : List K) (nonempty : 0 < ks.length)
 #print axioms maskSize
 #print axioms averageClose
 #print axioms numeric
+#print axioms numericLimit
 #print axioms pointMass
 
 end PointMass
