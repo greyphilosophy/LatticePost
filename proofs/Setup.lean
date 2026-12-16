@@ -136,7 +136,7 @@ theorem averagePeak :
 
 /-- Existence of a full uniform random table. This construction is used only
     to define the finite probability space. Neither player lists the tables. -/
-private theorem tablesExist {A B : Type} [DecidableEq A] {n m : Nat}
+theorem tablesExist {A B : Type} [DecidableEq A] {n m : Nat}
     (dom : Space A n) (cod : Space B m) (z : B) :
     ∃ size, 0 < size ∧ Nonempty (Space (Table A B) size) := by
   have cover (xs : List A) : ∃ ts : List (Table A B), ∀ h : Table A B,
