@@ -2,7 +2,7 @@
 
 **Research draft · 16 December 2026 · version 1**
 
-Scope: [the two recovery profiles](../ML-DSA-65-intervals.mjs) with ideal randomness and an ideal challenge hash. This is a mathematical argument for review. It has not been peer reviewed or verified in a proof assistant.
+Scope: [the two recovery profiles](../ML-DSA-65-intervals.mjs) with ideal randomness and an ideal challenge hash. This is a mathematical argument for review. The [Lean guide](../proofs/README.md) identifies the parts checked by machine. The full argument still needs independent review and formal verification.
 
 ## Results at a glance
 

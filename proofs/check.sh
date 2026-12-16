@@ -1,0 +1,19 @@
+#!/bin/sh
+# Lean writes compiled modules only to a temporary directory.
+set -eu
+cd "$(dirname "$0")"
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+export LEAN_PATH="$build"
+lean --version
+for module in LatticePost; do
+    echo "Checking $module.lean"
+    lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
+        cat "$build/log"
+        exit 1
+    }
+    cat "$build/log"
+    if grep -E 'sorryAx|Lean.ofReduceBool|Lean.trustCompiler' "$build/log"; then
+        exit 1
+    fi
+done
