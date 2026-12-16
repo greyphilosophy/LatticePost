@@ -227,6 +227,19 @@ For $D=2^{49}\binom{256}{49}$, [FiberMoment.lean](FiberMoment.lean) and [Expecte
 
 These are averages for an independent uniform function shared by both runs. For a concrete fixed expansion the relevant parameter remains its own largest output probability. The result supplies no bound on that parameter for SHAKE and no estimate of Module-SIS hardness.
 
+### Conditional security budgets
+
+[SecurityBudget.lean](SecurityBudget.lean) applies `idealSISForgery` to the actual forgery game. Write $L$ for the number of settings and $N$ for the number of tables. The SIS count has denominator $LN^2$, the digest-collision count $LN$, and both the distinguishing gap and the honest win count $LN\cdot9^{2816}$. The proof keeps these denominators separate.
+
+For $K>0$, `forgeryBudget` assigns $1/K$ each to simulation, the Module-LWE gap, digest collision and the challenge term. It requires $Q P_{\rm SIS} K^2 \le 16$, allowing $4/K$ for the square root. It concludes $P_{\rm forge} \le 8/K$. Lean checks two instances, including the simulation and challenge arithmetic.
+
+| Theorem | $Q,q_S$ each at most | MLWE and collision each at most | SIS at most | Forgery at most |
+| --- | ---: | ---: | ---: | ---: |
+| `smallProbability` | $2^{64}$ | $2^{-131}$ | $2^{-322}$ | $2^{-128}$ |
+| `halfSuccess` | $2^{128}$ | $1/16$ | $2^{-132}$ | $1/2$ |
+
+The last column is conditional on the two preceding columns. See the [work comparison](../docs/security-budget.md) for why the published estimates do not discharge those premises. These results concern the classical expanded-key experiment with ideal uniform expansion. The optional seeded and finite-buffer losses are separate.
+
 ## Verification arithmetic
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.

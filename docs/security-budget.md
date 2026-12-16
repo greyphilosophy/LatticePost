@@ -68,4 +68,4 @@ Even **assuming** $b=172$ would give only $P_{\rm SIS}\le2^{-43}$ here. This cov
 
 Under the same illustrative linear model, $D_{\rm MLWE}(U_L)\le U_L/2^{b_L}$ with $U_L=2^{129}$ would require $b_L\ge133$ for its $1/16$ allocation. Neither this model nor the runtime caps follow from the Lean counts. In particular, a typical cost for one known method does not upper-bound success on a small fraction of random instances. Halving a cost exponent because of the square root would have no justification.
 
-The [arithmetic tests](../tests/proof_checks.py) check these thresholds exactly. They do not estimate the lattice problems.
+[Lean verifies the two conditional probability statements](../proofs/README.md#conditional-security-budgets) against the actual game counts. It leaves the Module-LWE, digest and Module-SIS hypotheses explicit. The [arithmetic tests](../tests/proof_checks.py) check these thresholds exactly. They do not estimate the lattice problems.
