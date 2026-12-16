@@ -240,6 +240,14 @@ For $K>0$, `forgeryBudget` assigns $1/K$ each to simulation, the Module-LWE gap,
 
 The last column is conditional on the two preceding columns. See the [work comparison](../docs/security-budget.md) for why the published estimates do not discharge those premises. These results concern the classical expanded-key experiment with ideal uniform expansion. The optional seeded and finite-buffer losses are separate.
 
+### Exposing seeds to a classical client
+
+[SeedBridge.lean](SeedBridge.lean) proves `seedToPolynomial` in a separate adaptive query model. It compares lazy sampling of independent seed and expansion tables with a simulator using a direct polynomial oracle. The simulator can abort when a **new** base input draws an already assigned seed. `afterRead` and `afterExpand` preserve the stored expansion at every prior input. `freshReply` identifies the oracle reply at a new input without an abort.
+
+A client has up to $Q$ seed reads and $f$ expansion calls and can terminate early. It must read the submitted input before it can win. With $M$ seeds and $D$ outputs, both counts have denominator $(MD)^Q D^f$ after padding. `twiceLoss` gives additive probability loss $(Qf+Q(Q-1)/2)/M$. [BridgeChecks.lean](BridgeChecks.lean) checks a case attaining the one-read loss, repeated reads, two distinct inputs, an unread submission and the three numerical caps.
+
+The [application to §7](../docs/security-budget.md#a-direct-alternative-with-visible-seeds) requires query-only access to both ideal tables. Lean checks the challenge interface. Connecting a restricted forgery strategy to this client, enforcing the remaining vector checks in that translation and pricing the resulting algorithm are outside this theorem.
+
 ## Verification arithmetic
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.

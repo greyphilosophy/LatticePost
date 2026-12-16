@@ -69,3 +69,45 @@ Even **assuming** $b=172$ would give only $P_{\rm SIS}\le2^{-43}$ here. This cov
 Under the same illustrative linear model, $D_{\rm MLWE}(U_L)\le U_L/2^{b_L}$ with $U_L=2^{129}$ would require $b_L\ge133$ for its $1/16$ allocation. Neither this model nor the runtime caps follow from the Lean counts. In particular, a typical cost for one known method does not upper-bound success on a small fraction of random instances. Halving a cost exponent because of the square root would have no justification.
 
 [Lean verifies the two conditional probability statements](../proofs/README.md#conditional-security-budgets) against the actual game counts. It leaves the Module-LWE, digest and Module-SIS hypotheses explicit. The [arithmetic tests](../tests/proof_checks.py) check these thresholds exactly. They do not estimate the lattice problems.
+
+## A direct alternative with visible seeds
+
+The [§7 reduction](security-proof.md#7-from-simulation-to-key-recovery-and-forgery-bounds) already avoids the square root if we assume hardness of **seed-based** SelfTargetMSIS. Can we instead state the assumption with a random oracle that returns a challenge polynomial directly?
+
+There is a classical argument when $H$ and $F$ are independent ideal functions and the solver sees them **only by queries**. Let $Q$ bound seed-oracle reads, including the final check, and let $f$ bound separate expansion calls, including those by the simulation and verification. The solver may expand any seed at any time. Its initial state must be independent of both tables. All other randomness, the matrix and independent oracles can be fixed for this argument and averaged afterward.
+
+Let $J$ be a uniform oracle into signed weight-49 polynomials and let $P_{\rm poly}$ denote the resulting solver's success against the polynomial-output self-target problem of [Dilithium §6.1](https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf#page=24), with $6\times6$ nonidentity block and bound $724481$. Use the input $(\mu,\alpha w)$ for $J$ when simulating $x=(\mu,w)$. This relabeling is injective since the sixteen multiples of $\alpha$ are distinct modulo $q$ and the digest has fixed length. The §7 identity ensures that $\alpha w$ is precisely the required syndrome. Restricting this solver to those inputs is allowed in the larger self-target game.
+
+1. Answer a repeated $H$ input with its stored seed. On a **new** $x$, sample a uniform 384-bit seed $s$. Abort if any expansion has already been assigned to $s$. Otherwise record $H(x)=s$ and assign $F(s)=J(\mu,\alpha w)$.
+2. Answer expansion calls from the cache, independently sampling and caching a uniform signed polynomial for any unseen seed. A caller may ask for $F$ before seeing any $H$ output.
+3. Check the winning input under the base oracle, adding a final read if necessary. On a successful path without an abort the cached challenge is the required $J$ reply. Preserve the §7 vector and digest unchanged.
+
+In the original experiment we may sample $F(s)$ on first seeing $s$, even if that value is still hidden. Before the first abort the two transcript laws agree. On the $i$th fresh base read at most $f+i-1$ seeds are occupied. A union bound **before** conditioning on success gives
+
+$$
+P_{\rm ST}\le P_{\rm poly}+
+\frac{Q f+Q(Q-1)/2}{2^{384}}.
+$$
+
+Use this **instead of** §8 in Theorem 3. There is no replay, doubled norm or §8 peak charge in this route. The additional loss is below $2^{-255}$ for $Q,f\le2^{64}$ and below $2^{-127}$ for $Q,f\le2^{128}$. Even allowing $f=2^{138}$ at $Q=2^{128}$ gives less than $2^{-117}$, small compared with a constant success target. The solver still pays for the tables, sampling and all calls.
+
+[Lean checks the adaptive interface inequality](../proofs/README.md#exposing-seeds-to-a-classical-client) in a separate model. The translation of a resource-bounded §7 solver into that model and the syndrome relabeling above are paper arguments. The unrestricted formal games in §§7–8 can give a strategy the **entire** sampled expansion up front. This argument does not apply to such strategies, correlated advice, quantum queries, a concrete fixed SHAKE expansion or access to correlated sampler internals.
+
+### What the alternative would buy
+
+At $Q,q_S,r\le2^{128}$, with the ideal digest and $f\le2^{138}$, the simulation and digest charges are below $2^{-2028}$ and $2^{-257}$ respectively. If the one-run Module-LWE advantage is at most $1/16$ and the polynomial self-target success at most $1/4$, the direct bound is below $1/2$. In the illustrative linear model with $2^{129}$ units for each reduction, exponents 133 and 131 respectively would suffice. These are required **assumptions under that allocation**, not measurements. The direct route changes the problem for which we need evidence.
+
+For the smaller probability test at $Q,q_S,r,f\le2^{64}$, the same allocations $D_{\rm MLWE}\le2^{-131}$ and $P_{\rm poly}\le2^{-129}$ suffice with room to spare. In either test we need independent justification for the polynomial self-target advantage. In particular the 186 in Table 1 is an SIS comparison, not that justification. [Wang et al.](https://eprint.iacr.org/2022/1601) discuss why the concrete costs of SelfTargetMSIS and MSIS need separate treatment.
+
+## Optional seeded and buffer losses
+
+For the additional idealizations of the [seeded-model appendix](seeded-model.md), add
+
+$$
+q_K(2^{-256}+2^{-512})+T2^{-317}+30\cdot2^{-586}+11\cdot2^{-285}
++\Delta_{\rm sim}+T2^{-325}.
+$$
+
+The second simulation charge accounts for signing challenge overflow. Together the extras are below $2^{-191}$ for $Q,q_S,q_K\le2^{64}$ and below $2^{-127}$ for caps of $2^{128}$. They must fit in any remaining slack. At $q_K=2^{128}$ the seed term by itself already exceeds $2^{-128}$. The additional assumptions on oracle interfaces must also hold together. In particular, the public polynomial-only interface above does not automatically simulate the raw expansion stream or expose its rejection pattern.
+
+**Decision.** Keep the ordinary Module-SIS theorem as a conditional reduction. For a 128-bit classical work claim, the more promising next step is an independent concrete analysis of the polynomial self-target and Module-LWE assumptions, with explicit costs for the reductions. A post-quantum claim would need a separate argument.

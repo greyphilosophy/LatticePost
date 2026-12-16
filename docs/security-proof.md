@@ -197,7 +197,7 @@ c=F(H(\mu\parallel E(w))),\qquad
 \|(u,z,c)\|_\infty\le724481.
 $$
 
-Here block vectors are concatenated as a single column. Write $P_{\rm ST}$ for the success probability of the solver below. This is a particular SelfTargetMSIS variant. Its challenge interface exposes 48-byte seeds. Assuming hardness for an oracle that only returns sparse polynomials does not by itself settle this variant.
+Here block vectors are concatenated as a single column. Write $P_{\rm ST}$ for the success probability of the solver below. This is a particular SelfTargetMSIS variant. Its challenge interface exposes 48-byte seeds. Assuming hardness for an oracle that only returns sparse polynomials does not by itself settle this variant. With query-only access to two independent ideal functions, the [classical seed comparison](security-budget.md#a-direct-alternative-with-visible-seeds) gives a conditional transfer with an explicit extra term.
 
 **Theorem 3 (fresh-message forgery).** Let $P_{\rm coll}$ denote success in producing two distinct inputs with equal $G$ digest, with the same independent oracles. Then
 

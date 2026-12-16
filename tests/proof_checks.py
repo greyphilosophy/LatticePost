@@ -185,6 +185,32 @@ class ProofChecks(unittest.TestCase):
             self.assertEqual(Fraction(work, 2**(bits - 2)) * queries, Fraction(1, 2)**2)
         self.assertEqual(Fraction(work, 2**133), Fraction(1, 16))
 
+    def test_direct_and_seeded_budgets(self):
+        # The challenge input can be relabeled by its syndrome.
+        self.assertEqual(len({ALPHA * w % Q for w in range(16)}), 16)
+        for log_cap, log_exp, sim_bits, bridge_bits, target, mlwe, poly in [
+                (64, 64, 2156, 255, 2**128, 2**131, 2**129),
+                (128, 128, 2028, 127, 2, 16, 4),
+                (128, 138, 2028, 117, 2, 16, 4)]:
+            cap = 2**log_cap
+            t = 512 * cap
+            sim = Fraction(t * (2 * cap + t), 2**2303)
+            digest = Fraction(cap * (cap - 1), 2**513)
+            bridge = Fraction(cap * 2**log_exp + comb(cap, 2), 2**384)
+            self.assertLess(sim, Fraction(1, 2**sim_bits))
+            self.assertLess(digest, Fraction(1, 2**(513 - 2 * log_cap)))
+            self.assertLess(bridge, Fraction(1, 2**bridge_bits))
+            direct = sim + Fraction(1, mlwe) + digest + Fraction(1, poly) + bridge
+            self.assertLess(direct, Fraction(1, target))
+            # Extra costs under the separate assumptions of the appendix.
+            seeded = cap * (Fraction(1, 2**256) + Fraction(1, 2**512))
+            buffers = (Fraction(t, 2**317) + Fraction(30, 2**586)
+                       + Fraction(11, 2**285) + sim + Fraction(t, 2**325))
+            self.assertLess(seeded + buffers, Fraction(1, 2**(255 - log_cap)))
+            self.assertLess(direct + seeded + buffers, Fraction(1, target))
+        self.assertGreater(seeded, Fraction(1, 2**128))
+        self.assertEqual(Fraction(2**129, 2**131), Fraction(1, 4))
+
     def test_complete_toy_distributions(self):
         self.assertTrue(__debug__, "Run with Python assertions enabled")
         self.assertEqual(small_experiment(), 192)
