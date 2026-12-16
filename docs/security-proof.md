@@ -254,6 +254,45 @@ The first term accounts for identical seeds. This evaluation is conditional on t
 
 [Lean verifies the classical forking bound and its substitution into Theorem 3](../proofs/README.md#classical-forking). The formal replay keeps replies before the first visit to the selected input and draws the remaining replies from a second independent table. It counts even an ignored base read at an overridden point within $Q$. The proof uses exact counts and leaves running time open. The separate ideal expansion calculation assumes a uniform function table and a faithful representation of signed words as polynomials.
 
+### 8.1. Charging only the selected collision
+
+Define $p_*(F)=\max_c\Pr_C[F(C)=c]$ for a uniform seed $C$, with equality measured on polynomials. The maximum is taken **after** fixing $F$. Write $\bar p_*=\mathbb E_F[p_*(F)]$, or simply $p_*(F)$ for a fixed map. The same classical solver gives a second replacement for $P_{\rm ST}$ in Theorem 3,
+
+$$
+\min\{1,\ Q\bar p_*+\sqrt{Q P_{\rm SIS}}\}.
+$$
+
+**Proof.** Fix the matrix, auxiliary functions and all shared tapes. Let $w$ and $s$ be the respective conditional success probabilities of the self-target and kernel solvers. The joint probability of winning twice at the same selected input is at least $w^2/Q$ by the first-visit argument above.
+
+Now fix the entire first run. A loss contributes nothing. After a win at $x$ with seed $v$, the new reply at $x$ is independent and uniform. Before testing whether replay wins, the probability it gives the same polynomial is $\Pr_C[F(C)=F(v)]\le p_*(F)$. This step permits arbitrary bias in the selected $v$. The probability of a first win and a repeated polynomial is at most $w p_*(F)$. Subtraction succeeds on every remaining joint win, hence
+
+$$
+w^2 \le Qs + Qw p_*(F),\qquad
+\max(0,w-Qp_*(F))^2 \le Qs.
+$$
+
+Average the positive excess over shared settings and apply Cauchy–Schwarz. This gives the stated bound even if the strategy depends on $F$. The reasoning follows the selected-index step of [Bellare and Neven, Lemma 1](https://cseweb.ucsd.edu/~mihir/papers/multisignatures.pdf#page=4), accounting here for many seeds mapping to the same challenge polynomial. $\square$
+
+One cannot generally substitute $\kappa$ for $\bar p_*$. For a three-seed map with fibers of sizes two and one, a strategy that wins exactly on the common output has success $2/3$ at one query. There are no joint wins with distinct polynomials, yet $\kappa=5/9$. The [Lean checks](../proofs/TightChecks.lean) include this case.
+
+### 8.2. Ideal uniform expansion
+
+Let $M=2^{384}$ and $D=2^{49}\binom{256}{49}$. Assume the expansion is a uniform random function from $M$ seeds to $D$ signed words, shared by both runs. Drawing the function uniformly does not make each individual function balanced. Under this assumption [Lean proves](../proofs/IdealFork.lean)
+
+$$
+\bar p_*\le \frac{1+2^{-22}}{D}<2^{-225}.
+$$
+
+**Proof.** Fix an output with seed count $B$ and put $Z=DB-M$. Forcing one table cell to that output and summing over cells gives
+
+$$
+\mathbb E[Z g(Z)]=\mathbb E[(M-B)(g(Z+D)-g(Z))].
+$$
+
+With $g(z)=z$ this bounds $\mathbb E[Z^2]$ by $MD$. With $g(z)=z^3$, use $(z+D)^3-z^3\le D(5z^2+3D^2)$ and $D\le M$ to obtain $\mathbb E[Z^4]\le 8M^2D^2$. The fourth power of the largest positive deviation is bounded by the sum over the $D$ outputs. Applying Cauchy–Schwarz twice and using $8D^3(2^{22})^4\le M^2$ gives the result. $\square$
+
+This lowers the ideal expansion contribution from $Q\sqrt{\kappa}$ in the earlier estimate to at most $Q(1+2^{-22})/D$. At $Q=2^{32}$ the latter is below $2^{-193}$. The term $\sqrt{Q P_{\rm SIS}}$ remains, along with the other terms of Theorem 3. Neither the numerical estimate for uniform functions nor a computational hardness estimate follows for the implementation from this proof.
+
 ## 9. Boundaries of the claim
 
 * **Exact source versus model.** Section 2 applies to the ideal arithmetic of the interval checks for fixed functions. Sections 3–8 idealize the challenge hash. Even the classical proof programs that oracle. The prototype uses concrete SHAKE, seed-based key expansion and an operating-system random generator. The uniform-matrix average in section 4 cannot be inferred from the length of a public seed. The [seeded-model appendix](seeded-model.md) accounts for key expansion and finite draws under extra ideal-oracle assumptions. Replacing concrete primitives by ideal ones remains an assumption.
@@ -278,3 +317,4 @@ High-priority review questions are whether the single-slot hybrid fully accounts
 3. [Grilo, Hövelmanns, Hülsing and Majenz, Tight Adaptive Reprogramming in the QROM, Theorem 1](https://arxiv.org/abs/2010.15103). Reprogramming with adaptively chosen distributions and side information.
 4. [Barbosa et al., Fixing and Mechanizing the Security Proof of Fiat-Shamir with Aborts and Dilithium](https://ir.cwi.nl/pub/33405/33405.pdf). In particular sections 4 and 6. The message-invariance in their Proposition 1 is not assumed here. The forced-rejection comparison in sections 5 and 6 requires its own review.
 5. [CRYSTALS-Dilithium, round 3 specification, section 6.2.1](https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf). Verification algebra only. The proof above does not rely on its earlier signing simulation.
+6. [Bellare and Neven, Multi-Signatures in the Plain Public-Key Model and a General Forking Lemma, Lemma 1](https://cseweb.ucsd.edu/~mihir/papers/multisignatures.pdf#page=4). Charging a repeated reply at the winning index.

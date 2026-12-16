@@ -207,7 +207,25 @@ The integer inequality is obtained by multiplying through by $L^2N^2M^2$. The tw
 
 The main bound uses the actual equality probability of the modeled challenge polynomials. Separately, [IdealExpansion.lean](IdealExpansion.lean) counts the signed weight-49 words and proves the conditional formula $\kappa=(D+M-1)/(MD)$, where $D=2^{49}\binom{256}{49}$. This assumes a uniform function table to those words and that word equality agrees with polynomial equality. The diagonal accounts for identical seeds. The proof does not identify the concrete expansion with a uniform random function.
 
-[ForkChecks.lean](ForkChecks.lean) checks all 16 ordered table pairs in a two-input example. Three of four first runs win. Six pairs win twice at the chosen point, and all six repeat the reply there. The example illustrates why bounding collisions after selection would be unsound.
+[ForkChecks.lean](ForkChecks.lean) checks all 16 ordered table pairs in a two-input example. Three of four first runs win. Six pairs win twice at the chosen point, and all six repeat the reply there. The example illustrates why conditioning on both wins can bias the reply distribution.
+
+### Tighter classical bound
+
+[Section 8.1](../docs/security-proof.md#81-charging-only-the-selected-collision) keeps the collision penalty outside the square root. For each fixed expansion $F$, let $p_*(F)$ be the largest fraction of seeds producing any one challenge polynomial. The bound uses the mean of these maxima over the shared settings.
+
+$$
+P_{\rm ST}\le \min\{1,\ Q\mathbb E[p_*(F)]+\sqrt{Q P_{\rm SIS}}\}.
+$$
+
+- [Selected.lean](Selected.lean) fixes the first run and counts fresh replies at the selected input. The replay reply is uniform before checking the second win. A first-run loss contributes zero. The actual polynomial multiplicity appears in §8's `selectedFork` before the maximum is taken.
+- [TightFork.lean](TightFork.lean) proves `tightClassicalForking` and substitutes the loss into Theorem 3 in `tightSISForgery`. With the notation above, `peakCount gs` is the sum of the largest seed counts over $L$ settings. Divide by $LM$ to obtain $\mathbb E[p_*(F)]$. No balance or independence of the strategy from the map is assumed.
+- [TightChecks.lean](TightChecks.lean) verifies the reduction from twelve to six charged pairs in the earlier adaptive example. A separate three-seed case shows why adding $Q\kappa$ outside the square root would be unsound.
+
+### Numerical bound for a uniform random function
+
+For $D=2^{49}\binom{256}{49}$, [FiberMoment.lean](FiberMoment.lean) and [ExpectedPeak.lean](ExpectedPeak.lean) bound the fourth central moment of a single output's seed count, then bound the expected maximum across all $D$ outputs. [IdealFork.lean](IdealFork.lean) checks the integer parameters and proves `idealSISForgery` with additive term $Q(1+2^{-22})/D<Q/2^{225}$. [WordExpansion.lean](WordExpansion.lean) constructs the signed polynomials, proves equality is faithful to the words, and proves existence of the full uniform table space.
+
+These are averages for an independent uniform function shared by both runs. For a concrete fixed expansion the relevant parameter remains its own largest output probability. The result supplies no bound on that parameter for SHAKE and no estimate of Module-SIS hardness.
 
 ## Verification arithmetic
 
