@@ -170,6 +170,45 @@ Write $C$ and $S$ for the collision and self-target counts, each out of $PR$ dra
 
 [ForgeryChecks.lean](ForgeryChecks.lean) checks profile separation, a response in the gap, replay after any request result, both outcome branches, incorrect seeds, excessive hint weight and an adaptive strategy with one call and one external query.
 
+## Classical forking
+
+[Section 8](../docs/security-proof.md#8-classical-alternative-with-an-ordinary-module-kernel-problem) gives a second endpoint for the classical forgery reduction. [`classicalForking`](Forking.lean) proves
+
+$$
+P_{\rm ST}^2 \le Q P_{\rm SIS}+Q^2\kappa,\qquad Q=q_H+1.
+$$
+
+The theorem `classicalSISForgery` combines this with Theorem 3 and the cap of one. It lets us bound the self-target term using the success probability of a particular solver for the systematic Module-SIS instance, plus the probability that two independent seeds expand to the same polynomial. This alternative still requires the Module-LWE and digest-collision terms. The square root can make the numerical bound substantially weaker.
+
+### What is shared on replay
+
+The proof fixes the matrix, auxiliary functions, strategy and signing tapes. It uses two independent base tables. If the first run succeeds at input $x$, the replay keeps the first table's replies at every input queried **before the first visit to** $x$. Every other input, including $x$, uses the second table. All subsequent reads of a given base input remain consistent.
+
+- [Replay.lean](Replay.lean) proves that replay reaches $x$ with the same strict prefix, and that exchanging suffixes twice restores both tables.
+- [Moments.lean](Moments.lean) sums over possible winning inputs and tables. It counts successful completions for each prefix. The suffix exchange gives both moments, and Cauchy–Schwarz on the visited inputs gives joint success at least $P_{\rm ST}^2/Q$.
+- [Collisions.lean](Collisions.lean) shows that a visit is independent of the first reply there. It charges a collision at **any visited input** before selecting the winner. This costs at most $Q\kappa$. The selected pair alone need not have collision probability $\kappa$.
+- [Kernel.lean](Kernel.lean) and [Solver.lean](Solver.lean) subtract the two answers at the same input. Different challenge polynomials give a last component that is nonzero modulo $q$. The proof checks the kernel equation in every transform coordinate and bounds all coefficients by 1448962. Different seeds or different term lists alone would not suffice.
+
+### Connection to the actual target experiment
+
+[Program.lean](Program.lean) retains the proposed answer at the final verification read. Scoring it recovers the target branch of the existing game. [Freeze.lean](Freeze.lean) converts that program to an adaptive read tree for fixed signing draws. For simplicity it charges one base read even if a programmed reply hides the result. The tree still uses at most $Q$ reads. This proof uses full tables to describe the probability law and makes no claim about the cost of storing them.
+
+[Tapes.lean](Tapes.lean) proves exact equality after averaging over signing tapes, including unused draws. [Forking.lean](Forking.lean) then averages over all settings. With $L$ settings, $N$ possible base tables and $M=256^{48}$ seeds, the counts have these denominators.
+
+| Probability | Numerator | Denominator |
+| --- | --- | --- |
+| $P_{\rm ST}$ | `total gs targetCount` from Theorem 3 | $LN$ |
+| $P_{\rm SIS}$ | `sisCount gs` | $LN^2$ |
+| $\kappa$ | `pairCount gs` | $LM^2$ |
+
+The integer inequality is obtained by multiplying through by $L^2N^2M^2$. The two runs share one setting. Sampling an independent expansion function for each run would change the collision term.
+
+### Conditional ideal expansion and checks
+
+The main bound uses the actual equality probability of the modeled challenge polynomials. Separately, [IdealExpansion.lean](IdealExpansion.lean) counts the signed weight-49 words and proves the conditional formula $\kappa=(D+M-1)/(MD)$, where $D=2^{49}\binom{256}{49}$. This assumes a uniform function table to those words and that word equality agrees with polynomial equality. The diagonal accounts for identical seeds. The proof does not identify the concrete expansion with a uniform random function.
+
+[ForkChecks.lean](ForkChecks.lean) checks all 16 ordered table pairs in a two-input example. Three of four first runs win. Six pairs win twice at the chosen point, and all six repeat the reply there. The example illustrates why bounding collisions after selection would be unsound.
+
 ## Verification arithmetic
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.
@@ -179,4 +218,4 @@ Write $C$ and $S$ for the collision and self-target counts, each out of $PR$ dra
 
 ## Open work
 
-The seeded setup, correspondence to the implementation, runtime, quantum queries and the §8 forking argument remain open. Theorem 3 leaves the seed-based self-target game as a separate computational assumption. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.
+The seeded setup, correspondence to the implementation, runtime, concrete hardness and quantum queries remain open. The classical replay argument does not apply to quantum queries. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.

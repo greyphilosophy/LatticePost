@@ -219,7 +219,7 @@ $$
 
 This is the verification identity in [the Dilithium specification, section 6.2.1, equations (9)–(10)](https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf#page=25). The verifier also ensures $\|z\|_\infty\le524091$ and $c$ has signed weight 49. The solver returns $\bot$ on a loss or a signed-digest collision. Otherwise it emits this tuple and wins the stated game. There is no need for a forged signature to satisfy the signer's additional rejection checks. $\square$
 
-[Lean verifies the classical probability inequality](../proofs/README.md#classical-fresh-message-forgery) in the expanded-key model with framed symbols and mathematical signatures. It checks the two outcomes against independent winning predicates and proves that their counts sum to the uniform experiment's winning count. The implementation, resource estimates below and section 8's alternative reduction remain outside this result.
+[Lean verifies the classical probability inequality](../proofs/README.md#classical-fresh-message-forgery) in the expanded-key model with framed symbols and mathematical signatures. It checks the two outcomes against independent winning predicates and proves that their counts sum to the uniform experiment's winning count. The implementation and resource estimates below remain outside this result. Section 8 has a separate classical proof.
 
 The reductions run the adversary once, plus at most $T$ simulated attempts, message bookkeeping, public arithmetic and at most $2Q$ base challenge queries via the dictionary. These are reductions relative to the indicated oracles. For a key known only through the original compressed encoding, an adversary in this model can ignore $t$.
 
@@ -252,6 +252,8 @@ $$
 
 The first term accounts for identical seeds. This evaluation is conditional on the model for $F$. Neither it nor a concrete hardness estimate for the kernel problem is automatic for deployed code.
 
+[Lean verifies the classical forking bound and its substitution into Theorem 3](../proofs/README.md#classical-forking). The formal replay keeps replies before the first visit to the selected input and draws the remaining replies from a second independent table. It counts even an ignored base read at an overridden point within $Q$. The proof uses exact counts and leaves running time open. The separate ideal expansion calculation assumes a uniform function table and a faithful representation of signed words as polynomials.
+
 ## 9. Boundaries of the claim
 
 * **Exact source versus model.** Section 2 applies to the ideal arithmetic of the interval checks for fixed functions. Sections 3–8 idealize the challenge hash. Even the classical proof programs that oracle. The prototype uses concrete SHAKE, seed-based key expansion and an operating-system random generator. The uniform-matrix average in section 4 cannot be inferred from the length of a public seed. The [seeded-model appendix](seeded-model.md) accounts for key expansion and finite draws under extra ideal-oracle assumptions. Replacing concrete primitives by ideal ones remains an assumption.
@@ -267,7 +269,7 @@ Run `python tests/proof_checks.py` from the project root with Python 3.11 or new
 
 The [earlier assessment](ML-DSA-interval-security.pdf) and [measurement archive](../tests/evidence/README.md) document the original experiment. This note develops the simulation question left open there. The statistical samples are not premises in these proofs.
 
-High-priority review questions are whether the single-slot hybrid fully accounts for rejected attempts under quantum access, how to relate the seed-based self-target game to more conventional assumptions, and whether the ideal-stream coupling in the appendix covers the oracle interfaces required in practice. A model change should be accompanied by a new bound.
+High-priority review questions are whether the single-slot hybrid fully accounts for rejected attempts under quantum access, how tight the classical Module-SIS bound is at the proposed parameters, and whether the ideal-stream coupling in the appendix covers the oracle interfaces required in practice. A model change should be accompanied by a new bound.
 
 ### Sources and relationship to prior work
 
