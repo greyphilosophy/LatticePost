@@ -66,6 +66,18 @@ private theorem oneTerm (f g : Column → F) (cs : List Column) (once : cs.Nodup
 def dot (a : Matrix) (r : Row) (x : Mask w) (j : Index) : F :=
   addTerms (fun c => a (entry r c j) * sample x c j) (digits 5).xs
 
+/-- Scaling every input evaluation scales the corresponding row product. -/
+theorem dotScale {u : Nat} (a : Matrix) (r : Row) (x : Mask w) (y : Mask u)
+    (j : Index) (s : F) (h : ∀ c, sample x c j = s * sample y c j) :
+    dot a r x j = s * dot a r y j := by
+  suffices go : ∀ cs : List Column,
+      addTerms (fun c => a (entry r c j) * sample x c j) cs =
+      s * addTerms (fun c => a (entry r c j) * sample y c j) cs from go _
+  intro cs
+  induction cs with
+  | nil => simp only [addTerms]; grind -cutsat
+  | cons c cs ih => rw [addTerms,addTerms,h,ih]; grind -cutsat
+
 /-- A linearity step for translating the entire mask box. -/
 theorem dotSub {u v : Nat} (a : Matrix) (r : Row)
     (x : Mask w) (y : Mask u) (z : Mask v)

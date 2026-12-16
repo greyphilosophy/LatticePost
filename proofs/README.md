@@ -76,6 +76,10 @@ For a fixed setup, let $B$ bound the number of draws hitting any one oracle inpu
 
 The `freshAverage` theorem gives the §5 bound for real reads versus independent seeds with writes only on success. It uses the full expression for $e^2$, without rounding it to a power of two. The public simulator requires a separate equality of transition laws.
 
+### The public residual
+
+[Residual.lean](Residual.lean) constructs $t=As_1+s_2$ modulo $q$ from any two short secret vectors. It models multiplication by a signed monomial as iterated negacyclic rotation. `actionSmall` proves the bound of 196 for 49 signed terms, and `actionSpec` proves their pointwise NTT action. Using `dotScale`, the theorem `residualEq` proves $Ay-cs_2=Az-ct$ modulo $q$ for every mask and challenge, with $z=y+cs_1$.
+
 ## Key recovery and verification bounds
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.
