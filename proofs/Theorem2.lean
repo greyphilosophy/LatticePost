@@ -62,7 +62,7 @@ theorem transfer {H L U N W R : Nat} (h : U ≤ N) :
   have d := Nat.mul_le_mul_right W h
   omega
 
-private theorem rescale {d n k r u : Nat} (h : claimed d n k)
+theorem rescale {d n k r u : Nat} (h : claimed d n k)
     (pos : 0 < r) (le : u ≤ d*r) : claimed u (n*r) k := by
   refine ⟨Nat.mul_pos h.1 pos,Nat.le_trans le (Nat.mul_le_mul_right _ h.2.1),?_⟩
   calc
