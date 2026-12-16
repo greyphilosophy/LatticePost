@@ -223,6 +223,20 @@ This is the verification identity in [the Dilithium specification, section 6.2.1
 
 The reductions run the adversary once, plus at most $T$ simulated attempts, message bookkeeping, public arithmetic and at most $2Q$ base challenge queries via the dictionary. These are reductions relative to the indicated oracles. For a key known only through the original compressed encoding, an adversary in this model can ignore $t$.
 
+### 7.1. Direct polynomial oracle
+
+**Classical corollary of Theorem 3.** Suppose $H$ and $F$ are independent uniformly random functions. Access to both is by ordinary queries, with no prior correlated advice. Reserve $Q=q_H+1$ base reads and $f$ separate expansion calls including all simulation and verification costs. For example $q_F+512q_S+1$ slots suffice for $q_F$ outside expansions. For the restricted expanded-key game,
+
+$$
+\Pr[\text{EUF-CMA win}]
+\le T(2Q+T)2^{-2303} + D_{\rm MLWE} + P_{\rm coll}
++ P_{\rm poly}+\frac{Qf+Q(Q-1)/2}{2^{384}}.
+$$
+
+Here $P_{\rm poly}$ is the success of a single-run solver under an independent uniform polynomial oracle $J$. It submits a short vector as in §7 with $c=J(\mu,[I_6\mid B](u,z,c)^\top)$. The norm bound stays at 724481. A seed oracle reply at a new input can be assigned that oracle's polynomial unless the chosen seed already has an expansion. The last term accounts for all such assignments that could conflict. It counts a repeated input consistently.
+
+[Lean verifies this substitution](../proofs/README.md#direct-classical-forgery-bound), including the strategy translation, the verifier's final base read and the full-table probability comparison. The [security assessment](security-budget.md#a-direct-alternative-with-visible-seeds) gives the argument, query budgets and remaining hardness assumptions. Section 8 is an alternative for bounding the same term in Theorem 3. Its replay loss does not add to this bound.
+
 ## 8. Classical alternative with an ordinary module kernel problem
 
 There is a second endpoint for **classical** algorithms with classical random-oracle access. Give the solver a uniform $B$ as above and ask for a nonzero vector in the kernel of $[I_6\mid B]$ with infinity norm at most $1{,}448{,}962$. Call its success probability $P_{\rm SIS}$. This defines precisely the systematic Module-SIS instance used here.

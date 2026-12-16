@@ -91,13 +91,32 @@ $$
 
 Use this **instead of** §8 in Theorem 3. There is no replay, doubled norm or §8 peak charge in this route. The additional loss is below $2^{-255}$ for $Q,f\le2^{64}$ and below $2^{-127}$ for $Q,f\le2^{128}$. Even allowing $f=2^{138}$ at $Q=2^{128}$ gives less than $2^{-117}$, small compared with a constant success target. The solver still pays for the tables, sampling and all calls.
 
-[Lean checks the adaptive interface inequality](../proofs/README.md#exposing-seeds-to-a-classical-client) in a separate model. The translation of a resource-bounded §7 solver into that model and the syndrome relabeling above are paper arguments. The unrestricted formal games in §§7–8 can give a strategy the **entire** sampled expansion up front. This argument does not apply to such strategies, correlated advice, quantum queries, a concrete fixed SHAKE expansion or access to correlated sampler internals.
+[Lean now verifies the complete substitution into §7](../proofs/README.md#direct-classical-forgery-bound) for strategies restricted to this interface. The solver queries the direct oracle at an injective label, checks the actual syndrome of the returned short vector and preserves the digest. It also handles the verifier's possibly programmed view. The unrestricted formal games in §§7–8 can give a strategy the **entire** sampled expansion up front. The direct bound excludes such strategies, correlated advice, quantum queries, a concrete fixed SHAKE expansion and access to correlated sampler internals.
 
-### What the alternative would buy
+### Two conditional results
 
-At $Q,q_S,r\le2^{128}$, with the ideal digest and $f\le2^{138}$, the simulation and digest charges are below $2^{-2028}$ and $2^{-257}$ respectively. If the one-run Module-LWE advantage is at most $1/16$ and the polynomial self-target success at most $1/4$, the direct bound is below $1/2$. In the illustrative linear model with $2^{129}$ units for each reduction, exponents 133 and 131 respectively would suffice. These are required **assumptions under that allocation**, not measurements. The direct route changes the problem for which we need evidence.
+Count separate calls to $F$ by the solver, including the adversary, simulation and verification. Reserve at most $q_F + 512q_S + 1$ slots if the adversary has $q_F$ outside expansion calls. Charging 512 for every signing request covers all attempts even when the signer stops early. The caps below allow $q_F$ as large as the displayed limit on $Q$. The extra charge is below $2^{-245}$ in the first row and $2^{-117}$ in the second.
 
-For the smaller probability test at $Q,q_S,r,f\le2^{64}$, the same allocations $D_{\rm MLWE}\le2^{-131}$ and $P_{\rm poly}\le2^{-129}$ suffice with room to spare. In either test we need independent justification for the polynomial self-target advantage. In particular the 186 in Table 1 is an SIS comparison, not that justification. [Wang et al.](https://eprint.iacr.org/2022/1601) discuss why the concrete costs of SelfTargetMSIS and MSIS need separate treatment.
+| $Q,q_S$ each at most | Total $f$ at most | MLWE and digest each at most | Required $P_{\rm poly}$ at most | Forgery at most |
+| ---: | ---: | ---: | ---: | ---: |
+| $2^{64}$ | $2^{74}$ | $2^{-131}$ | $2^{-129}$ | $2^{-128}$ |
+| $2^{128}$ | $2^{138}$ | $1/16$ | $1/4$ | $1/2$ |
+
+[DirectBudget.lean](../proofs/DirectBudget.lean) verifies both implications. With the independent ideal digest and $r\le2^{128}$, the second row's simulation and digest charges are below $2^{-2028}$ and $2^{-257}$ respectively. There is substantial slack for those terms. The remaining computational assumptions concern the one-run Module-LWE test and the polynomial self-target solver. In particular, at the larger query cap the direct proof requires a bound of $1/4$ for a **different problem** from the two-run SIS problem that needed $2^{-132}$. The numbers cannot be compared as costs of solving the same problem.
+
+Under the illustrative linear success assumptions, a reduction costing $2^{128+x}$ units would need exponents $132+x$ for Module-LWE and $130+x$ for SelfTargetMSIS to meet the second row's allocations. A one-bit overhead gives 133 and 131. A ten-bit overhead gives 142 and 140. The work of verification, up to $512q_S$ simulation attempts, sampling, arithmetic and table maintenance must all be included in any defensible upper bound on cost. The proof supplies no particular $x$. The 186 in Table 1 is an SIS comparison. [Wang et al.](https://eprint.iacr.org/2022/1601) discuss why the concrete costs of SelfTargetMSIS and MSIS need separate treatment.
+
+### Does a published reduction discharge the assumption?
+
+[Jackson, Miller and Wang, Theorem 2 and §4.1](https://eprint.iacr.org/2023/1968.pdf#page=8) derive a quantum random-oracle reduction for suitable parameters. A necessary premise is
+
+$$
+2\gamma\eta' n(m+k)<\lfloor q/32\rfloor,
+$$
+
+where $\eta'$ is the auxiliary Module-LWE noise bound. Here the polynomial degree is 256, the two blocks have six columns each, and the direct radius is 724481. Even $\eta'=1$ gives $4{,}451{,}211{,}264$ on the left and $261{,}888$ on the right. With these dimensions and modulus, the premise forces an integer radius of at most **42** for any positive integer $\eta'$. Zero noise would not supply a meaningful hardness assumption.
+
+Lean checks the arithmetic in `parameterCheck` and `radiusLimit`. The external theorem itself is outside the formalization. This rules out that particular transfer at our parameters. It gives no evidence of an efficient forgery and does not turn the classical seed comparison into a quantum proof.
 
 ## Optional seeded and buffer losses
 

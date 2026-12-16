@@ -43,7 +43,7 @@ LatticePost uses the signed payload itself as the embedded data. Each symbol has
 
 The [security proof draft](docs/security-proof.md) gives conditional bounds for recovering the signing vector and forging a signature on a fresh message. It allows an observer to choose messages and see retry counts and failures. The proof models the challenge hash as a programmable random oracle. Its quantum-query extension and its specific two-stage challenge assumption need independent review.
 
-The [128-bit security assessment](docs/security-budget.md) checks what the classical bounds would require. Lean verifies two conditional probability budgets. The available lattice cost estimates do not establish 128-bit security. A separate query model explores how to avoid replay under a polynomial self-target assumption.
+The [128-bit security assessment](docs/security-budget.md) checks what the classical bounds would require. Lean verifies a [direct classical reduction](proofs/README.md#direct-classical-forgery-bound) that avoids replay when both ideal functions are accessible only by queries. It requires a computational bound for polynomial SelfTargetMSIS. The available lattice cost estimates do not establish 128-bit security.
 
 The [seeded-model appendix](docs/seeded-model.md) examines key generation and finite random buffers under additional idealizations. Neither document establishes a security level for the JavaScript implementation. The [earlier assessment](docs/ML-DSA-interval-security.pdf) records the original statistics and open questions.
 

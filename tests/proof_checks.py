@@ -190,6 +190,7 @@ class ProofChecks(unittest.TestCase):
         self.assertEqual(len({ALPHA * w % Q for w in range(16)}), 16)
         for log_cap, log_exp, sim_bits, bridge_bits, target, mlwe, poly in [
                 (64, 64, 2156, 255, 2**128, 2**131, 2**129),
+                (64, 74, 2156, 245, 2**128, 2**131, 2**129),
                 (128, 128, 2028, 127, 2, 16, 4),
                 (128, 138, 2028, 117, 2, 16, 4)]:
             cap = 2**log_cap
@@ -210,6 +211,23 @@ class ProofChecks(unittest.TestCase):
             self.assertLess(direct + seeded + buffers, Fraction(1, target))
         self.assertGreater(seeded, Fraction(1, 2**128))
         self.assertEqual(Fraction(2**129, 2**131), Fraction(1, 4))
+
+    def test_polynomial_reduction_parameters(self):
+        # The precondition of Jackson, Miller and Wang, Theorem 2.
+        radius = ALPHA + 1 + 49 * 4096
+        factor = 2 * 256 * (6 + 6)
+        limit = Q // 32
+        self.assertEqual((factor * radius, limit), (4451211264, 261888))
+        self.assertEqual((limit - 1) // factor, 42)
+        self.assertLess(42 * factor, limit)
+        self.assertGreaterEqual(43 * factor, limit)
+        for cap_bits in (64, 128):
+            cap = 2**cap_bits
+            self.assertLessEqual(cap + 512 * cap + 1, 2**(cap_bits + 10))
+        for overhead in (1, 10):
+            work = 2**(128 + overhead)
+            self.assertEqual(Fraction(work, 2**(132 + overhead)), Fraction(1, 16))
+            self.assertEqual(Fraction(work, 2**(130 + overhead)), Fraction(1, 4))
 
     def test_complete_toy_distributions(self):
         self.assertTrue(__debug__, "Run with Python assertions enabled")

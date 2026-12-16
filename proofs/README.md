@@ -246,7 +246,30 @@ The last column is conditional on the two preceding columns. See the [work compa
 
 A client has up to $Q$ seed reads and $f$ expansion calls and can terminate early. It must read the submitted input before it can win. With $M$ seeds and $D$ outputs, both counts have denominator $(MD)^Q D^f$ after padding. `twiceLoss` gives additive probability loss $(Qf+Q(Q-1)/2)/M$. [BridgeChecks.lean](BridgeChecks.lean) checks a case attaining the one-read loss, repeated reads, two distinct inputs, an unread submission and the three numerical caps.
 
-The [application to §7](../docs/security-budget.md#a-direct-alternative-with-visible-seeds) requires query-only access to both ideal tables. Lean checks the challenge interface. Connecting a restricted forgery strategy to this client, enforcing the remaining vector checks in that translation and pricing the resulting algorithm are outside this theorem.
+### Direct classical forgery bound
+
+The [§7 application](../docs/security-proof.md#71-direct-polynomial-oracle) uses a restricted version of the same forgery game. A strategy can ask for $H(x)$, ask for $F(v)$ at **any** seed, request a signature or submit one. It gets the same signing results and retry counts as before. It is fixed independently of both sampled tables, as are its auxiliary functions. Earlier theorems that allow a strategy to see the entire expansion table still stand separately.
+
+The new proof follows one witness from the existing game to an independent polynomial oracle.
+
+1. [PolynomialTarget.lean](PolynomialTarget.lean) defines `Strategy` and `Restricted`. Fixing $F$ gives the original `Search` via `erase`, with its query and signing budgets proved in `within`. The label $(\mu,523776w)$ is injective. The judge checks the norm, challenge encoding and equation. Theorem `checked` identifies the accepted oracle value at the digest and the **computed syndrome** of the submitted vector.
+2. [FinalRead.lean](FinalRead.lean) reserves an expansion for the submitted seed and a final base read. `finalEq` accounts for the difference between the verifier's programmed view and the original reply. The challenge check uses the latter.
+3. [CompileStrategy.lean](CompileStrategy.lean) handles all simulated attempts, exhaustion and adaptive queries. Each signing call reserves 512 expansions. Early success pads the unused slots with reads of the same cached seed. Such reads use no extra signing draws. Theorem `solverEq` proves pointwise equality with the earlier frozen target solver for every matrix, tape and pair of seed and expansion tables.
+4. [TableBridge.lean](TableBridge.lean) proves `fullTables` by exchanging one fresh draw with a table entry and respecting previous assignments. [DirectOracle.lean](DirectOracle.lean) preserves the proposed witness in the plan. Theorem `directTables` relates its lazy score to the score against a complete independent oracle on all digest and syndrome pairs, including unused labels. Theorem `switchTables` combines both equalities with `seedToPolynomial`.
+5. [DirectForgery.lean](DirectForgery.lean) averages the pointwise result and substitutes it into `numericalForgery`. Theorem `directForgery` leaves the original honest win count, MLWE advantage, digest-collision count and simulation cost in place. The new terms are the direct solver's success and the explicit seed loss. No ordinary Module-SIS hypothesis enters this route.
+
+For the count normalization let $L$ count strategy, block and signing-tape combinations. Let $N_H,N_F,N_J$ be counts of complete tables and $V=N_J(MD)^Q D^f$. The seed target and digest scores have denominator $L N_H N_F$. The direct score has denominator $LV$. The honest count multiplied by $8380417^{1536}$ and the MLWE gap both have denominator $L N_H N_F 9^{2816}$. Dummy draws make these equalities valid after early termination. The proof never enumerates these spaces at cryptographic size.
+
+[DirectBudget.lean](DirectBudget.lean) gives two sufficient conditions in namespace `LatticePost.Direct`. Here $f$ includes internal lookups. A cap of $q_F + 512q_S + 1$ covers $q_F$ outside expansions and the full signing and verification budget.
+
+| Theorem | $Q,q_S$ each at most | $f$ at most | MLWE and digest each at most | Polynomial self-target at most | Forgery at most |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `smallProbability` | $2^{64}$ | $2^{74}$ | $2^{-131}$ | $2^{-129}$ | $2^{-128}$ |
+| `halfSuccess` | $2^{128}$ | $2^{138}$ | $1/16$ | $1/4$ | $1/2$ |
+
+[DirectChecks.lean](DirectChecks.lean) enumerates all table pairs in a small example attaining the loss, checks repeated reads under a nonidentity labeling, rejects an invalid witness, and tests an adaptive signing and submission strategy against the original solver. The separate arithmetic checks `parameterCheck` and `radiusLimit` concern one [external theorem's premise](../docs/security-budget.md#does-a-published-reduction-discharge-the-assumption).
+
+The rightmost column depends on the preceding hypotheses. Lean proves the mathematical counts for the restricted classical model. The cost of implementing the clients and reductions, the computational advantage bounds, concrete SHAKE, byte encodings and quantum queries remain outside this result.
 
 ## Verification arithmetic
 
