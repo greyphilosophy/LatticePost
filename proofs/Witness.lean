@@ -7,7 +7,6 @@ short keys and full relations used by the signing and simulation games.
 -/
 namespace LatticePost.Recovery
 open ClassicalGame PointMass Transform Bounds
-open Classical
 noncomputable section
 set_option exponentiation.threshold 30000
 
@@ -123,6 +122,12 @@ def noise (a : Matrix) (t : Relation) (v : Candidate) : Full :=
 
 def Valid (a : Matrix) (t : Relation) (v : Candidate) : Prop :=
   (∀ c, Small (v c)) ∧ ∀ r, Small (noise a t v r)
+
+/-- Decide the two finite families of inequalities directly. The image
+    predicate used in the counting proof is never part of the test. -/
+instance (a : Matrix) (t : Relation) (v : Candidate) : Decidable (Valid a t v) := by
+  unfold Valid Small
+  infer_instance
 
 def accepts (a : Matrix) (t : Relation) : Option Candidate → Bool
   | none => false
