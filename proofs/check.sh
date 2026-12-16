@@ -9,7 +9,7 @@ lean --version
 for module in LatticePost Counts PointMass Space Ranks Bounds Modulus Interpolation \
     MaskRank MatrixRank Translation Classical Setup Residual Simulator \
     Theorem1 GameChecks Witness Distinguisher Theorem2 RecoveryChecks \
-    Target ForgeryGame Overlay Theorem3 ForgeryChecks Replay; do
+    Target ForgeryGame Overlay Theorem3 ForgeryChecks Replay Moments; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
