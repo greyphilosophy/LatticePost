@@ -136,6 +136,40 @@ Theorem 1 gives $|H-L|/N\le\Delta_{\rm sim}$. The image count gives $U\le N$. Wi
 
 [RecoveryChecks.lean](RecoveryChecks.lean) instantiates the theorem with an adaptive hash query followed by one signing call. It checks centered errors at $\pm4$ and $\pm5$, rejects an oversized candidate even with zero error, and proves equality of real and simulated counts when $q_S=0$.
 
+## Classical fresh-message forgery
+
+[§7, Theorem 3](../docs/security-proof.md#7-from-simulation-to-key-recovery-and-forgery-bounds) now has a Lean proof of the classical probability inequality. The entry point is [`classicalForgery`](Theorem3.lean).
+
+$$
+\Pr[\text{fresh-message forgery}]
+\le \Delta_{\rm sim}+D_{\rm MLWE}+P_{\rm coll}+P_{\rm ST}.
+$$
+
+Here $D_{\rm MLWE}$ is the gap of the **forgery** test on the two input distributions. The key-recovery test has a different gap. The last two terms count wins in specific experiments on a uniform six-column matrix. No term assumes that a computational problem is hard.
+
+### What counts as a win
+
+[ForgeryGame.lean](ForgeryGame.lean) takes a profile and mathematical signature. The verifier decodes the payload symbols from $z$. The two lemmas `decodeBox` and `decodedBox` connect that operation to the interval boxes in both directions. A win requires a fresh frame, bounded response, hint weight at most 55 and the correct 48-byte challenge seed. Signing calls enter the history even on exhaustion. The final verification gets one additional challenge query.
+
+Each frame consists of a profile and 1280 symbols. The digest function has a fixed public prefix during a run. At this level two different frames represent different digest inputs. The proof leaves the injective byte encoding and the actual JavaScript parser outside the model.
+
+### Why the two outcomes cover every simulated win
+
+In [Overlay.lean](Overlay.lean), `stepOutside` proves that one simulated attempt can change the oracle only under the request's digest prefix. The invariant `Safe` relates the current table to the original table after any number of retries or overwrites.
+
+1. When a previous request has the winning digest, `evidence` returns that frame and the newly decoded frame. Freshness makes them distinct. The collision judge checks both their inequality and digest equality.
+2. Otherwise the final verification input has its original oracle value. [Target.lean](Target.lean) derives the equation $u+Az+bc=\alpha w$ modulo $q$ for the sixth column $b=-t$. It proves the norm bound 724481 and checks $c=F(H(\mu,w))$ against the **original** oracle. The proof permits any Boolean hint accepted by verification.
+
+The strategy never sees the original table as a separate input. `overlaySplit` proves equality of the winning counts, including both adaptive queries and all signing attempts. The two outcomes are disjoint.
+
+### Putting the probabilities together
+
+[Theorem3.lean](Theorem3.lean) uses the same $W$, $R$, $P$ and $N$ as Theorem 2. It applies Theorem 1 to the structured experiment. For the uniform experiment it samples five columns in NTT coordinates and one independent column in coefficient coordinates. Negating the last column permutes the sample space. No simulation guarantee on uniform inputs is needed.
+
+Write $C$ and $S$ for the collision and self-target counts, each out of $PR$ draws. The lemma `uniformSplit` proves $U=C+S$. With denominator $NR$ the three terms after the simulation loss have numerators $|LR-UW|$, $CW$ and $SW$. The theorem bounds the remaining positive excess by the simulation loss. `numericalForgery` supplies its power-of-two version.
+
+[ForgeryChecks.lean](ForgeryChecks.lean) checks profile separation, a response in the gap, replay after any request result, both outcome branches, incorrect seeds, excessive hint weight and an adaptive strategy with one call and one external query.
+
 ## Verification arithmetic
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.
@@ -145,4 +179,4 @@ Theorem 1 gives $|H-L|/N\le\Delta_{\rm sim}$. The image count gives $U\le N$. Wi
 
 ## Open work
 
-The seeded setup, correspondence to the implementation, runtime, quantum queries, fresh-message forgery reduction and forking argument remain open. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.
+The seeded setup, correspondence to the implementation, runtime, quantum queries and the §8 forking argument remain open. Theorem 3 leaves the seed-based self-target game as a separate computational assumption. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.

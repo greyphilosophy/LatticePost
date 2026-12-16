@@ -219,6 +219,8 @@ $$
 
 This is the verification identity in [the Dilithium specification, section 6.2.1, equations (9)–(10)](https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf#page=25). The verifier also ensures $\|z\|_\infty\le524091$ and $c$ has signed weight 49. The solver returns $\bot$ on a loss or a signed-digest collision. Otherwise it emits this tuple and wins the stated game. There is no need for a forged signature to satisfy the signer's additional rejection checks. $\square$
 
+[Lean verifies the classical probability inequality](../proofs/README.md#classical-fresh-message-forgery) in the expanded-key model with framed symbols and mathematical signatures. It checks the two outcomes against independent winning predicates and proves that their counts sum to the uniform experiment's winning count. The implementation, resource estimates below and section 8's alternative reduction remain outside this result.
+
 The reductions run the adversary once, plus at most $T$ simulated attempts, message bookkeeping, public arithmetic and at most $2Q$ base challenge queries via the dictionary. These are reductions relative to the indicated oracles. For a key known only through the original compressed encoding, an adversary in this model can ignore $t$.
 
 ## 8. Classical alternative with an ordinary module kernel problem
