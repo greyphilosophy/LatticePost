@@ -64,6 +64,25 @@ The final theorem allows the lower endpoints, profile and target to depend on th
 
 ## Adaptive classical simulation
 
+**The classical part of Theorem 1 is verified in the expanded-key random-oracle model.** The entry point is [`classicalSimulation`](Theorem1.lean). Fix any adaptive binary test with $Q=q_H+1$ external hash queries including final verification and at most $q_S$ signing calls. Write $T=512q_S$. The difference between its probabilities of returning true in the real and simulated games is at most
+
+$$
+\min\{1,\ T(2Q+T)e\},\qquad
+e^2=2\left((1047553/8380417)^6+262437^{-5}\right)^{256}.
+$$
+
+The Lean statement uses integer counts. For a gap $d$ in winning counts, common sample size $N$ and $C=T(2Q+T)$, `claimed` proves $N>0$, $d\le N$ and $d^2\,\mathrm{den}\le (NC)^2(2\,\mathrm{num})$, where $e^2=2\,\mathrm{num}/\mathrm{den}$. This avoids approximation or division by zero. `numericalCorollary` also gives the simpler bound $d\,2^{2303}\le NC$.
+
+### Model and limits
+
+- The matrix is uniform in expanded NTT coordinates. The independent random oracle maps a 64-byte digest and 1536 four-bit digits to a 48-byte seed. This represents the 832-byte input as a pair, without a byte codec.
+- A request supplies the digest, the profile and arbitrary interval lower endpoints. This includes the two framed-message profiles. The challenge expansion is any fixed function from seeds to 49 signed monomials. The proof works even if terms repeat.
+- `Client` can switch profiles, repeat messages and choose a different next operation for every observed answer. Each atomic signing call reports the attempt count and either a mathematical signature or failure. Private masks, failed-attempt data and the final oracle table are inaccessible. `fitsExpand` derives the total attempt budget from the request cap.
+- `Environment` can depend on the expanded matrix and include the secret for scoring. Finite lists of environments mix independent setup and client randomness before the random table is drawn. The two experiments use the same test and setup distribution.
+- The simulator requires the **full** relation $t$. This is a premise of the reduction. It does not provide a way to compute $t$ from the rounded public key. The table enumeration describes probabilities and is never a signing algorithm or an efficiency proof.
+
+### From local changes to adaptive tests
+
 [Classical.lean](Classical.lean) proves `fixedSetup` for a decision tree with at most $Q$ external reads and $T$ signing attempts on every path. Queries and messages can depend on earlier replies. Each rejection gives the same failure symbol, so the continuation learns no private data from a rejected attempt. An early stop counts every unused random tape.
 
 For a fixed setup, let $B$ bound the number of draws hitting any one oracle input out of $N$ equally likely draws, uniformly over messages. The absolute probability difference between real reads and fresh challenges with writes only on success is at most $T(2Q+T)B/N$.
@@ -74,11 +93,15 @@ For a fixed setup, let $B$ bound the number of draws hitting any one oracle inpu
 
 [Setup.lean](Setup.lean) supplies the full finite random oracle, both mask profiles and the matrix average. Each attempt draws both mask vectors and ignores the unused one to give every branch the same denominator. For each matrix, `peak` takes the worst hit count over all requests and target inputs. `averagePeak` bounds the square of the sum of these maxima via the verified projection counts from §4. The proof never assumes that the target or the message is independent of the matrix.
 
-The `freshAverage` theorem gives the §5 bound for real reads versus independent seeds with writes only on success. It uses the full expression for $e^2$, without rounding it to a power of two. The public simulator requires a separate equality of transition laws.
+The `freshAverage` theorem gives the §5 bound for real reads versus independent seeds with writes only on success. It uses the full expression for $e^2$, without rounding it to a power of two. The equality to the public simulator is proved separately below.
 
 ### The public residual
 
 [Residual.lean](Residual.lean) constructs $t=As_1+s_2$ modulo $q$ from any two short secret vectors. It models multiplication by a signed monomial as iterated negacyclic rotation. `actionSmall` proves the bound of 196 for 49 signed terms, and `actionSpec` proves their pointwise NTT action. Using `dotScale`, the theorem `residualEq` proves $Ay-cs_2=Az-ct$ modulo $q$ for every mask and challenge, with $z=y+cs_1$.
+
+### Equality with the public simulator
+
+[Simulator.lean](Simulator.lean) defines separate honest and simulated attempts. The simulator takes $A,t$ and the public challenge expansion. It uses the output-box gate, then computes the residual, low-bit guard, correction bound and hint-weight test. `programPoint` proves the recovery of the exact high digits on success. `stepEq` compares both the returned value and the full table update after the bijection of random draws. `scoreEq` lifts this equality to every adaptive test. [Theorem1.lean](Theorem1.lean) then composes this equality with `freshAverage`, the retry cap and mixing over independent coins.
 
 ## Key recovery and verification bounds
 
@@ -90,4 +113,4 @@ The `freshAverage` theorem gives the §5 bound for real reads versus independent
 
 ## Open work
 
-The connection to the implemented signer, the link from ring arithmetic to the shared postcheck, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.
+The seeded setup and implementation, the quantum-query analysis, and the complete key-recovery and forgery reductions remain open. These results establish no concrete security level.

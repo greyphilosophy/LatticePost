@@ -21,10 +21,9 @@ Scope
   given transcript locality, a bound on input multiplicity, and a continuation
   independent of the private data of a rejected attempt.
 
-Open obligations include the ring identities and their link to postchecks,
-adaptive signing histories, the cryptographic reductions, quantum queries,
-and implementation conformance.
-This pilot makes no end-to-end security claim.
+Simulator.lean and Theorem1.lean connect the shared checks to the
+expanded-key model and prove the adaptive classical simulation theorem.
+The security reductions, quantum queries and implementation remain separate.
 
 The independent-seed experiment uses a full tape (seed, all mask offsets).
 The simulator may ignore its pre-drawn seed on a gate failure. Random tapes

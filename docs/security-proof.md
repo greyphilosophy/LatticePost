@@ -117,6 +117,8 @@ Use the smaller width for both profiles and Jensen's inequality. This is an aver
 
 ## 5. The simulation theorem and its classical proof
 
+**Machine verification.** [Theorem1.lean](../proofs/Theorem1.lean) proves the classical probability bound below for the [expanded model](../proofs/README.md#adaptive-classical-simulation). It covers adaptive signing requests, visible attempt counts, exhaustion and final verification. The simulator receives the full $t$. Quantum queries, efficiency, byte-level implementation and the subsequent security reductions are outside this theorem.
+
 **Theorem 1.** For either win test in section 1, replacing the real signing oracle by the simulator of section 3 changes the probability by at most $\Delta_{\rm sim}$. The following bounds suffice, each capped at one. Use $J=4(Q+T+1)$.
 
 $$
