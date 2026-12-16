@@ -103,6 +103,8 @@ The `freshAverage` theorem gives the §5 bound for real reads versus independent
 
 [Simulator.lean](Simulator.lean) defines separate honest and simulated attempts. The simulator takes $A,t$ and the public challenge expansion. It uses the output-box gate, then computes the residual, low-bit guard, correction bound and hint-weight test. `programPoint` proves the recovery of the exact high digits on success. `stepEq` compares both the returned value and the full table update after the bijection of random draws. `scoreEq` lifts this equality to every adaptive test. [Theorem1.lean](Theorem1.lean) then composes this equality with `freshAverage`, the retry cap and mixing over independent coins.
 
+[GameChecks.lean](GameChecks.lean) checks the semantics on small examples. In one, a previous read lets the client distinguish the two games in aggregate. In another, an erroneous write on rejection changes the final test result. It also checks adaptive branching and the distinction between success on the last trial and exhaustion.
+
 ## Key recovery and verification bounds
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.
