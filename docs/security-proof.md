@@ -293,6 +293,8 @@ With $g(z)=z$ this bounds $\mathbb E[Z^2]$ by $MD$. With $g(z)=z^3$, use $(z+D)^
 
 This lowers the ideal expansion contribution from $Q\sqrt{\kappa}$ in the earlier estimate to at most $Q(1+2^{-22})/D$. At $Q=2^{32}$ the latter is below $2^{-193}$. The term $\sqrt{Q P_{\rm SIS}}$ remains, along with the other terms of Theorem 3. Neither the numerical estimate for uniform functions nor a computational hardness estimate follows for the implementation from this proof.
 
+See the [128-bit security assessment](security-budget.md) for the exact Module-SIS parameters, separate probability and work targets, and the remaining computational assumptions. The published doubled-norm estimate alone cannot establish a 128-bit claim.
+
 ## 9. Boundaries of the claim
 
 * **Exact source versus model.** Section 2 applies to the ideal arithmetic of the interval checks for fixed functions. Sections 3–8 idealize the challenge hash. Even the classical proof programs that oracle. The prototype uses concrete SHAKE, seed-based key expansion and an operating-system random generator. The uniform-matrix average in section 4 cannot be inferred from the length of a public seed. The [seeded-model appendix](seeded-model.md) accounts for key expansion and finite draws under extra ideal-oracle assumptions. Replacing concrete primitives by ideal ones remains an assumption.

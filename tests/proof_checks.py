@@ -149,6 +149,42 @@ class ProofChecks(unittest.TestCase):
         self.assertLess(9**2816 * 2**26399, Q**1536)
         self.assertTrue(2**225 < 2**49 * comb(256, 49) < 2**226)
 
+    def test_classical_probability_budget(self):
+        zeta = max(2**19 - BETA, ALPHA + 1 + 4096 * 49)
+        strong = max(2 * (2**19 - BETA), 2 * ALPHA + 2)
+        self.assertEqual((zeta, strong, 2 * zeta), (724481, 1048184, 1448962))
+        d = 2**49 * comb(256, 49)
+        peak = Fraction(2**22 + 1, d * 2**22)
+        self.assertLess(peak, Fraction(1, 2**225))
+        target = Fraction(1, 2**128)
+        self.assertLess(2**97 * peak, target)
+        self.assertGreater(Fraction(2**98, d), target)
+        for queries, bits in [(1, 256), (2**32, 288), (2**64, 320)]:
+            self.assertEqual(target**2 / queries, Fraction(1, 2**bits))
+            self.assertEqual((target / 2)**2 / queries, Fraction(1, 2**(bits + 2)))
+
+        queries = signing = digests = 2**64
+        attempts = 512 * signing
+        simulation = Fraction(attempts * (2 * queries + attempts), 2**2303)
+        collisions = Fraction(digests * (digests - 1), 2**513)
+        self.assertLess(simulation, Fraction(1, 2**2156))
+        self.assertLess(queries * peak, Fraction(1, 2**161))
+        self.assertLess(collisions, Fraction(1, 2**385))
+        self.assertLess(simulation + queries * peak + collisions + target / 8
+                        + target / 2, target)
+
+    def test_conditional_work_budget(self):
+        # These are thresholds for hypothetical linear success bounds.
+        # No attack-cost estimate is an input to the probability theorem.
+        work = 2**129
+        for log_queries, bits in [(32, 165), (39, 172), (64, 197), (128, 261)]:
+            queries = 2**log_queries
+            allowed = Fraction(1, 4)**2 / queries
+            self.assertEqual(Fraction(work, 2**bits), allowed)
+            self.assertGreater(Fraction(work, 2**(bits - 1)), allowed)
+            self.assertEqual(Fraction(work, 2**(bits - 2)) * queries, Fraction(1, 2)**2)
+        self.assertEqual(Fraction(work, 2**133), Fraction(1, 16))
+
     def test_complete_toy_distributions(self):
         self.assertTrue(__debug__, "Run with Python assertions enabled")
         self.assertEqual(small_experiment(), 192)
