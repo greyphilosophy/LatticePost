@@ -45,7 +45,7 @@ The [security proof draft](docs/security-proof.md) gives conditional bounds for 
 
 The [seeded-model appendix](docs/seeded-model.md) examines key generation and finite random buffers under additional idealizations. Neither document establishes a security level for the JavaScript implementation. The [earlier assessment](docs/ML-DSA-interval-security.pdf) records the original statistics and open questions.
 
-The [Lean proofs](proofs/README.md#adaptive-classical-simulation) verify the classical simulation theorem for uniform expanded matrices and an ideal challenge oracle. The proof guide lists the model assumptions and open steps. To run them with Lean 4.22.0, use the following command from the repository root.
+Lean verifies [classical simulation](proofs/README.md#adaptive-classical-simulation) and the [key-recovery reduction](proofs/README.md#classical-key-recovery) for uniform expanded matrices and an ideal challenge oracle. The reduction leaves Module-LWE hardness as an assumption. The proof guide lists the model assumptions and open steps. To run them with Lean 4.22.0, use the following command from the repository root.
 
 ```sh
 sh proofs/check.sh

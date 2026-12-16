@@ -105,14 +105,44 @@ The `freshAverage` theorem gives the §5 bound for real reads versus independent
 
 [GameChecks.lean](GameChecks.lean) checks the semantics on small examples. In one, a previous read lets the client distinguish the two games in aggregate. In another, an erroneous write on rejection changes the final test result. It also checks adaptive branching and the distinction between success on the last trial and exhaustion.
 
-## Key recovery and verification bounds
+## Classical key recovery
+
+**The classical part of Theorem 2 is verified in the same expanded-key model.** [`classicalKeyRecovery`](Theorem2.lean) bounds the probability of returning *any* short vector $s$ whose centered error $t-As$ is also short. The original signing vector qualifies. The bound is
+
+$$
+\Pr[\text{recovery}] \le \Delta_{\rm sim} + D_{\rm MLWE}
+  + \frac{9^{2816}}{8380417^{1536}}.
+$$
+
+The first term is the simulation bound above. The second is the absolute difference in acceptance probabilities of **one specified public test** on a structured and a uniform input. Lean proves the inequality without assuming this difference is small. To infer a small recovery probability one still needs a hardness assumption for this test and an analysis of its cost.
+
+### What the test can see
+
+- [Witness.lean](Witness.lean) proves that the $9^{2816}$ tuples correspond bijectively to pairs of short vectors. The test checks the two coefficient bounds directly. `valid_iff` identifies passing candidates with the first components of pairs mapping to $t$.
+- [Distinguisher.lean](Distinguisher.lean) fixes the auxiliary functions and strategy coins independently of the input. A strategy sees $A$ and even the full $t$, makes at most $q_H$ hash queries and $q_S$ signing calls on any path, then gives up or returns a candidate. Only the public test decides whether that candidate wins.
+- `structuredEq` identifies this test on $(A,As_1+s_2)$ with the simulated side of Theorem 1. On independent uniform $(A,t)$, `decisionZero` rules out success whenever $t$ has no short witness. `uniformBound` then uses [the image count](Bounds.lean) for each fixed matrix. It requires neither injectivity nor a simulation guarantee on uniform inputs.
+
+### Reading the counts
+
+Let $W=9^{2816}$, $R=8380417^{1536}$, and let $P$ count choices of independent coins, matrix, oracle table and signing tapes. Write $N=PW$.
+
+| Experiment | Successful draws | Total draws |
+| --- | --- | --- |
+| Real signing with a uniform short pair | $H$ | $N$ |
+| Public test with the same input distribution | $L$ | $N$ |
+| Public test with an independent uniform relation | $U$ | $PR$ |
+
+Theorem 1 gives $|H-L|/N\le\Delta_{\rm sim}$. The image count gives $U\le N$. With common denominator $NR$, `advantage` is the numerator $|LR-UW|$. Theorem 2 applies `claimed` to the excess $\max(0,HR-(|LR-UW|+NW))$ over that denominator. `numericalRecovery` also gives the version with simulation loss $T(2Q+T)2^{-2303}$. The counting term $W/R$ is below $2^{-26399}$.
+
+[RecoveryChecks.lean](RecoveryChecks.lean) instantiates the theorem with an adaptive hash query followed by one signing call. It checks centered errors at $\pm4$ and $\pm5$, rejects an oversized candidate even with zero error, and proves equality of real and simulated counts when $q_S=0$.
+
+## Verification arithmetic
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.
 
 - `shift196` bounds each signed negacyclic product coefficient by 196 given 49 terms and input coefficients of magnitude at most four.
-- `uniformWitness` bounds the fraction of **uniform replacement** values of $t$ with a short witness by $2^{-26399}$. This holds for any fixed map from the $9^{2816}$ possible short pairs. Real key generation supplies a witness by construction. The reduction from real to uniform remains open.
-- `shortError` gives the §7 coefficient bound 724481 for every Boolean hint. `verificationIdentity` checks the modular identity assuming the decomposition of the full relation, and `differenceBound` checks the §8 coefficient bound 1448962. The forking argument remains open.
+- `shortError` gives the §7 coefficient bound 724481 for every Boolean hint. `verificationIdentity` checks the modular identity assuming the decomposition of the full relation, and `differenceBound` checks the §8 coefficient bound 1448962.
 
 ## Open work
 
-The seeded setup and implementation, the quantum-query analysis, and the complete key-recovery and forgery reductions remain open. These results establish no concrete security level.
+The seeded setup, correspondence to the implementation, runtime, quantum queries, fresh-message forgery reduction and forking argument remain open. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.

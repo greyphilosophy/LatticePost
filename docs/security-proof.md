@@ -187,6 +187,8 @@ $$
 
 The last term is below $2^{-26399}$. It is a counting term, not a security rating. This argument covers exact recovery of $s_1$ and any equivalent short witness for the full relation. It supplies no bound for predicting arbitrary individual key bits.
 
+[Lean verifies the classical inequality](../proofs/README.md#classical-key-recovery) for the expanded-key experiment. The formal strategy can see even the full $t$. The proof derives the advantage term from one public decision experiment. Bounding that advantage computationally and verifying the running time remain open.
+
 **Define the seed-based self-target game.** Give an algorithm a uniform $B\in R^{6\times6}$ and access to the unchanged $H$ and auxiliary functions. It chooses a 64-byte $\mu$, a valid high-digit vector $w$, and a short vector $(u,z,c)\in R^6\times R^5\times R$. It wins when
 
 $$
