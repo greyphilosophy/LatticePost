@@ -41,7 +41,17 @@ LatticePost uses the signed payload itself as the embedded data. Each symbol has
 
 ## Security and evidence
 
-The [security assessment](docs/ML-DSA-interval-security.pdf) explains why widening the mask intervals prevents one specific boundary bias under independent uniform sampling. It also describes an unreviewed simulation argument and the remaining proof obligations. Standard verification compatibility alone does not establish security for this signer.
+The [security proof draft](docs/security-proof.md) gives conditional bounds for recovering the signing vector and forging a signature on a fresh message. It allows an observer to choose messages and see retry counts and failures. The proof models the challenge hash as a programmable random oracle. Its quantum-query extension and its specific two-stage challenge assumption need independent review.
+
+The [seeded-model appendix](docs/seeded-model.md) examines key generation and finite random buffers under additional idealizations. Neither document establishes a security level for the JavaScript implementation. The [earlier assessment](docs/ML-DSA-interval-security.pdf) records the original statistics and open questions.
+
+Run the exact arithmetic checks and the exhaustive small example with Python 3.11 or newer. These tests check individual claims, leaving the full argument for mathematical review.
+
+```sh
+python tests/proof_checks.py
+```
+
+### Recorded experiments
 
 | Profile | Recorded signatures | Mean attempts |
 | --- | ---: | ---: |
@@ -64,3 +74,7 @@ python counts.py
 ```
 
 See [NIST FIPS 204](https://doi.org/10.6028/NIST.FIPS.204) for the underlying standard and the report for further references.
+
+## License
+
+[MIT](LICENSE). The research warning describes the limits of the evidence. It imposes no additional license restrictions.

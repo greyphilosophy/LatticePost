@@ -1,0 +1,178 @@
+"""Exact checks for docs/security-proof.md. Run with Python 3.11+, no keys required."""
+
+from collections import Counter
+from fractions import Fraction
+from itertools import product
+from math import comb, isqrt
+import unittest
+
+
+Q = 8380417
+GAMMA = 261888
+ALPHA = 2 * GAMMA
+BETA = 196
+
+
+def center(r, q):
+    return (r + q // 2) % q - q // 2
+
+
+def high(r, q, gamma):
+    return ((r % q + gamma - 1) // (2 * gamma)) % ((q - 1) // (2 * gamma))
+
+
+def small_experiment():
+    """Compare the full attempt laws in a two-coordinate toy instance.
+
+    Include zero shifts in some coordinates, two rounding rows, nontrivial
+    hints and repeated challenge images. Record the programmed point only
+    on success. No toy parameter is used by the LatticePost signer.
+    """
+    q, gamma, beta = 97, 8, 1
+    alpha = 2 * gamma
+    matrices = [((0, 0), (0, 0)), ((4, 7), (2, 11)), ((31, 2), (2, 13))]
+    seeds = (-1, 1, -1)
+    boxes = [(-6, -3), (-3, 0), (1, 4), (4, 7)]  # half-open starts and stops
+    accepted_hints = set()
+    outcomes = set()
+    saw_difference = False
+    tested = 0
+    for mat, s1, s2 in product(matrices, [(1, -1), (0, 1)], [(1, 1), (-1, 0)]):
+        def mul(vector):
+            return tuple(sum(a * b for a, b in zip(row, vector)) % q for row in mat)
+
+        t = tuple((a + b) % q for a, b in zip(mul(s1), s2))
+        t0 = tuple((a + 3) % 8 - 3 for a in t)
+        for m, box in enumerate(product(boxes, repeat=2)):
+            def hash_seed(w):
+                return (m + w[0] + 2 * w[1]) % len(seeds)
+
+            def finish(seed, z, residual, commitment):
+                if any(not a <= x < b for x, (a, b) in zip(z, box)):
+                    return None
+                digits = tuple(high(r, q, gamma) for r in residual)
+                low = tuple(center(r - alpha * w, q) for r, w in zip(residual, digits))
+                if max(map(abs, low)) >= gamma - beta:
+                    return None
+                if commitment is not None:
+                    assert digits == commitment
+                adjusted = tuple((r + seeds[seed] * a) % q for r, a in zip(residual, t0))
+                hint = tuple(high(a, q, gamma) != w for a, w in zip(adjusted, digits))
+                if sum(hint) > 1:
+                    return None
+                for value, bit, target in zip(adjusted, hint, digits):
+                    digit = high(value, q, gamma)
+                    sign = 1 if center(value - alpha * digit, q) > 0 else -1
+                    assert (digit + int(bit) * sign) % 6 == target
+                accepted_hints.add(sum(hint))
+                return seed, z, hint, (m, digits)
+
+            source = list(product(*(range(a - beta, b + beta) for a, b in box)))
+            actual, simulated, fixed, feasible = (Counter() for _ in range(4))
+            for y in source:
+                ay = mul(y)
+                w = tuple(high(a, q, gamma) for a in ay)
+                for seed, c in enumerate(seeds):
+                    z = tuple(a + c * b for a, b in zip(y, s1))
+                    residual = tuple((a - c * b) % q for a, b in zip(ay, s2))
+                    result = finish(seed, z, residual, w)
+                    actual[result] += 1
+                    if seed == hash_seed(w):
+                        fixed[result] += 1
+
+            # Simulate the gate using its accepted offsets only. All other
+            # offsets go straight to the common rejection outcome.
+            for z in product(*(range(a, b) for a, b in box)):
+                for seed, c in enumerate(seeds):
+                    residual = tuple((a - c * b) % q for a, b in zip(mul(z), t))
+                    result = finish(seed, z, residual, None)
+                    simulated[result] += 1
+                    if result and hash_seed(result[-1][1]) == seed:
+                        feasible[result] += 1
+            simulated[None] += len(source) * len(seeds) - simulated.total()
+            feasible[None] = len(source) - feasible.total()
+            assert actual == simulated
+            assert fixed == feasible
+            assert all(v == 1 for k, v in fixed.items() if k is not None)
+            saw_difference |= any(fixed[k] * len(seeds) != v for k, v in actual.items())
+            outcomes.update(k is None for k in actual)
+            tested += 1
+    assert accepted_hints == {0, 1} and outcomes == {False, True}
+    assert saw_difference
+    return tested
+
+
+class ProofChecks(unittest.TestCase):
+    def test_intervals_and_shifts(self):
+        for b, width, source in [(1, 524091, 524483), (2, 262045, 262437)]:
+            previous = None
+            for j in range(2 ** b):
+                k = j - 2 ** (b - 1)
+                start = k * width + int(k >= 0)
+                end = start + width - 1
+                self.assertEqual(end + BETA - (start - BETA) + 1, source)
+                if previous is not None:
+                    self.assertLess(previous, start)
+                previous = end
+                for edge in (start, end):
+                    self.assertEqual((edge - int(edge > 0)) // width + 2 ** (b - 1), j)
+                    for d in range(-BETA, BETA + 1):
+                        self.assertTrue(start - BETA <= edge - d <= end + BETA)
+            self.assertEqual(1280 * b, 160 * b * 8)
+
+    def test_every_residue(self):
+        # The guard interval and the digit cells are contiguous on the circle.
+        # Testing both extremes therefore covers every intermediate shift.
+        stable, largest_error = 0, 0
+        for r in range(Q):
+            digit = high(r, Q, GAMMA)
+            lo = center(r - ALPHA * digit, Q)
+            if abs(lo) < GAMMA - BETA:
+                if high(r - BETA, Q, GAMMA) != digit or high(r + BETA, Q, GAMMA) != digit:
+                    self.fail(f"unstable high digit at {r}")
+                stable += 1
+            # Both hint values, including choices an honest signer never emits.
+            hinted = (digit + (1 if lo > 0 else -1)) % 16
+            largest_error = max(largest_error, abs(lo), abs(center(ALPHA * hinted - r, Q)))
+        self.assertEqual(stable, 8374128)
+        self.assertLessEqual(largest_error, ALPHA + 1)
+        self.assertEqual(ALPHA + 1 + 49 * 4096, 724481)
+        self.assertEqual(2 * 724481, 1448962)
+
+    def test_exact_bounds(self):
+        self.assertTrue(all(Q % d for d in range(2, isqrt(Q) + 1)))
+        self.assertEqual(pow(1753, 256, Q), Q - 1)
+        self.assertEqual(Q, 16 * ALPHA + 1)
+        p = Fraction(4 * GAMMA + 1, Q)
+        e_squared = 2 * (p**6 + Fraction(1, 262437**5))**256
+        self.assertLess(e_squared * 2**4606, 1)
+        self.assertLess(9**2816 * 2**26399, Q**1536)
+        self.assertTrue(2**225 < 2**49 * comb(256, 49) < 2**226)
+
+    def test_complete_toy_distributions(self):
+        self.assertTrue(__debug__, "Run with Python assertions enabled")
+        self.assertEqual(small_experiment(), 192)
+
+    def test_buffer_tails(self):
+        # Upper-tail numerator under a common denominator, including
+        # the conservative bound on the challenge sampler's rejection rate.
+        def check(n, threshold, a, b, bits):
+            numerator = sum(comb(n, i) * a**i * (b - a)**(n - i)
+                            for i in range(threshold, n + 1))
+            self.assertLess(numerator * 2**bits, b**n)
+
+        for width in (524483, 262437):
+            check(1325, 46, 2**32 % width, 2**32, 317)
+        check(341, 86, 2**23 - Q, 2**23, 586)
+        check(1000, 745, 7, 16, 285)
+        check(248, 200, 48, 256, 325)
+
+    def test_attempt_cap(self):
+        for p in (Fraction(0), Fraction(1), Fraction(2, 13)):
+            reject = 1 - p
+            success = sum(p * reject**i for i in range(512))
+            self.assertEqual(success + reject**512, 1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
