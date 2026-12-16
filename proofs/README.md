@@ -62,6 +62,18 @@ This retains $7680-6h$ matrix coordinates and reads exactly $6h$ output coeffici
 
 The final theorem allows the lower endpoints, profile and target to depend on the entire expanded matrix. It counts the masks producing the selected high digits directly. It has no rank, linearity or probability-bound hypotheses.
 
+## Adaptive classical simulation
+
+[Classical.lean](Classical.lean) proves `fixedSetup` for a decision tree with at most $Q$ external reads and $T$ signing attempts on every path. Queries and messages can depend on earlier replies. Each rejection gives the same failure symbol, so the continuation learns no private data from a rejected attempt. An early stop counts every unused random tape.
+
+For a fixed setup, let $B$ bound the number of draws hitting any one oracle input out of $N$ equally likely draws, uniformly over messages. The absolute probability difference between real reads and fresh challenges with writes only on success is at most $T(2Q+T)B/N$.
+
+- `exchangeCount` swaps a fresh oracle cell with an independent seed, preserving the weighted history.
+- `suffix` bounds the effect of a rejected write while allowing later adaptive reads and simulated overwrites.
+- `adaptive` composes these steps by induction. Each prior private signing read is counted. No proof step divides by a rejection probability.
+
+This comparison is between the real and intermediate games. The public simulator and average over setup require additional arguments.
+
 ## Key recovery and verification bounds
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.
@@ -72,4 +84,4 @@ The final theorem allows the lower endpoints, profile and target to depend on th
 
 ## Open work
 
-The connection to the implemented signer, the link from ring arithmetic to the shared postcheck, composition across adaptive signing requests, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.
+The connection to the implemented signer, the link from ring arithmetic to the shared postcheck, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.
