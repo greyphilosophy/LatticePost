@@ -11,7 +11,7 @@ for module in LatticePost Counts PointMass Space Ranks Bounds Modulus Interpolat
     Theorem1 GameChecks Witness Distinguisher Theorem2 RecoveryChecks \
     Target ForgeryGame Overlay Theorem3 ForgeryChecks \
     Replay Moments Collisions Kernel Solver Program Freeze Tapes Forking \
-    IdealExpansion ForkChecks Selected; do
+    IdealExpansion ForkChecks Selected TightFork; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
