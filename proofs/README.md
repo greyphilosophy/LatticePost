@@ -39,12 +39,12 @@ The two counting bounds in `ProjectionBounds` concern the number theoretic trans
 
 [Ranks.lean](Ranks.lean) proves both counting bounds given two **coordinate separation** properties. Its `pointMassFromRanks` theorem uses all $8380417^{7680}$ matrices and both full uniform mask boxes. [Space.lean](Space.lean) proves the enumerations have the required sizes and no duplicates. It counts by injection, so the checker never materializes those spaces.
 
-| Algebra still needed | What Lean derives from it |
+| Coordinate property | What Lean derives from it |
 | --- | --- |
 | `MaskRank` — with the second mask and the pattern fixed, some $1280-5d$ entries of the first mask determine the rest. | `sourceCount` counts pairs using the whole second mask and only those entries of the first. |
 | `MatrixRank` — for a fixed mask pair, some $7680-k$ matrix entries and $k=6(256-d)$ selected image differences together determine the matrix. | `matrixCount` uses only 1047553 possibilities for each of those $k$ differences on the proximity event. |
 
-These properties require a proof for the actual ring and transform. The model currently takes the unrounded image and the zero pattern as inputs. The mask widths are 524483 and 262437. Matrix-dependent profile selection, translation and target choice are all allowed.
+[MaskRank.lean](MaskRank.lean) proves `maskRank160` and `maskRank320` for the actual evaluation pattern, including the all-zero and no-zero cases. For each of the five mask polynomials, keep the highest $256-d$ coefficients. At the other $d$ evaluation constraints, the two candidate masks must both agree with the fixed second mask. Interpolation gives equality in the field, and each mask width is smaller than the modulus, so equality of offsets follows. The matrix property is still open. The mask widths are 524483 and 262437. Matrix-dependent profile selection, translation and target choice are all allowed.
 
 ## Key recovery and verification bounds
 
@@ -56,4 +56,4 @@ These properties require a proof for the actual ring and transform. The model cu
 
 ## Open work
 
-The two NTT coordinate properties and their connection to the signer in §4, the link from ring arithmetic to the shared postcheck, composition across adaptive signing requests, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.
+The matrix coordinate property and the connection to the signer in §4, the link from ring arithmetic to the shared postcheck, composition across adaptive signing requests, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.
