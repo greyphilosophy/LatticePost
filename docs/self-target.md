@@ -40,3 +40,40 @@ $$
 $$
 
 Every target formed as above belongs to $S_b$. Consequently the two joint distributions retaining $b$ have statistical distance greater than $1-2^{-28956}$ whenever a target is formed. This is a support argument, with no claim of efficient membership testing. It rules out just replacing the target by an independent uniform value while retaining the public column. It does not rule out a computational reduction that changes the instance, hides data or uses a different argument. In particular it says nothing about the marginal distribution after discarding $b$.
+
+## Every challenge has many answers
+
+One might hope that very few oracle replies admit a short witness. In this model we can disprove that explanation of hardness. The following results use exact counts and the actual polynomial judge.
+
+**For all but a fraction below $2^{-64}$ of uniform $A$, simultaneously for every $b$, every input $(\mu,w)$ and every challenge $c$, there are more than $2^{18893}$ distinct admissible witnesses.** They even satisfy $\|z\|_\infty\le524091$. This is an existence theorem. A witness has none of the additional obligations to encode a recoverable frame or supply valid hints.
+
+### Why one exceptional set suffices
+
+Take $W=524092$, $U=724482$, $N=W^{1280}U^{1536}$ and $G=q^{1536}$. Count the $N$ pairs $(z,u)$ in the one-sided integer boxes $[0,W)^{1280}\times[0,U)^{1536}$ by their syndrome $Az+u$. Write $n_A(y)$ for the count at $y$ and set
+
+$$
+C_A=\sum_y n_A(y)^2,\qquad K_A(t)=\sum_y n_A(y)n_A(y+t).
+$$
+
+For a fixed set of $d$ common zero frequencies of the five transformed differences $z-z'$, the [mask rank proof](../proofs/MaskRank.lean) bounds the fraction of such pairs by $W^{-5d}$. For a fixed pair with exactly that zero set, put $h=256-d$. Among independent draws of $A,u,u'$, the fraction giving the same syndrome is at most $q^{-6h}U^{-6d}$.
+
+To see the second bound, retain $7680-6h$ matrix entries, all of $u'$ and $6h$ selected entries of $u$. At these coordinates equality of syndromes fixes the image difference. The [matrix rank proof](../proofs/MatrixRank.lean) then determines all of $A$. The remaining coordinates of $u$ are forced because $U\le q$. Counting the retained data and summing over the possible zero sets gives [the following bound](../proofs/SyndromeCounts.lean).
+
+$$
+1\le\mathbb E_A[GC_A/N^2]\le
+\left(1+\frac{q^6}{W^5 U^6}\right)^{256}<1+2^{-65}.
+$$
+
+For each $A$, Cauchy–Schwarz gives $GC_A\ge N^2$. Applying it again to $n_A(y)+n_A(y+t)$ gives $G(C_A+K_A(t))\ge2N^2$ for **every** shift $t$. Markov's inequality applied to the nonnegative excess $GC_A/N^2-1$ puts fewer than $2^{-64}$ of matrices at or above $GC_A=3N^2/2$. For all remaining matrices,
+
+$$
+K_A(t)>\frac{N^2}{2G}>2^{18893}N.
+$$
+
+No union bound over targets is needed. For each $t$, averaging over the first draw leaves more than $2^{18893}$ possible second draws for some fixed first draw. Subtraction from this fixed draw is injective. Ordering the difference to give $t$ bounds its two components by $W-1$ and $U-1$. Taking $t=\alpha w-bc$ gives the [distinct witnesses](../proofs/DenseWitnesses.lean). Lean also checks the [overlap inequality](../proofs/CoverageCounts.lean) and the [numerical tail bound](../proofs/Coverage.lean).
+
+### Why a query budget cannot settle this
+
+[QueryLimit.lean](../proofs/QueryLimit.lean) proves a limitation in the existing classical oracle interface. On the same good matrices, for each public column and fixed input there exists a plan making one seed read and one expansion that attains the full score for **every** direct oracle. The plan is fixed before the oracle. Its continuation uses mathematical choice of a witness for each possible reply. The interface charges no cost for representing or evaluating this function.
+
+This rules out a bound below $1-2^{-64}$ based solely on query counts for the general polynomial game with at least those calls. It gives no efficient procedure, no conclusion about plans that arise specifically from the forgery reduction, and no signature. The direct reduction remains valid. Its hardness premise must restrict computation or exploit additional properties of the reduced solver.
