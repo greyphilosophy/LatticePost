@@ -16,6 +16,19 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 | §3 limit | `BoundaryExample.maskDependent` | In a four-draw example, choosing the shift from the mask changes the gate count from two to three. The example rules out dropping independence without an argument. |
 | §5 | `ClassicalStep.freshRead`, `priorHit`, `rejectedWrite` | Local classical oracle changes, given a prefix determined by prior reads, a bound on input multiplicities and a continuation independent of a rejected draw's private data. |
 
+## How often can a commitment occur?
+
+For a fixed matrix, choose either profile, any message and any target commitment. Consider the fraction of masks that produce that target **before rejection**. Section 4 bounds the average of this fraction over a uniform matrix, even when all three choices depend on the matrix.
+
+[PointMass.lean](PointMass.lean) proves `pointMass` under the two hypotheses in `ProjectionBounds`. It multiplies out the denominators to express the strict bound $2^{-2303}$ using only natural numbers. The theorem is conditional. It gives no guarantee about a particular deployed key.
+
+- `digitDistance` and `translated` show that the square of a target count is bounded by the number of close ordered pairs. Translation cancels, so this bound works for every message.
+- [Counts.lean](Counts.lean) proves the sum over common-zero patterns in `averageClose`, the average-of-squares inequality in `squareSum` and the two-profile calculation in `twoProfiles`. Each profile keeps its own count of masks.
+- `numeric` checks the strict numerical inequality with kernel arithmetic. `slotResidue` and `maskSize` check the coordinate injection and minimum width used in the model.
+- `hintDistance` separately checks the §7 error bound of 523777 for either value of a hint bit, including a hint that an honest signer would never generate.
+
+The two remaining §4 hypotheses concern the number theoretic transform (NTT). For a difference with exactly $d$ common zero positions across the five polynomials, they bound the fraction of pairs in that pattern by $262437^{-5d}$ and the fraction of close matrices for a fixed pair by $(1047553/8380417)^{6(256-d)}$. These are separate counting obligations. Neither uses signatures observed in the experiments.
+
 ## Open work
 
-The matrix distribution argument in §4, the link from ring arithmetic to the shared postcheck, composition across adaptive signing requests, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.
+The two NTT hypotheses in §4, the link from ring arithmetic to the shared postcheck, composition across adaptive signing requests, the quantum-query analysis and the security reductions remain open. These results establish no concrete security level.

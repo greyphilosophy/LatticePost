@@ -253,6 +253,8 @@ The first term accounts for identical seeds. This evaluation is conditional on t
 
 ## 10. Reproduction and review
 
+Run `sh proofs/check.sh` with Lean 4.22.0 for the [machine-checked claims and explicit hypotheses](../proofs/README.md).
+
 Run `python tests/proof_checks.py` from the project root with Python 3.11 or newer. The independent checks cover the numeric bounds, coefficient intervals, rounding, hint error and an exhaustively enumerated small analogue, including an example where the fresh-seed game differs from fixed-hash signing. They check pieces of the argument. They do not mechanically verify the reductions.
 
 The [earlier assessment](ML-DSA-interval-security.pdf) and [measurement archive](../tests/evidence/README.md) document the original experiment. This note develops the simulation question left open there. The statistical samples are not premises in these proofs.
