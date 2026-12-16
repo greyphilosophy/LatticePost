@@ -56,6 +56,12 @@ The two counting bounds in `ProjectionBounds` concern the number theoretic trans
 
 This retains $7680-6h$ matrix coordinates and reads exactly $6h$ output coefficients. In particular, equal masks require no output reads. The theorem uses all 7680 uniform field entries. It does not replace that distribution with a short seed.
 
+### Applying the result to the input intervals
+
+[Translation.lean](Translation.lean) proves `intervalPointMass` for the masks themselves. In each coordinate, `draw` takes the lower endpoint, subtracts 196, adds the uniform offset and reduces modulo 8380417. The lemma `translatedHigh` proves that this shift before matrix multiplication gives the same high digits as adding the image of the shift after multiplication.
+
+The final theorem allows the lower endpoints, profile and target to depend on the entire expanded matrix. It counts the masks producing the selected high digits directly. It has no rank, linearity or probability-bound hypotheses.
+
 ## Key recovery and verification bounds
 
 [Bounds.lean](Bounds.lean) proves the following individual claims.

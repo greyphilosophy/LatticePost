@@ -22,8 +22,8 @@ Scope
   independent of the private data of a rejected attempt.
 
 Open obligations include the ring identities and their link to postchecks,
-adaptive signing histories,
-the cryptographic reductions, quantum queries, and implementation conformance.
+adaptive signing histories, the cryptographic reductions, quantum queries,
+and implementation conformance.
 This pilot makes no end-to-end security claim.
 
 The independent-seed experiment uses a full tape (seed, all mask offsets).

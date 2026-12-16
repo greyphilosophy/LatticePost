@@ -66,6 +66,20 @@ private theorem oneTerm (f g : Column → F) (cs : List Column) (once : cs.Nodup
 def dot (a : Matrix) (r : Row) (x : Mask w) (j : Index) : F :=
   addTerms (fun c => a (entry r c j) * sample x c j) (digits 5).xs
 
+/-- A linearity step for translating the entire mask box. -/
+theorem dotSub {u v : Nat} (a : Matrix) (r : Row)
+    (x : Mask w) (y : Mask u) (z : Mask v)
+    (h : ∀ c, maskPoly z c = fun i => maskPoly x c i - maskPoly y c i) :
+    dot a r z = fun j => dot a r x j - dot a r y j := by
+  funext j
+  unfold dot
+  rw [sumSub]
+  apply sumSame
+  intro c _
+  unfold sample
+  rw [h,transformSub]
+  grind -cutsat
+
 noncomputable def coeffs (a : Matrix) (r : Row) (x : Mask w) : Poly :=
   inverse (dot a r x)
 
