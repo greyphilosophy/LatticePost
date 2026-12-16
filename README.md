@@ -31,6 +31,14 @@ ML-DSA signs using a response `z = y + c·s₁`. The signer chooses a mask `y`, 
 
 Profile 2 carries 1,280 × 2 bits, or 320 bytes. No message search or separate offset is needed. The tradeoff is more signing attempts. The signature size excludes key identifiers, framing for transport and any external metadata.
 
+## Prior work and open question
+
+Herman Galteland and Kristian Gjøsteen described how to embed data in Dilithium’s mask `y` and recover it from the response `z` in [*Subliminal channels in post-quantum digital signature schemes* (2019), §2.2.2, p. 4](https://eprint.iacr.org/2019/574.pdf#page=4). Their proof of concept places a symbol in the high decimal digits and restricts the remaining randomness so the secret-dependent shift preserves that symbol.
+
+LatticePost uses the signed payload itself as the embedded data. Each symbol has a disjoint output interval. The signer widens that interval at both ends when sampling the mask, so neighboring sampling intervals overlap. It retries if the response falls outside the selected output interval.
+
+**Research objective.** Determine whether earlier work already describes this combination of overlapping mask intervals and message-dependent rejection for public message recovery. Compare the sampling and acceptance rules, including mathematically equivalent formulations, and document any matches. Novelty remains an open question.
+
 ## Security and evidence
 
 The [security assessment](docs/ML-DSA-interval-security.pdf) explains why widening the mask intervals prevents one specific boundary bias under independent uniform sampling. It also describes an unreviewed simulation argument and the remaining proof obligations. Standard verification compatibility alone does not establish security for this signer.
