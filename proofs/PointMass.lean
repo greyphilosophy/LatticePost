@@ -114,7 +114,7 @@ structure Box (K X : Type) where
   zeros : X × X → List Bool
   size : ∀ p, (zeros p).length = 256
 
-/-- These two bounds remain to be instantiated from the NTT and sampling laws.
+/-- Ranks.lean derives these bounds from coordinate separation and uniform draws.
     The first counts pairs of draws. The second counts matrices for each pair. -/
 structure ProjectionBounds (ks : List K) (b : Box K X) : Prop where
   source : ∀ z, total (pairs b.draws) (fun p => bit (b.zeros p = z)) *
