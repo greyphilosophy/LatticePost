@@ -1,0 +1,1 @@
+[{"bits":2,"group":"zeros","n":128,"center":0.4177832385051083,"edge":0.003125,"hits":27,"trials":2828,"maxTrials":147},{"bits":2,"group":"ones","n":128,"center":0.21827033715464492,"edge":-0.008593749999999999,"hits":17,"trials":2736,"maxTrials":124},{"bits":2,"group":"adaptive","n":128,"center":0.45160824024122437,"edge":0.00390625,"hits":25,"trials":2776,"maxTrials":136}]
