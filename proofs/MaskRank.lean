@@ -89,8 +89,8 @@ theorem across {A B : Type} (xs : List A) (f : A → List B)
   simp only [List.length_flatMap, size, List.map_const', List.sum_replicate_nat]
 
 /-- The final coefficients of each block, for any number of polynomials. -/
-theorem upper {n m : Nat} (index : Fin n → Index → Fin m) (d : Nat) :
-    ∃ f : Fin (n*(256-d)) → Fin m, ∀ r i, d ≤ i.val → ∃ k, f k = index r i := by
+theorem upper {n : Nat} {Y : Type} (index : Fin n → Index → Y) (d : Nat) :
+    ∃ f : Fin (n*(256-d)) → Y, ∀ r i, d ≤ i.val → ∃ k, f k = index r i := by
   let add : Fin (256-d) → Index := fun k => ⟨d+k.val,by omega⟩
   let xs := (digits (256-d)).xs.map add
   have len : xs.length = 256-d := (List.length_map _).trans (digits _).size
