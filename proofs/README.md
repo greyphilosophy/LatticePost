@@ -72,7 +72,9 @@ For a fixed setup, let $B$ bound the number of draws hitting any one oracle inpu
 - `suffix` bounds the effect of a rejected write while allowing later adaptive reads and simulated overwrites.
 - `adaptive` composes these steps by induction. Each prior private signing read is counted. No proof step divides by a rejection probability.
 
-This comparison is between the real and intermediate games. The public simulator and average over setup require additional arguments.
+[Setup.lean](Setup.lean) supplies the full finite random oracle, both mask profiles and the matrix average. Each attempt draws both mask vectors and ignores the unused one to give every branch the same denominator. For each matrix, `peak` takes the worst hit count over all requests and target inputs. `averagePeak` bounds the square of the sum of these maxima via the verified projection counts from §4. The proof never assumes that the target or the message is independent of the matrix.
+
+The `freshAverage` theorem gives the §5 bound for real reads versus independent seeds with writes only on success. It uses the full expression for $e^2$, without rounding it to a power of two. The public simulator requires a separate equality of transition laws.
 
 ## Key recovery and verification bounds
 
