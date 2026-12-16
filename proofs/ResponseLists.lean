@@ -112,8 +112,8 @@ theorem listCount (a : Matrix) (b : Relation) (good : ¬ exceptional b)
   rw [Nat.mul_one] at h
   exact h
 
-/-- After a union bound over fresh queries the displayed total list
-    sizes, including the exceptional-column allowance. -/
+/-- Three budgets for the total list size across fresh queries,
+    including the exceptional-column allowance. -/
 theorem listBudget :
     (2^64 * 2^1515 + D) * 2^161 < D * 2^1515 ∧
     (2^128 * 2^1515 + D) * 2^97 < D * 2^1515 ∧

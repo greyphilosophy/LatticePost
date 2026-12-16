@@ -277,7 +277,7 @@ The [parameter analysis](../docs/self-target.md) explains three results for the 
 
 - [TargetSupport.lean](TargetSupport.lean) bounds the mass of possible targets under the independent uniform distribution for each fixed public column.
 - [CoverageCounts.lean](CoverageCounts.lean) proves a finite overlap inequality. [SyndromeCounts.lean](SyndromeCounts.lean) applies both rank proofs to the collision count for $Az+u$. [Coverage.lean](Coverage.lean) shows that fewer than $2^{-64}$ of uniform matrices are exceptional. [DenseWitnesses.lean](DenseWitnesses.lean) verifies more than $2^{18893}$ distinct admissible offers at every input and reply for each remaining matrix and every column. [QueryLimit.lean](QueryLimit.lean) shows why a bound on oracle calls alone fails, using a noncomputable choice of offers.
-- [ChallengeRank.lean](ChallengeRank.lean) bounds the number of public columns that allow two replies to share a response. [ResponseLists.lean](ResponseLists.lean) takes the zero count `FewZeros` as a hypothesis for the exceptional-column estimate. The external number-theoretic step and the adaptive sum over lists are explained in the analysis. The general game has no prior list requirement.
+- [ChallengeRank.lean](ChallengeRank.lean) bounds the number of public columns that allow two replies to share a response. [ResponseLists.lean](ResponseLists.lean) takes the zero count `FewZeros` as a hypothesis for the exceptional-column estimate. [ResponseTrees.lean](ResponseTrees.lean) verifies the adaptive sum and averages over columns. The analysis explains the external number-theoretic step. The general game has no prior list requirement.
 
 ## Verification arithmetic
 

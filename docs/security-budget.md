@@ -131,4 +131,4 @@ $$
 
 The second simulation charge accounts for signing challenge overflow. Together the extras are below $2^{-191}$ for $Q,q_S,q_K\le2^{64}$ and below $2^{-127}$ for caps of $2^{128}$. They must fit in any remaining slack. At $q_K=2^{128}$ the seed term by itself already exceeds $2^{-128}$. The additional assumptions on oracle interfaces must also hold together. In particular, the public polynomial-only interface above does not automatically simulate the raw expansion stream or expose its rejection pattern.
 
-**Decision.** Keep the ordinary Module-SIS theorem as a conditional reduction. For a 128-bit classical work claim, the more promising next step is an independent concrete analysis of the polynomial self-target and Module-LWE assumptions, with explicit costs for the reductions. A post-quantum claim would need a separate argument.
+**Decision.** Keep the ordinary Module-SIS theorem as a conditional reduction. A 128-bit classical work claim still needs a bound on computing a response after the oracle reply, a Module-LWE bound and explicit costs for the reductions. A post-quantum claim would need a separate argument.
