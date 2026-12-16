@@ -55,11 +55,11 @@ private theorem discard (b n k c : Nat) (hk : k ≤ n) :
 
 /-- Project the first mask onto its free coordinates, retaining the second mask.
     The list of pairs includes identical masks. -/
-theorem sourceCount (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
+theorem sourceCountAt (width : Nat) (b : Box Matrix (Mask w)) (wide : width ≤ w)
     (uniform : b.draws = (tuples 1280 w).xs) (rankH : MaskRank b.zeros)
     (z : List Bool) :
     total (pairs b.draws) (fun p => bit (b.zeros p = z)) *
-      weight s 1 z ≤ (pairs b.draws).length := by
+      weight (width^5) 1 z ≤ (pairs b.draws).length := by
   by_cases size : z.length = 256
   · obtain ⟨keep, sep⟩ := rankH z size
     let k := 5 * z.count true
@@ -78,9 +78,9 @@ theorem sourceCount (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
         have first := sep x y u (recover hx) (recover hy) (fun i =>
           congrFun (congrArg Prod.fst eq) i)
         exact congrArg (fun t => (t,u)) first)
-    have price : weight s 1 z ≤ w^k := by
-      rw [(oneSide z s).1]
-      unfold s k
+    have price : weight (width^5) 1 z ≤ w^k := by
+      rw [(oneSide z (width^5)).1]
+      unfold k
       rw [← Nat.pow_mul]
       exact Nat.pow_le_pow_left wide _
     rw [uniform, pairLength, (tuples 1280 w).size, Nat.pow_two]
@@ -89,6 +89,13 @@ theorem sourceCount (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
       intro h
       exact size (h ▸ b.size p)
     simp only [bit, if_neg (no _), constant, Nat.mul_zero, Nat.zero_mul, Nat.zero_le]
+
+theorem sourceCount (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
+    (uniform : b.draws = (tuples 1280 w).xs) (rankH : MaskRank b.zeros)
+    (z : List Bool) :
+    total (pairs b.draws) (fun p => bit (b.zeros p = z)) *
+      weight s 1 z ≤ (pairs b.draws).length :=
+  sourceCountAt 262437 b wide uniform rankH z
 
 /-- Inside the proximity window, translation by 523776 is injective into
     the 1047553 residues numbered from zero. Outside, the code is arbitrary. -/
@@ -163,6 +170,7 @@ theorem pointMassFromRanks
   have productEq {a b c d : Nat} (e : a=b) (f : c=d) : a*c=b*d := by rw [e,f]
   exact Nat.lt_of_lt_of_eq h (productEq (tuples 7680 8380417).size (productEq ca cb))
 
+#print axioms sourceCountAt
 #print axioms sourceCount
 #print axioms matrixCount
 #print axioms pointMassFromRanks

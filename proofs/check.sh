@@ -12,7 +12,7 @@ for module in LatticePost Counts PointMass Space Ranks Bounds Modulus Interpolat
     Target ForgeryGame Overlay Theorem3 ForgeryChecks \
     Replay Moments Collisions Kernel Solver Program Freeze Tapes Forking \
     IdealExpansion ForkChecks Selected TightFork FiberMoment ExpectedPeak \
-    IdealFork WordExpansion TightChecks SecurityBudget SeedBridge BridgeChecks TableBridge DirectOracle PolynomialTarget FinalRead CompileStrategy DirectForgery DirectBudget DirectChecks TargetSupport; do
+    IdealFork WordExpansion TightChecks SecurityBudget SeedBridge BridgeChecks TableBridge DirectOracle PolynomialTarget FinalRead CompileStrategy DirectForgery DirectBudget DirectChecks TargetSupport CoverageCounts SyndromeCounts Coverage; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
