@@ -7,6 +7,8 @@ Suppose a quantum adversary forges a fresh LatticePost frame with probability at
 
 [Lean checks this implication](../proofs/WireTargetBudget.lean) for one key, all 33 profiles, up to $2^{123}$ outside raw reads and $2^{104}$ classical signing attempts per path. It does **not** establish the computation required by either task. All profiles remain [experimental](production.md).
 
+The [resource schedules](resource-bounds.md) give per-client work and storage budgets at explicit prices. The [coefficient-query bounds](input-queries.md) establish a minimum input cost for each task. They still permit a solver to load the entire column at modest cost.
+
 ## What changed in the reduction?
 
 The [ordinary comparison](wire-proof.md#what-the-quantum-theorem-covers) asks for an ordinary key-only forgery bound and the gap of a paired decision test. The new route uses a **seed-based SelfTargetMSIS problem** and a different decision test. It needs no independent ordinary forgery premise. The two results are alternatives. Comparing the coefficients of the two decision terms alone would ignore the change of test.
@@ -74,7 +76,7 @@ $$
 
 [FIPS 204 §3.2](https://doi.org/10.6028/NIST.FIPS.204) identifies MLWE and SelfTargetMSIS as foundations of ML-DSA. The [quantum hardness theorem of Jackson, Miller and Wang](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=956883#page=8) requires a parameter inequality that [fails here](../proofs/DirectBudget.lean). Even with auxiliary noise one the condition $2\gamma\cdot256\cdot12 < \lfloor8380417/32\rfloor = 261888$ permits an integer radius of at most 42. Our target uses a bound of 724,481. The published theorem also assumes a polynomial-output oracle. The additional coordinate restrictions above do not establish either prerequisite.
 
-A concrete work claim requires a cost model for the adversary and each reduction, including private simulation, reversible lookups, memory, auxiliary sampling and verification. It then needs hardness evidence at those costs for the exact games. Concrete SHAKE, randomness and compiled signing behavior require [separate justification](production.md).
+A concrete work claim still needs a justified implementation of the priced operations and hardness evidence at those costs for the exact games. Concrete SHAKE, randomness and compiled signing behavior require [separate justification](production.md).
 
 ## Reproduction
 

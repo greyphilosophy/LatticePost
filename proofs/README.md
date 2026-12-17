@@ -28,6 +28,19 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 | [PublicSupport](PublicSupport.lean) | For every matrix the rounded-key distributions have statistical distance greater than $1-2^{-6431}$ |
 | [QuantumTargetChecks](QuantumTargetChecks.lean) | Measured retry strategy, seed and mark failures, and endpoints |
 
+## Work and input access
+
+The [resource schedules](../docs/resource-bounds.md) quantify simulation overhead at explicit prices. The [coefficient-query argument](../docs/input-queries.md) combines paper proofs with the checked components below. Run `python3 tests/resource_bounds.py` to check the arithmetic independently or add `--report` to price a workload.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [ResourcePaths](ResourcePaths.lean), [ResourceBudget](ResourceBudget.lean) | Charges along each path of both clients, the half-success implication with these charges and numerical budgets |
+| [ResourceViews](ResourceViews.lean) | Reversible scan, indexed insertion, most recent value, node and address bounds |
+| [ResourceSampling](ResourceSampling.lean) | Agreement after 49 accepted positions, tail count at 504 index bytes and union arithmetic |
+| [OddChallenge](OddChallenge.lean), [ColumnBound](ColumnBound.lean) | Integer injectivity, uniqueness within bins and counting for a bounded classical summary of the actual target column |
+| [GateCone](GateCone.lean) | At least 26,700 two-wire gates for a deterministic seed-target circuit reaching $7/32$ with separate outputs |
+| [InputQueries](InputQueries.lean) | Integer inequalities used by both coefficient-query arguments |
+
 ## Shared ideal streams and finite buffers
 
 Start with [StreamComparison.comparison](StreamComparison.lean) and the [stream proof guide](../docs/stream-interface.md). A query can superpose typed inputs and output lengths. Count two setup probes and one challenge read per outside call. The $2^{-133}$ error allowance permits $2^{59}$ such calls and $2^{104}$ signing attempts per path. A fatal error stops the forgery experiment without a win.

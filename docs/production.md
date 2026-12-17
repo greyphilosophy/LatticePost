@@ -38,6 +38,8 @@ The result covers a new signed frame, even when the requester can adapt after se
 
 Yes. The [direct quantum reduction](quantum-hardness.md) uses a different decision test and a seed-based SelfTargetMSIS term. For the same raw game with $2^{59}$ outside calls and $2^{104}$ trials, it suffices to bound target success by $2^{-129}$, the new decision gap by $2^{-130}$ and digest collision success by $2^{-131}$ to obtain a forgery probability at most $2^{-128}$. Lean verifies the conditional statement. The computational bounds remain open. Counting hash queries alone cannot settle Module-LWE hardness, even with rounded public keys.
 
+The [resource analysis](resource-bounds.md) now specifies the work and storage the two assumptions must cover for each of two lookup methods. The [input-access bounds](input-queries.md) apply when each read reveals a single coefficient. Both reductions can afford to read the whole column. These bounds leave the production decision unchanged.
+
 ## What blocks deployment today?
 
 | Question | Current evidence | Evidence needed to reconsider |

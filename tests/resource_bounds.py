@@ -93,6 +93,27 @@ class ResourceBounds(TestCase):
             self.assertLess(Q**c * Fraction(49, Q)**LENGTH, goal)
             self.assertGreaterEqual(Q**(c+1)*Fraction(49, Q)**LENGTH, goal)
 
+    def test_gate_thresholds(self):
+        for bits, goal in [(26700, Fraction(7, 32)), (26573, Fraction(1, 2**129))]:
+            per_message = Fraction(49, Q)**LENGTH
+            self.assertLess(2**(bits-1)*per_message, goal)
+            self.assertGreaterEqual(2**bits*per_message, goal)
+        # Copying a bit to a fresh wire needs a gate. Relabelling the
+        # original input as an output gives one bit of dependence for free.
+        for fresh in (True, False):
+            live = {3} if fresh else {0}
+            initial = len(live & {0, 1, 2})
+            gates = [(0, 1), (1, 2), (2, 3)] if fresh else [(1, 2), (0, 1)]
+            for i, j in reversed(gates):
+                if live & {i, j}:
+                    live.update((i, j))
+            self.assertEqual(len(live & {0, 1, 2}), initial + len(gates))
+
+    def test_small_trial_cap(self):
+        for job in ("decision", "target"):
+            for layout, power in [("scan", 84), ("trie", 82)]:
+                self.assertEqual(price(layout, job, 0, 2**59, 512)[0].bit_length(), power)
+
     def test_sampler(self):
         exact = sum(comb(504, k)*48**k*208**(504-k) for k in range(456, 505))
         self.assertLess(exact * 256**48 * 2**476, 256**504)
