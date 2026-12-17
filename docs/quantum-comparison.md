@@ -1,6 +1,6 @@
 # What would a quantum forgery imply?
 
-**Paper argument for review.** With classical signing requests and quantum access to ideal functions, the proposed comparison for a single key is
+**Seeded extension for review.** Lean checks the [expanded-key comparison](quantum-forgery.md) with $C$ explicit and $\delta\le2^{-918}$ under the caps of §5. That theorem uses a uniform matrix and ideal sampling. This note adds the seeded and finite-buffer terms. With classical signing requests and quantum access to ideal functions, the proposed comparison for a single key is
 
 $$
 P_{\rm LP}\le P_{\rm ord}+2D+C+\delta+B+K.
@@ -101,6 +101,8 @@ Using the finite-circuit estimate for the first change gives the alternative bud
 The [buffer coupling](seeded-model.md#finite-random-buffers) applies with a second copy of this charge for its overflow event test. The test stops immediately on a bad seed. Conditional on that seed its outcome is the same in the second change. Thus $B\le T(2^{-317}+2^{-325})+30\cdot2^{-586}+11\cdot2^{-285}+\delta$ under the appendix's ideal streams. All probabilities can be capped at one.
 
 ## 4. From simulated signatures to an ordinary forgery
+
+[QuantumComparison.lean](../proofs/QuantumComparison.lean) verifies the comparison in this section for a uniform expanded matrix and a single independent challenge table. [QuantumSpecial.lean](../proofs/QuantumSpecial.lean) also treats independent finite auxiliary settings and proves exact forwarding without signing attempts. [QuantumCollision.lean](../proofs/QuantumCollision.lean) bounds the charged event by the success of a client returning two frames. The seeded oracle implementation, gate costs and numerical collision estimate below remain separate obligations.
 
 Use the [two tests in the classical comparison](ordinary-comparison.md#the-comparison). The strategy and digest see only the rounded key. The first test runs the full-column simulator and scores a fresh forgery, with structured and uniform scores $S,U$. The second keeps the rounded column, samples one compatible lift, and submits the same signature and frame to the ordinary verifier only if the digest is fresh. Its scores are $P_{\rm ord},V$. It makes no signing calls to the ordinary challenger.
 

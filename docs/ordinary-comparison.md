@@ -6,7 +6,7 @@ This is a comparison of mathematical games. The [Lean guide](../proofs/README.md
 
 ## What is being compared?
 
-A [separate quantum argument](quantum-comparison.md#4-from-simulated-signatures-to-an-ordinary-forgery) treats superposition queries with classical signing and submissions. The Lean game in this document remains classical.
+A [separate Lean proof](quantum-forgery.md) treats superposition queries with classical signing and submissions across all 33 profiles. The three-profile Lean game described here remains classical.
 
 Use the [classical expanded-key model](security-proof.md#1-model-and-security-games) and one key. Write $t=As_1+s_2$, $p=\operatorname{Power2Round}(t)_1$ and $q=8380417$. The public input includes the expanded matrix $A$ and the **rounded** column $p$. The public label and independent auxiliary functions are fixed for one run. Both the strategy and the digest depend on the key only through its public input.
 

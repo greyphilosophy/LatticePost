@@ -4,6 +4,21 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
 
+## Quantum forgery comparison
+
+[The comparison guide](../docs/quantum-forgery.md) explains the one-key game, assumptions and limits. In `LatticePost.QuantumForgery`, [QuantumComparison](QuantumComparison.lean) proves `comparison` for a normalized finite strategy across the 33 profiles. At most $2^{125}$ outside reads including verification and $2^{104}$ signing attempts are allowed on every path. Success is bounded by ordinary key-only success plus twice one decision advantage, the collision event and $2^{-918}$. The theorem derives the game transitions from their definitions.
+
+| Modules | What Lean checks |
+| --- | --- |
+| [QuantumFlag](QuantumFlag.lean), [QuantumForgeryGame](QuantumForgeryGame.lean) | Embed the search in a space with one extra bit. A counted verifier read gives exactly the fresh-frame score. |
+| [QuantumReader](QuantumReader.lean), [QuantumPartition](QuantumPartition.lean) | A read-only client handles private overrides coherently. Fresh digests forward the same signature and matches account for a collision on winning submissions. |
+| [QuantumLift](QuantumLift.lean), [RoundLift](RoundLift.lean) | The public reader draws one lift. Under a uniform column its score plus the charged collision event equals full simulation success. |
+| [QuantumReal](QuantumReal.lean), [QuantumComparison](QuantumComparison.lean) | Apply the adaptive signing theorem at each fixed witness. Prove the complement, paired decision score, comparison and conditional half-success alternative. |
+| [QuantumSpecial](QuantumSpecial.lean), [QuantumCollision](QuantumCollision.lean) | Exact no-signing transfer for each table, averaging independent settings before taking the decision gap, and a reduction using a client that outputs only two frames. |
+| [QuantumForgeryChecks](QuantumForgeryChecks.lean) | Exercise interference, repeated overrides, retry and final submission. The fifth read is necessary for verification. |
+
+Run `python3 tests/quantum_forgery.py` for separate small differential checks. The verifier uses mathematical signatures and symbol frames. The proof leaves the actual difficulty of ordinary forgery, the decision problem and digest collisions open.
+
 ## Adaptive quantum signing simulation
 
 [The proof guide](../docs/quantum-simulation.md) gives the statement and derivation. The namespace is `LatticePost.Adaptive`. The theorem `signingSimulation` compares two actual game evaluations. Its hypotheses require an energy bound on the initial state and a budget on every path. There are no assumed changes in score between intermediate games.
@@ -21,7 +36,7 @@ The initial state and strategy may depend on the expanded matrix. They cannot de
 
 ## Hidden quantum queries
 
-The [quantum comparison](../docs/quantum-comparison.md) is a paper argument with the following Lean components. The proofs use only the standard library.
+The [seeded extension](../docs/quantum-comparison.md) is a paper argument with the following Lean components. The proofs use only the standard library.
 
 - [HiddenQuery](HiddenQuery.lean) models the real part of an inner product, adjoints, norm contractions and address projections. `Slot.support` restricts the changed action to the selected block. `family` bounds the sum for different test vectors of total squared length at most one. `common` proves the quadratic bound for one shared vector. `hiddenPrefix` proves a one-sided bound of $4q^2$ on the sum of probability differences over hidden locations, before dividing by their count.
 - [HiddenWeights](HiddenWeights.lean) restricts changes to the positive contributions and proves `weighted` for arbitrary weights between zero and $p$. This gives the one-sided bound $4q^2p$ without normalizing on a private rejection event.
@@ -31,7 +46,7 @@ The [quantum comparison](../docs/quantum-comparison.md) is a paper argument with
 - [QuantumProgramming](QuantumProgramming.lean) implements a read as a response controlled by one table entry. `relocate` swaps the selected entry with a fresh seed in the uniform sum for each fixed branch and draw. `programmingAverage` proves a one-sided bound $1/s+4sJ^2/2^{2301}$ for the first change at a single adaptive instruction with $s>0$. It uses the concrete uniform table, bundle space, message-dependent point and 33-profile peak. This is a separate, weaker bound than the cited adaptive reprogramming theorem.
 - [QuantumBudget](QuantumBudget.lean) verifies the paired-test algebra given its score relations, the success alternative and the cross-multiplied numerical allocations for both estimates. It also checks the source-size inequality for the [randomness discussion](../docs/production.md#why-the-random-generator-needs-its-own-analysis).
 
-The adaptive tree proof above handles composition directly. General circuit compilation, seeded key coupling, the digest collision theorem, private buffer-failure events, the quantum comparison to ordinary forgery and concrete resource costs remain outside that result. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
+The adaptive tree proof above handles composition directly. General circuit compilation, seeded key coupling, the digest collision theorem, private buffer-failure events and concrete resource costs remain outside that result. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
 
 ## Larger payloads and global attempt budgets
 
@@ -353,4 +368,4 @@ The [parameter analysis](../docs/self-target.md) explains three results for the 
 
 ## Open work
 
-The seeded setup, correspondence to the implementation, runtime, concrete hardness and quantum queries remain open. The classical replay argument does not apply to quantum queries. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.
+The seeded setup, correspondence to the implementation, runtime and concrete hardness remain open. The quantum forgery comparison uses a different route from the classical fork. The classical replay argument does not apply to quantum queries. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.

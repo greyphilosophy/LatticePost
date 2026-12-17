@@ -6,9 +6,17 @@ The immediate decision is to keep real signing keys out of the experiment. A fas
 
 ## What we can establish
 
-For one key, we have machine-checked conditional classical reductions for [33 profiles](wide-profiles.md). The [quantum comparison](quantum-comparison.md) now gives a paper argument for the same sizes, using ordinary key-only forgery and a Module-LWE decision test. It treats superposition access to ideal hash functions and **classical** requests for signatures. Lean now proves the [two-sided adaptive signing simulation](quantum-simulation.md) for finite quantum-query trees with an ideal challenge table and a uniform expanded matrix. This includes interleaved measurements, retries, table updates and early stopping. The ideal simulator receives the full unrounded relation. The bound on changing the signing interface is $2^{-918}$ under the caps below. The rest of the quantum forgery reduction, the translation to real implementations and independent review remain open.
+For one key and [33 profiles](wide-profiles.md), Lean verifies a [quantum forgery comparison](quantum-forgery.md) using a uniform expanded matrix, an independent ideal challenge table, fresh masks and classical signing attempts. With at most $2^{125}$ outside challenge reads including verification and $2^{104}$ trials, the bound is
 
-For example, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. The proposed bound is
+$$
+P_{\rm LP}\le P_{\rm ord}+2D+C+2^{-918}.
+$$
+
+The ordinary reader sees the rounded public key and makes zero signing requests. The other terms charge a Module-LWE decision advantage $D$, a digest collision event $C$ and the [signing replacement](quantum-simulation.md). The error bound applies only to that last change. None of the three computational terms has an established practical bound here.
+
+The [seeded extension](quantum-comparison.md) is a paper argument. It also needs bounds for hidden setup inputs, the finite buffers and the cost of the oracle interfaces.
+
+For example, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. Under the additional assumptions of that paper argument the proposed bound is
 
 $$
 P_{\rm LP}\le P_{\rm ord}+2D+2^{-133}.

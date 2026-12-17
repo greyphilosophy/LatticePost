@@ -1,6 +1,6 @@
 # Adaptive quantum signing simulation
 
-**What changed.** Lean now compares the real signing interface and the simulator over an entire finite execution. This closes the adaptive signing step for the expanded-key model. It leaves the broader [quantum forgery comparison](quantum-comparison.md) conditional.
+**What changed.** Lean now compares the real signing interface and the simulator over an entire finite execution. This closes the adaptive signing step for the expanded-key model. The [quantum forgery proof](quantum-forgery.md) uses this result to construct an ordinary reader from a fresh-frame strategy.
 
 ## Statement
 
@@ -95,4 +95,4 @@ At the root $D=0$ and $E\le1$, so $B_1\le4N^2$. The bijective mask shift in [Qua
 
 The model uses finite coordinates over an ordered field and energy-preserving gates with specified adjoints. Interpreting real and imaginary coordinates as pairs gives the usual paper interpretation. The proof does not implement a compiler for arbitrary quantum machines or a physical cost model. A tree can only access the sampled challenge table through its modeled reads and signing calls. Other independent functions can be fixed before the experiment. Their implementation and costs still matter to a reduction.
 
-The theorem leaves open seeded-key coupling, concrete hash and random-generator behavior, finite-buffer fault events that observe a private seed, timing leakage, the quantum comparison with ordinary forgery and the computational assumptions. The smaller $2^{-981}$ allocation in the earlier paper argument uses a different reprogramming bound. The result verified here stands independently of that estimate.
+The theorem leaves open seeded-key coupling, concrete hash and random-generator behavior, finite-buffer fault events that observe a private seed, timing leakage and the computational assumptions in the comparison with ordinary forgery. The smaller $2^{-981}$ allocation in the earlier paper argument uses a different reprogramming bound. The result verified here stands independently of that estimate.

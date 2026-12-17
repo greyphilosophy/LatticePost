@@ -6,7 +6,7 @@ For an experiment, 640 bytes is a useful first step. At 800–873 bytes the mode
 
 ## What changes with payload size?
 
-The [quantum comparison](quantum-comparison.md) separately examines these profiles with quantum hash queries. The figures in this document use the classical model.
+The [quantum comparison](quantum-forgery.md) verifies the expanded-key reduction for these profiles with quantum challenge queries. The figures in this document use the classical model.
 
 Use all even radices $k$ from 2 through 64, plus 512 as a stress case. These 33 choices cover the earlier profiles, intermediate sizes, the time estimates and the nine-bit example. For each of 1,280 response coefficients, reserve one of $k$ disjoint intervals. Keep the full 196-unit expansion at each end.
 
@@ -75,7 +75,7 @@ Each $D$ is the advantage of its own decision test distinguishing $t=As_1+s_2$ f
 
 For forgery the game records every attempted frame, even if the caller cancels after a rejection. A win must concern a fresh frame. On a uniform input, a digest matching an earlier frame gives a collision. Otherwise the final verification point was never overwritten. [Section 7](security-proof.md#7-from-simulation-to-key-recovery-and-forgery-bounds) gives the same seed-based self-target equation with norm bound 724481. This uses the ordinary verification bounds and requires no knowledge of how a forged signature was produced. The expanded experiment allows all symbol words. A canonical byte-level strategy can be represented by restricting its choices and extending the digest arbitrarily to unused words. The Lean game checks the claimed word against the response and proves uniqueness for the chosen profile.
 
-**The cost of the reductions matters.** A direct simulation may spend up to $T$ attempts, with message handling, public arithmetic, random sampling, lookup and verification charged separately. Earlier computational hypotheses at smaller costs cannot simply be reused. The paper arguments for the ordinary-verifier comparison and the classical fork use the same fresh-digest and verification identities with this new $\delta$ and updated costs. The fork still uses two runs and the relaxed norm 1448962. Their existing end-to-end Lean statements cover the original profiles. The [quantum signing theorem](quantum-simulation.md) separately covers adaptive signing across all 33 profiles. It leaves the ordinary-forgery comparison and replay argument outside its scope.
+**The cost of the reductions matters.** A direct simulation may spend up to $T$ attempts, with message handling, public arithmetic, random sampling, lookup and verification charged separately. Earlier computational hypotheses at smaller costs cannot simply be reused. The paper arguments for the ordinary-verifier comparison and the classical fork use the same fresh-digest and verification identities with this new $\delta$ and updated costs. The fork still uses two runs and the relaxed norm 1448962. Their existing end-to-end Lean statements cover the original profiles. The [quantum forgery theorem](quantum-forgery.md) covers all 33 profiles under its own caps and signing bound. It uses the ordinary verifier and a single decision test without replay.
 
 ## Stress test for the remaining terms
 
