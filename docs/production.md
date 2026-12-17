@@ -1,0 +1,67 @@
+# Can we use LatticePost in production?
+
+**No. Every profile is experimental.** This includes the implemented 160-, 320- and 413-byte profiles and all the larger mathematical examples. The standard verifier accepting a recovered frame establishes correctness for that signature. It cannot tell how the signer selected its masks or what happened during failed attempts.
+
+The immediate decision is to keep real signing keys out of the experiment. A faster computer changes how many trials fit in a day. It gives no assurance about private-key leakage.
+
+## What we can establish
+
+For one key, we have machine-checked conditional classical reductions for [33 profiles](wide-profiles.md). The [quantum comparison](quantum-comparison.md) now gives a paper argument for the same sizes, using ordinary key-only forgery and a Module-LWE decision test. It treats superposition access to ideal hash functions and **classical** requests for signatures. Lean checks the hidden-query inequality and numerical budget. The entire quantum experiment, including its oracle interfaces, still needs independent review.
+
+For example, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. The proposed bound is
+
+$$
+P_{\rm LP}\le P_{\rm ord}+2D+2^{-133}.
+$$
+
+This is an illustrative probability budget. In particular, it would suffice to show $P_{\rm ord},D\le 2^{-131}$ **at the cost of the constructed algorithms**. We have neither bound. The reader runs a copy of the adversary, simulates up to $T$ attempts, handles coherent lookups, and performs the ordinary verification. The reduction does not require an additional estimate for SelfTargetMSIS on this route. The [alternative analysis](security-budget.md) addresses that assumption separately.
+
+The result covers a new signed frame, even when the requester can adapt after seeing the generic result of each attempt. It excludes a second signature on an old frame, quantum signing queries, other protocols using the same key, and arbitrary leakage. The separate short-witness test addresses full key recovery. It cannot certify that every bit of the secret remains hidden.
+
+## What blocks deployment today?
+
+| Question | Current evidence | Evidence needed to reconsider |
+| --- | --- | --- |
+| Does the proof cover the implementation? | The model uses ideal hash interfaces and exact arithmetic. The [driver](../ML-DSA-65-intervals.mjs) uses concrete SHAKE, floating-point arrays, JavaScript operations and a specific Node key encoding. | A fixed protocol specification, reviewed integer implementation, independent test vectors and differential checks of the full signing and verification path. |
+| Can failed attempts reveal private data? | The proof allows one generic rejection. The driver exits inner loops at different coefficients and constructs hints conditionally. Elapsed time, addresses, partial state and faults are outside the proof. | Define observable behavior, including cancellation and workers. Show that a trial hides its private checks under the chosen leakage model, with compiled-code review and independent side-channel and fault testing on target devices. |
+| Will masks remain fresh? | The driver draws 5,300 bytes per attempt. It has no established bound on the joint distribution over a key's life. | Name the generator, entropy source, reseeding and failure behavior. Bound adversary advantage at actual output volume, including process cloning, restart and concurrent jobs. Review any change to mask derivation separately. |
+| Are real keys protected? | The driver exports a private seed and handles expanded secrets in managed memory. It clears some buffers. No complete lifetime or erasure argument is available. | Use an isolated signing boundary, purpose-specific keys, audited key handling and an explicit failure and retirement policy. Confirm intermediates never escape through diagnostics or retained state. |
+| Is the claimed strength justified? | Neither a concrete 128-bit work bound nor a quantum security category follows from the reductions. The idealized comparison has residual computational assumptions. | Choose attack cost, success target, total query limits and key population. Account for simulation costs, concrete primitive assumptions and independent cryptographic review at those parameters. |
+| Can a service promise completion? | One [413-byte trial series](../README.md#comparing-320-and-413-bytes) exhausted the 512-attempt limit once in 2,000 requests. The larger-profile estimates give no lower bound on success. | Establish realistic limits and availability for the intended workload. Test exhaustion, duplicate jobs, rollback and cancellation. Charge all workers to the key's attempt budget and return a distinct failure without releasing partial output. |
+
+These are separate questions. A mathematical bound can hold even if a particular program violates its premises. Data-dependent control flow alone does not demonstrate successful key recovery.
+
+## Why the random generator needs its own analysis
+
+Even perfect arithmetic and successful verification would leave a gap. Fix a message and suppose an implementation derives a mask deterministically from a single uniform 256-bit seed with no other entropy. It can produce at most $2^{256}$ masks. The ideal source is uniform on $S^{1280}$ masks. Taking the generator's support as the distinguishing event gives statistical distance at least
+
+$$
+1-2^{256}/S^{1280}>1-2^{-14146}
+$$
+
+even at the smallest modeled width, $S=2439$. [Lean checks the size inequality](../proofs/QuantumBudget.lean). This example concerns the mask distribution. It neither describes the actual OS generator's state nor gives an efficient way to distinguish signatures.
+
+A production argument can instead use computational pseudorandomness. For a proposed generator let $D_{\rm rng}$ bound distinguishing its output stream from ideal bytes in the same environment. An algorithm given either stream can run the whole signing experiment and score the event of interest. Thus one substitution costs at most $D_{\rm rng}$, provided the generator's other state and inputs are independent of the rest of the experiment or are modeled jointly. This simple step does not cover a secret-dependent derivation by itself. Any concrete hash substitution needs a separate justification.
+
+| Workload with the current 5,300-byte draw | Cumulative pseudorandom output |
+| --- | ---: |
+| 512 attempts | 2,713,600 bytes |
+| 31,504,589 attempts, the illustrative 800-byte 90th percentile | 167 GB |
+| 9,081,156,850 attempts, the illustrative 873-byte 90th percentile | 48.1 TB |
+| $2^{40}$ attempts | 5.83 PB |
+
+Units are decimal. These are cumulative bytes generated, with no requirement to retain them or obtain that many bytes of fresh physical entropy. The two projected counts use the [30% postcheck estimate](wide-profiles.md#when-to-stop-trying). The existing driver does not perform these jobs.
+
+## Integer implementation experiment
+
+The [test-only C procedure](../tests/fixed_checks.c) takes synthetic response coefficients, interval endpoints, residuals and adjustments. It processes all 1,280 response and 1,536 residual positions. It scans all 55 hint slots for each of the 1,536 positions, avoiding an output index selected by the running hint count. It accumulates rejection flags, clears the entire suffix on any failure and returns one decision. There is no key input or signing interface.
+
+The [independent reference](../tests/fixed_checks.py) uses the exceptional rounding cell explicitly, a different packing method and early exits. It checks all 3,261 suffix bytes and the decision on 187 synthetic cases. These cover 33 widths, failure at different positions, strict guard endpoints, cyclic rounding and hint counts on both sides of 55. All passed on GCC 14.2 at `-O2`, also with the undefined-behavior sanitizer. The counters describe source-level work. An optimizer can transform the code. No machine-level timing claim follows.
+
+This experiment covers only the final checks after the polynomial products. Key handling, sampling, hash expansion, transforms, multiplication, memory clearing and integration with the actual signer still need their own evidence.
+
+## Scope of standards and remaining implementation work
+
+[FIPS 204](https://nvlpubs.nist.gov/nistpubs/fips/NIST.FIPS.204.pdf) specifies the standard signing algorithm in Algorithm 7. Sections 3.6.1–3.6.4 cover random generation, input checks, sensitive intermediates and floating-point arithmetic. LatticePost changes mask selection and rejection. Even after implementation hardening, applying the standard verifier to a frame would not make this signer a validated implementation of the standard algorithm.
+
+A complete single-attempt implementation would also have to hide the private work before the final checks. Compare each stage with the reference on disposable keys before measuring timing on target hardware. This repository ships no production signer.

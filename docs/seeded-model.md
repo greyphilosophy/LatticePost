@@ -4,6 +4,8 @@ This appendix gives a limited transfer of [Theorems 2 and 3](security-proof.md) 
 
 ## Ideal key generation
 
+The [hidden-query argument](quantum-comparison.md#2-removing-the-hidden-setup-entries) gives a second quantum estimate under disjoint prefix access. Remove the root override before the short-vector override. The signer must use the sampled data directly and keep both hidden addresses private. The simpler hybrid below remains a valid alternative.
+
 Give the adversary access to the following independent random functions, separate from the challenge oracle. Their domains correspond to [FIPS 204 algorithms 6, 30–33](https://doi.org/10.6028/NIST.FIPS.204).
 
 1. A root function on the 32-byte secret seed $\xi$ with fixed suffix `06 05` returns independent uniform strings $(\rho,\rho',K)$ of lengths 32, 64 and 32 bytes.

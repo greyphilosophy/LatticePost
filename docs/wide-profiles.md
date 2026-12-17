@@ -6,6 +6,8 @@ For an experiment, 640 bytes is a useful first step. At 800–873 bytes the mode
 
 ## What changes with payload size?
 
+The [quantum comparison](quantum-comparison.md) separately examines these profiles with quantum hash queries. The figures in this document use the classical model.
+
 Use all even radices $k$ from 2 through 64, plus 512 as a stress case. These 33 choices cover the earlier profiles, intermediate sizes, the time estimates and the nine-bit example. For each of 1,280 response coefficients, reserve one of $k$ disjoint intervals. Keep the full 196-unit expansion at each end.
 
 $$

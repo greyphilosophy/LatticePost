@@ -4,6 +4,16 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript code remains open.
 
+## Hidden quantum queries
+
+The [quantum comparison](../docs/quantum-comparison.md) is a paper argument with the following Lean components. The proofs use only the standard library.
+
+- [HiddenQuery](HiddenQuery.lean) models the real part of an inner product, adjoints, norm contractions and address projections. `Slot.support` restricts the changed action to the selected block. `family` bounds the sum for different test vectors of total squared length at most one. `common` proves the quadratic bound for one shared vector. `hiddenPrefix` proves a one-sided bound of $4q^2$ on the sum of probability differences over hidden locations, before dividing by their count.
+- [HiddenWeights](HiddenWeights.lean) restricts changes to the positive contributions and proves `weighted` for arbitrary weights between zero and $p$. This gives the one-sided bound $4q^2p$ without normalizing on a private rejection event.
+- [QuantumBudget](QuantumBudget.lean) verifies the paired-test algebra given its score relations, the success alternative and the cross-multiplied numerical allocations. It also checks the source-size inequality for the [randomness discussion](../docs/production.md#why-the-random-generator-needs-its-own-analysis).
+
+The circuit interpretation, complementary outcome, seeded key coupling, first adaptive reprogramming step, collision theorem, quantum strategy comparison and resource accounting are outside Lean. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
+
 ## Larger payloads and global attempt budgets
 
 The [larger-payload analysis](../docs/wide-profiles.md) has its own game in the `LatticePost.Wide` namespace. Use a single expanded key and a classical random oracle. Each branch has at most $Q$ outside reads and $T$ attempts. A caller can change profiles, issue queries or stop after seeing a generic rejection. The game includes ordinary capped requests as strategies. The expanded matrix average and all trial counts include unused draws.
