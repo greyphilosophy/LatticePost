@@ -45,7 +45,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     CommitmentBinding StrongStandard StrongVerdict StrongGame StrongMatrix StrongWork StrongComparison StrongPackets \
     StrongPlayer StrongSecurity \
     BaselineDecision BaselineInputs BaselineRelations \
-    BaselineOrdinary BaselineSetup BaselineReady; do
+    BaselineOrdinary BaselineSetup BaselineReady BaselineComparison BaselineMargin; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
