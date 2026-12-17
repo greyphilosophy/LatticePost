@@ -104,10 +104,12 @@ def small_experiment():
 
 class ProofChecks(unittest.TestCase):
     def test_intervals_and_shifts(self):
-        for b, width, source in [(1, 524091, 524483), (2, 262045, 262437)]:
+        for radix, size, width, source in [
+            (2, 160, 524091, 524483), (4, 320, 262045, 262437), (6, 413, 174697, 175089)
+        ]:
             previous = None
-            for j in range(2 ** b):
-                k = j - 2 ** (b - 1)
+            for j in range(radix):
+                k = j - radix // 2
                 start = k * width + int(k >= 0)
                 end = start + width - 1
                 self.assertEqual(end + BETA - (start - BETA) + 1, source)
@@ -115,10 +117,10 @@ class ProofChecks(unittest.TestCase):
                     self.assertLess(previous, start)
                 previous = end
                 for edge in (start, end):
-                    self.assertEqual((edge - int(edge > 0)) // width + 2 ** (b - 1), j)
+                    self.assertEqual((edge - int(edge > 0)) // width + radix // 2, j)
                     for d in range(-BETA, BETA + 1):
                         self.assertTrue(start - BETA <= edge - d <= end + BETA)
-            self.assertEqual(1280 * b, 160 * b * 8)
+            self.assertTrue(256**size <= radix**1280 < 256**(size+1))
 
     def test_every_residue(self):
         # The guard interval and the digit cells are contiguous on the circle.
@@ -144,10 +146,250 @@ class ProofChecks(unittest.TestCase):
         self.assertEqual(pow(1753, 256, Q), Q - 1)
         self.assertEqual(Q, 16 * ALPHA + 1)
         p = Fraction(4 * GAMMA + 1, Q)
-        e_squared = 2 * (p**6 + Fraction(1, 262437**5))**256
+        e_squared = 3 * (p**6 + Fraction(1, 175089**5))**256
         self.assertLess(e_squared * 2**4606, 1)
         self.assertLess(9**2816 * 2**26399, Q**1536)
         self.assertTrue(2**225 < 2**49 * comb(256, 49) < 2**226)
+
+    def test_classical_probability_budget(self):
+        zeta = max(2**19 - BETA, ALPHA + 1 + 4096 * 49)
+        strong = max(2 * (2**19 - BETA), 2 * ALPHA + 2)
+        self.assertEqual((zeta, strong, 2 * zeta), (724481, 1048184, 1448962))
+        d = 2**49 * comb(256, 49)
+        peak = Fraction(2**22 + 1, d * 2**22)
+        self.assertLess(peak, Fraction(1, 2**225))
+        target = Fraction(1, 2**128)
+        self.assertLess(2**97 * peak, target)
+        self.assertGreater(Fraction(2**98, d), target)
+        for queries, bits in [(1, 256), (2**32, 288), (2**64, 320)]:
+            self.assertEqual(target**2 / queries, Fraction(1, 2**bits))
+            self.assertEqual((target / 2)**2 / queries, Fraction(1, 2**(bits + 2)))
+
+        queries = signing = digests = 2**64
+        attempts = 512 * signing
+        simulation = Fraction(attempts * (2 * queries + attempts), 2**2303)
+        collisions = Fraction(digests * (digests - 1), 2**513)
+        self.assertLess(simulation, Fraction(1, 2**2156))
+        self.assertLess(queries * peak, Fraction(1, 2**161))
+        self.assertLess(collisions, Fraction(1, 2**385))
+        self.assertLess(simulation + queries * peak + collisions + target / 8
+                        + target / 2, target)
+
+    def test_conditional_work_budget(self):
+        # These are thresholds for hypothetical linear success bounds.
+        # No attack-cost estimate is an input to the probability theorem.
+        work = 2**129
+        for log_queries, bits in [(32, 165), (39, 172), (64, 197), (128, 261)]:
+            queries = 2**log_queries
+            allowed = Fraction(1, 4)**2 / queries
+            self.assertEqual(Fraction(work, 2**bits), allowed)
+            self.assertGreater(Fraction(work, 2**(bits - 1)), allowed)
+            self.assertEqual(Fraction(work, 2**(bits - 2)) * queries, Fraction(1, 2)**2)
+        self.assertEqual(Fraction(work, 2**133), Fraction(1, 16))
+
+    def test_direct_and_seeded_budgets(self):
+        # The challenge input can be relabeled by its syndrome.
+        self.assertEqual(len({ALPHA * w % Q for w in range(16)}), 16)
+        for log_cap, log_exp, sim_bits, bridge_bits, target, mlwe, poly in [
+                (64, 64, 2156, 255, 2**128, 2**131, 2**129),
+                (64, 74, 2156, 245, 2**128, 2**131, 2**129),
+                (128, 128, 2028, 127, 2, 16, 4),
+                (128, 138, 2028, 117, 2, 16, 4)]:
+            cap = 2**log_cap
+            t = 512 * cap
+            sim = Fraction(t * (2 * cap + t), 2**2303)
+            digest = Fraction(cap * (cap - 1), 2**513)
+            bridge = Fraction(cap * 2**log_exp + comb(cap, 2), 2**384)
+            self.assertLess(sim, Fraction(1, 2**sim_bits))
+            self.assertLess(digest, Fraction(1, 2**(513 - 2 * log_cap)))
+            self.assertLess(bridge, Fraction(1, 2**bridge_bits))
+            direct = sim + Fraction(1, mlwe) + digest + Fraction(1, poly) + bridge
+            self.assertLess(direct, Fraction(1, target))
+            # Extra costs under the separate assumptions of the appendix.
+            seeded = cap * (Fraction(1, 2**256) + Fraction(1, 2**512))
+            buffers = (Fraction(t, 2**317) + Fraction(30, 2**586)
+                       + Fraction(11, 2**285) + sim + Fraction(t, 2**325))
+            self.assertLess(seeded + buffers, Fraction(1, 2**(255 - log_cap)))
+            self.assertLess(direct + seeded + buffers, Fraction(1, target))
+        self.assertGreater(seeded, Fraction(1, 2**128))
+        self.assertEqual(Fraction(2**129, 2**131), Fraction(1, 4))
+
+    def test_polynomial_reduction_parameters(self):
+        # The precondition of Jackson, Miller and Wang, Theorem 2.
+        radius = ALPHA + 1 + 49 * 4096
+        factor = 2 * 256 * (6 + 6)
+        limit = Q // 32
+        self.assertEqual((factor * radius, limit), (4451211264, 261888))
+        self.assertEqual((limit - 1) // factor, 42)
+        self.assertLess(42 * factor, limit)
+        self.assertGreaterEqual(43 * factor, limit)
+        for cap_bits in (64, 128):
+            cap = 2**cap_bits
+            self.assertLessEqual(cap + 512 * cap + 1, 2**(cap_bits + 10))
+        for overhead in (1, 10):
+            work = 2**(128 + overhead)
+            self.assertEqual(Fraction(work, 2**(132 + overhead)), Fraction(1, 16))
+            self.assertEqual(Fraction(work, 2**(130 + overhead)), Fraction(1, 4))
+
+    def test_public_key_lift(self):
+        # Count every scalar input to Power2Round independently of the
+        # sampler. Both endpoint cells differ from an interior cell.
+        cell = Counter((x + 4095) // 8192 for x in range(Q))
+        self.assertEqual(set(cell), set(range(1024)))
+        self.assertEqual((cell[0], cell[1023]), (4097, 4096))
+        coins = 33562624
+        for k, size in cell.items():
+            first = max(0, 8192*k - 4095)
+            last = min(Q-1, 8192*k + 4096)
+            self.assertEqual(last - first + 1, size)
+            self.assertEqual(coins % size, 0)
+            for r in (0, size-1, size, coins-1):
+                self.assertEqual((first + r % size + 4095) // 8192, k)
+        # A fresh ideal full-width mask must already fall inside the
+        # enlarged box. This bounds a single trial, before conditioning.
+        for size, bits in [(524483, 1279), (262437, 2557), (175089, 3305)]:
+            self.assertLess(size**1280 * 2**bits, (2**20)**1280)
+            self.assertGreater(size**1280 * 2**(bits+1), (2**20)**1280)
+
+    def test_lift_preserves_uniform_only(self):
+        # Toy modulus 13 and step 4. Enumerate all scalar swaps, including
+        # the private coin, and all two-coordinate conditional outputs.
+        def bucket(t):
+            return (t+1)//4
+
+        def swap(t, r):
+            k = bucket(t)
+            lo = max(0, 4*k-1)
+            size = min(12, 4*k+2) - lo + 1
+            return lo + r % size, r - r % size + t - lo
+
+        coins = range(12)
+        for t, r in product(range(13), coins):
+            y, new = swap(t, r)
+            self.assertEqual(bucket(y), bucket(t))
+            self.assertIn(new, coins)
+            self.assertEqual(swap(y, new), (t, r))
+
+        def lift(t, v):
+            return tuple(swap(x, r)[0] for x, r in zip(t, v))
+
+        uniform = list(product(range(13), repeat=2))
+        tape = list(product(coins, repeat=2))
+        counts = Counter(lift(t, v) for t in uniform for v in tape)
+        self.assertEqual(counts, Counter({t: len(tape) for t in uniform}))
+        structured = [(x, x) for x in range(13)]
+        lifted = Counter(lift(t, v) for t in structured for v in tape)
+        self.assertGreater(lifted[0, 1], 0)
+        self.assertNotIn((0, 1), structured)
+        # One common lift for the whole run preserves repeated observations.
+        first = Counter(lift((0, 0), v) for v in tape)
+        self.assertEqual(sum(first.values()), len(tape))
+        equal_fresh = sum(weight**2 for weight in first.values())
+        self.assertEqual(Fraction(equal_fresh, len(tape)**2), Fraction(1, 9))
+
+    def test_paired_comparison(self):
+        # All small structured, uniform and public-only counts satisfying
+        # the exact noncollision identity. Complement the second branch.
+        n = 9
+        for first, second, uniform, coll in product(range(n+1), repeat=4):
+            if coll > uniform:
+                continue
+            relifted = uniform - coll
+            structured_accept = first + n - second
+            uniform_accept = uniform + n - relifted
+            self.assertEqual(uniform_accept, n + coll)
+            joint = abs(structured_accept - uniform_accept)
+            self.assertEqual(joint, abs(first - second - coll))
+            self.assertLessEqual(joint, abs(first-uniform) + abs(second-relifted))
+            self.assertLessEqual(first, second + joint + coll)
+        cap = 2**128
+        t = 512 * cap
+        sim = Fraction(t * (2*cap+t), 2**2303)
+        self.assertLess(sim, Fraction(1, 2**2028))
+        self.assertLess(Fraction(1, 4) + 2*Fraction(1, 16) + Fraction(1, 16) + sim,
+                        Fraction(1, 2))
+
+    def test_self_target_counts(self):
+        d = 2**49 * comb(256, 49)
+        width = 2**19 - BETA
+        radius = ALPHA + 1 + 49 * 4096
+        u = radius + 1
+        g = Q**1536
+        n = width**1280 * u**1536
+        price = u**6 * width**5
+        self.assertLess(16**1536 * d * 2**28956, g)
+        self.assertGreater(16**1536 * d * 2**28957, g)
+        excess = (price + Q**6)**256 - price**256
+        self.assertLess(excess * 2**65, price**256)
+        self.assertGreater(excess * 2**66, price**256)
+        self.assertLess(2 * g * 2**18893, n)
+        self.assertGreater(2 * g * 2**18894, n)
+        self.assertLess(14**256, Q**43)
+        self.assertGreater(14**256, Q**42)
+        narrow = 4 * radius + 1
+        self.assertLess(2**452 * narrow**1284 * 2**1515, Q**1284)
+        for entries, bits in [(64, 161), (128, 97), (223, 2)]:
+            self.assertLess(Fraction(2**entries, d) + Fraction(1, 2**1515),
+                            Fraction(1, 2**bits))
+
+    def test_all_shifts_in_split_ring(self):
+        # X^2 + 1 splits at ±5 modulo 13. Check every matrix and shift
+        # in the one-row, one-column version, including deficient ranks.
+        q, w = 13, 4
+        g, n = q**2, w**4
+        points = list(product(range(q), repeat=2))
+        collisions = 0
+        heavy = missing = 0
+        for a, b in points:
+            freq = Counter(((a*x - b*y + u) % q, (a*y + b*x + v) % q)
+                           for x, y, u, v in product(range(w), repeat=4))
+            c = sum(k*k for k in freq.values())
+            collisions += c
+            good = 2*g*c < 3*n*n
+            heavy += not good
+            self.assertGreaterEqual(g*c, n*n)
+            for s, t in points:
+                k = sum(count * freq[(x+s) % q, (y+t) % q]
+                        for (x, y), count in freq.items())
+                self.assertGreaterEqual(g*(c+k), 2*n*n)
+                missing += k == 0
+                if good:
+                    self.assertGreater(2*g*k, n*n)
+        self.assertEqual(heavy, 53)
+        self.assertGreater(missing, 0)
+        self.assertLessEqual(collisions * (w*w)**2, n*n * (w*w + q)**2)
+
+    def test_shared_response_in_split_ring(self):
+        # Allow a zero divisor (4 + X) as one challenge difference.
+        q = 17
+        points = list(product(range(q), repeat=2))
+        replies = [(0, 0), (1, 0), (4, 1)]
+        def mul(b, c):
+            x, y = b
+            z, t = c
+            return ((x*z - y*t) % q, (x*t + y*z) % q)
+        def near(p, bound):
+            return all(min(x, q-x) <= bound for x in p)
+        def sub(p, r):
+            return tuple((x-y) % q for x, y in zip(p, r))
+        exceptional = set()
+        ranks = set()
+        for c, d in product(replies, repeat=2):
+            if c == d:
+                continue
+            v = sub(c, d)
+            rank = sum((v[0] + root*v[1]) % q != 0 for root in (4, -4))
+            ranks.add(rank)
+            close = {b for b in points if near(mul(b, v), 2)}
+            self.assertLessEqual(len(close), 5**rank * q**(2-rank))
+            exceptional.update(close)
+        self.assertEqual(ranks, {1, 2})
+        self.assertTrue(0 < len(exceptional) < len(points))
+        # alpha*w - A*z may depend on b. Cover every possible value.
+        for b in set(points) - exceptional:
+            images = [mul(b, c) for c in replies]
+            for rhs in points:
+                self.assertLessEqual(sum(near(sub(rhs, y), 1) for y in images), 1)
 
     def test_complete_toy_distributions(self):
         self.assertTrue(__debug__, "Run with Python assertions enabled")
@@ -161,7 +403,7 @@ class ProofChecks(unittest.TestCase):
                             for i in range(threshold, n + 1))
             self.assertLess(numerator * 2**bits, b**n)
 
-        for width in (524483, 262437):
+        for width in (524483, 262437, 175089):
             check(1325, 46, 2**32 % width, 2**32, 317)
         check(341, 86, 2**23 - Q, 2**23, 586)
         check(1000, 745, 7, 16, 285)
