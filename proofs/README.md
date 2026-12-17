@@ -8,7 +8,25 @@ An axiom report lists foundational dependencies. A theorem can use only standard
 
 ## ML-DSA-44 scope
 
-[Codec44](Codec44.lean) checks 33 capacities, input lengths and successful recovery from the 2,304-byte response when the coefficients are in their intended intervals. [Recall44](Recall44.lean) proves that the public conversion preserves the strong win event with no signing queries and with an ordinary signer followed by a deterministic release test. The signing-history premise matters. The C interval sampler changes the distribution of attempts. [The 44 analysis](../docs/ml-dsa-44.md) identifies the missing argument and numerical assumptions.
+[The 44 analysis](../docs/ml-dsa-44.md) explains the experiments and their limits. The two main conclusions use the **full** $t=A s_1+s_2$. The ordinary public key supplies its rounded part $t_1$. Neither conclusion supplies a bound on forgery probability.
+
+| Where to start | Result |
+| --- | --- |
+| [Bounded44](Bounded44.lean) · `boundedTranscript` | Exact counts for adaptive classical tests with fresh finite mask tapes and any fixed challenge and expansion tables. Fatal exhaustion, a retry and a signature have separate continuations. The counting expression can be exponentially expensive. |
+| [Simulation44](Simulation44.lean) · `signingSimulation` | Classical simulation error below $2^{-2022}$ for up to $2^{128}$ reads and as many trials. The general bound is in `simulation`. |
+| [Quantum44](Quantum44.lean) · `Coherent.signingSimulation` | Two-sided error at most $2^{-880}$ with at most $2^{128}$ trials and at most $2^{129}$ combined reads and trials. Reads may be quantum. Signing is classical. |
+
+The last two rows assume a uniform expanded matrix, an independent uniform challenge table, fresh uniform offsets and a total expansion function. Verify inside the test if the final verdict depends on the table. Neither numerical error includes buffer failures.
+
+### How the results fit together
+
+1. [Sign44](Sign44.lean) checks the four-column product, the 39-term displacement bound, the residual identity and stability of the high digits. [Attempt44](Attempt44.lean) transports the response, commitment and rejection through a permutation for each fixed seed. `acceptedRecovery` connects an accepted response to [Codec44](Codec44.lean).
+2. [Adaptive44](Adaptive44.lean) gives the selected profile a uniform marginal and proves equality with the fresh-seed experiment, including the oracle write on release. [Fixed44](Fixed44.lean) counts only seeds consistent with the original lookup. `fixedLaw` includes rejected attempts and `fixedScore` lifts equality to adaptive tests.
+3. [Mask44](Mask44.lean) connects independent 32-bit words to the uniform offsets and bounds exhaustion. [Challenge44](Challenge44.lean) models the 248 index bytes after the signs. `boundedExpansion` in Bounded44 supplies this partial expansion to the exact transcript theorem.
+4. [Counts44](Counts44.lean), [Rank44](Rank44.lean) and [Peak44](Peak44.lean) bound the mean of the largest commitment probability over all 33 widths. The matrix and mask projection arguments use four rows and four columns. The narrowest source has 667 possible offsets per coefficient.
+5. [quantum44.sh](quantum44.sh) emits `QuantumGame44.lean` in the temporary build directory. It uses the shared proof bodies from QuantumPotential through QuantumSimulation with the Sign44 types, oracle space, transitions and exponent 2280. Lean elaborates and checks the result before compiling Quantum44. To inspect the generated source, run `(cd proofs && sh quantum44.sh)` from the repository root.
+
+The earlier [Recall44](Recall44.lean) strong-forgery transfer covers no signing calls or a public filter over ordinary replies. Its signing-history premise is still separate. The `--wire` checks compare C with the 44-mode accepted-residue list and challenge expansion on boundary inputs as well as the recovery codec on public fixtures.
 
 The remaining sections concern ML-DSA-65. Their bounds do not transfer by changing constants.
 
