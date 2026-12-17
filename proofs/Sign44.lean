@@ -52,17 +52,17 @@ theorem matrixExt {a b : Matrix}
     omega
   exact eq ▸ h r c j
 
-private def addTerms (f : Column → F) : List Column → F
+def addTerms (f : Column → F) : List Column → F
   | [] => 0
   | c :: cs => f c + addTerms f cs
 
-private theorem sumSub (f g : Column → F) (cs : List Column) :
+theorem sumSub (f g : Column → F) (cs : List Column) :
     addTerms f cs - addTerms g cs = addTerms (fun c => f c - g c) cs := by
   induction cs with
   | nil => simp only [addTerms]; grind -cutsat
   | cons c cs ih => simp only [addTerms, ← ih]; grind -cutsat
 
-private theorem sumSame (f g : Column → F) (cs : List Column)
+theorem sumSame (f g : Column → F) (cs : List Column)
     (h : ∀ c ∈ cs, f c = g c) : addTerms f cs = addTerms g cs := by
   induction cs with
   | nil => rfl
