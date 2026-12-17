@@ -4,6 +4,8 @@
 
 Here is a way to read the result. Suppose a strategy succeeds against LatticePost half the time. If the two additional lattice terms are each at most $1/256$, and the digest and work conditions below hold, the proof gives an ordinary ML-DSA-65 forgery with probability **greater than $31/64$ (48.4375%)**. The ordinary forger receives just the public key and public oracle access. It never asks for a signature. Lean [checks the implication](../proofs/StrongSecurity.lean). The two $1/256$ limits are hypothetical and have not been established.
 
+[Which assumptions carry over?](assumption-coverage.md) checks the ordinary byte game, both lattice games and the resources each would need. It also gives a threshold without choosing the two example limits above.
+
 ## What counts as a win?
 
 Use one fresh key for all 33 profiles. A frame $m$ includes the fixed label, profile tag and payload. The adversary can interleave quantum queries to ideal byte streams with classical signing attempts, inspecting each result before choosing the next step. A rejection spends one attempt. Only successfully issued signatures enter the history. A fatal setup or signing error ends the experiment without a win. The adversary makes one final classical submission.

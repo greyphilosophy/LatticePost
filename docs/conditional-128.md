@@ -16,6 +16,8 @@ All three rows use an ideal digest collision estimate and require an implementat
 
 The [requirements for an unconditional lower bound](unconditional-hardness.md) specify a separate question about frames never attempted. They spell out how to replace the hardness hypotheses with a proof for every algorithm in a defined machine model. They also distinguish a common work reservation from a limit on each path's total cost.
 
+[The stronger comparison](assumption-coverage.md) also checks a common bound on cost divided by success or decision advantage across three games. That premise is optional and concerns a family of costs. The fixed thresholds on this page do not imply it.
+
 ## What the reductions prove
 
 Write $P$ for success at a new verification point, $D$ for the decision advantage, $S$ for seed-target success and $F$ for success at the ordinary verification equation with the unrounded column supplied. Let $r$ be the cap on outside raw reads and $T$ the cap on signing attempts. For $3r+1\le2^{125}$ and $T\le2^{104}$, put

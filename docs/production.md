@@ -4,6 +4,8 @@
 
 The immediate decision is to keep real signing keys out of the experiment. A faster computer changes how many trials fit in a day. It gives no assurance about private-key leakage.
 
+[The comparison with published assumptions](assumption-coverage.md) identifies the extra lattice terms with standard problems at these parameters. The ordinary reader, Module-LWE decision algorithm and Module-SIS solver each need numerical bounds at their own costs. The private draws and coherent accesses must also fit those costs. NIST's security category alone supplies neither guarantee.
+
 ## What we can establish
 
 The [strong comparison](strong-comparison.md) covers any new valid packet, including a second signature on a signed message. It gives a conditional bound in an ideal one-key experiment. The formulas below cover the first case of that proof, a new pair of frame and reconstructed commitment. **For the full strong game add the systematic Module-SIS success term.**

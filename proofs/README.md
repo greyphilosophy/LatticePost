@@ -4,6 +4,20 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
 
+## Coverage by published assumptions
+
+[The comparison with published games](../docs/assumption-coverage.md) identifies the precise problems and separates numerical hardness from access and cost assumptions. The proofs below also apply to the case where the ordinary reader receives a successfully generated key.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [BaselineDecision](BaselineDecision.lean) | Compile both Module-LWE experiments to bit outputs with only private draws, gates and measurements. Preserve each advantage exactly. |
+| [BaselineInputs](BaselineInputs.lean), [BaselineRelations](BaselineRelations.lean) | Check the independent secret and error laws, the matrix transform, the public equation and the systematic Module-SIS condition at every root. |
+| [BaselineOrdinary](BaselineOrdinary.lean), [RoundedWire](RoundedWire.lean) | Separate the ordinary verifier's actual setup data from the private simulation. Identify the byte score for a reader without signing access. |
+| [BaselineSetup](BaselineSetup.lean), [BaselineReady](BaselineReady.lean) | Preserve the setup acceptance pattern, bound the probability of failure and prove the conditional score identity. |
+| [BaselineComparison](BaselineComparison.lean), [BaselineMargin](BaselineMargin.lean) | Compare against all three independent games under explicit realization predicates and calculate the remaining work under a common time-to-success assumption. |
+
+Run `python3 tests/baseline.py` for the independent finite and arithmetic checks.
+
 ## Strong unforgeability under one key
 
 [The comparison](../docs/strong-comparison.md) treats a new valid packet as a win, including a second signature on the same message. The quantum theorems below use a new pair of frame and reconstructed commitment as their intermediate event. Only successful replies enter that history. The older classical games retain their original request histories.
