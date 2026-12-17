@@ -4,6 +4,22 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
 
+## Strong unforgeability under one key
+
+[The comparison](../docs/strong-comparison.md) treats a new valid packet as a win, including a second signature on the same message. The quantum theorems below use a new pair of frame and reconstructed commitment as their intermediate event. Only successful replies enter that history. The older classical games retain their original request histories.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [HonestVerification](HonestVerification.lean), [VerificationPoint](VerificationPoint.lean) | Successful modeled signing passes the byte verifier. The simulator writes at the reconstructed point. |
+| [IssuedIndex](IssuedIndex.lean) | Membership of a full challenge input agrees with the existing override index, including repeated writes. |
+| [StrongVerdict](StrongVerdict.lean), [StrongPackets](StrongPackets.lean) | The strong verdict excludes exactly issued packets after canonical parsing. A new message implies a new point, which implies a new packet. |
+| [CommitmentBinding](CommitmentBinding.lean), [StrongStandard](StrongStandard.lean) | Distinct valid replies at one point yield a nonzero systematic Module-SIS relation within the Dilithium radius. |
+| [StrongGame](StrongGame.lean), [StrongMatrix](StrongMatrix.lean) | Preserve valid histories and split the game. Exposing the uniform matrix preserves the entire joint law. |
+| [StrongPlayer](StrongPlayer.lean), [StrongWork](StrongWork.lean) | A separate matrix game allows private draws, gates, measurements and vector outputs. Check the score identity and path reservation. |
+| [StrongComparison](StrongComparison.lean), [StrongSecurity](StrongSecurity.lean) | Compare success with ordinary key-only verification or three lattice games. Check the no-signing case, conditional work bounds and an illustrative success transfer. |
+
+Run `python3 tests/strong_comparison.py` for independent checks of the cases, constants and resource arithmetic.
+
 ## Packet recovery and raw SHAKE queries
 
 [WireComparison.comparison](WireComparison.lean) transfers the stream bound to strategies using byte-encoded public keys, canonical payloads and raw input queries. [WirePacket.signedRound](WirePacket.lean) proves recovery for every accepted attempt. [The wire guide](../docs/wire-proof.md) describes the limits. Run `sh proofs/check.sh --wire` to add the executable C, Lean and Python comparisons.
@@ -99,8 +115,8 @@ The seeded result supplies the underlying game for the shared stream theorem abo
 
 | Modules | What Lean checks |
 | --- | --- |
-| [QuantumFlag](QuantumFlag.lean), [QuantumForgeryGame](QuantumForgeryGame.lean) | Embed the search in a space with one extra bit. A counted verifier read gives exactly the fresh-frame score. |
-| [QuantumReader](QuantumReader.lean), [QuantumPartition](QuantumPartition.lean) | A read-only client handles private overrides coherently. Fresh digests forward the same signature and matches account for a collision on winning submissions. |
+| [QuantumFlag](QuantumFlag.lean), [QuantumForgeryGame](QuantumForgeryGame.lean) | Embed the search in a space with one extra bit. A counted verifier read gives exactly the score for new verification points. |
+| [QuantumReader](QuantumReader.lean), [QuantumPartition](QuantumPartition.lean) | A read-only client handles private overrides coherently. Untouched challenge inputs forward the same signature. A winning new point at a touched input gives a digest collision. |
 | [QuantumLift](QuantumLift.lean), [RoundLift](RoundLift.lean) | The public reader draws one lift. Under a uniform column its score plus the charged collision event equals full simulation success. |
 | [QuantumReal](QuantumReal.lean), [QuantumComparison](QuantumComparison.lean) | Apply the adaptive signing theorem at each fixed witness. Prove the complement, paired decision score, comparison and conditional half-success alternative. |
 | [QuantumSpecial](QuantumSpecial.lean), [QuantumCollision](QuantumCollision.lean) | Exact no-signing transfer for each table, averaging independent settings before taking the decision gap, and a reduction using a client that outputs only two frames. |
@@ -457,4 +473,4 @@ The [parameter analysis](../docs/self-target.md) explains three results for the 
 
 ## Open work
 
-Full correspondence to the implementation, runtime and concrete hardness remain open. The ideal seeded key theorem covers fresh-frame forgery. The quantum forgery comparison uses a different route from the classical fork. The classical replay argument does not apply to quantum queries. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.
+Full correspondence to the implementation, runtime and concrete hardness remain open. The ideal seeded key theorem covers new verification points. The strong comparison adds the repeated-point case. The quantum forgery comparison uses a different route from the classical fork. The classical replay argument does not apply to quantum queries. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.

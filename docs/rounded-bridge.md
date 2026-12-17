@@ -2,7 +2,7 @@
 
 **The ordinary forgery game can use the rounded public key alone.** With adaptive signing attempts, the reduction pays for this change with a Module-LWE comparison. Lean proves the exact difference in success rates for a given reader and its randomized public-key version. A bound on the size of that difference is still a computational assumption.
 
-This refines the [structured-key work theorem](conditional-128.md). It also identifies the same ordinary byte verifier in the [earlier quantum comparison](quantum-forgery.md). The proof covers one key and fresh frames across 33 profiles, with quantum queries to ideal streams and classical signing requests, retries and submissions.
+This refines the [structured-key work theorem](conditional-128.md). It also identifies the same ordinary byte verifier in the [earlier quantum comparison](quantum-forgery.md). The proof covers one key and new verification points across 33 profiles, with quantum queries to ideal streams and classical signing requests, retries and submissions.
 
 ## The two readers
 
@@ -44,7 +44,7 @@ For a canonical frame, [the output conversion](../proofs/OrdinaryBytes.lean) sup
 
 ## Two sufficient conditions for the work goal
 
-Let $P$ be the probability of a fresh-frame forgery. With $r$ outside reads and $T$ attempts satisfying $3r+1\le2^{125}$ and $T\le2^{104}$, [`raw`](../proofs/Rounded128.lean) gives
+Let $P$ be the probability of a forgery at a new pair of frame and reconstructed commitment. The [strong comparison](strong-comparison.md) adds the separate case of a new signature at a repeated pair. With $r$ outside reads and $T$ attempts satisfying $3r+1\le2^{125}$ and $T\le2^{104}$, [`raw`](../proofs/Rounded128.lean) gives
 
 $$
 P\le O+2D_1+C_{\rm structured}+2^{-918}+4(2r)^2(2^{-256}+2^{-512}).

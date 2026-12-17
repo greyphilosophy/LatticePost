@@ -6,6 +6,8 @@ The immediate decision is to keep real signing keys out of the experiment. A fas
 
 ## What we can establish
 
+The [strong comparison](strong-comparison.md) covers any new valid packet, including a second signature on a signed message. It gives a conditional bound in an ideal one-key experiment. The formulas below cover the first case of that proof, a new pair of frame and reconstructed commitment. **For the full strong game add the systematic Module-SIS success term.**
+
 For one key and [33 profiles](wide-profiles.md), Lean verifies a [quantum forgery comparison](quantum-forgery.md) using a uniform expanded matrix, an independent ideal challenge table, fresh masks and classical signing attempts. With at most $2^{125}$ outside challenge reads including verification and $2^{104}$ trials, the bound is
 
 $$
@@ -32,13 +34,15 @@ $$
 
 This is an illustrative probability budget. In particular, it would suffice to show $P_{\rm ord},D\le 2^{-131}$ **at the cost of the constructed algorithms**. We have neither bound. The reader runs a copy of the adversary, simulates up to $T$ attempts, handles coherent lookups, and performs the ordinary verification. The reduction does not require an additional estimate for SelfTargetMSIS on this route. The [alternative analysis](security-budget.md) addresses that assumption separately.
 
-The result covers a new signed frame, even when the requester can adapt after seeing the generic result of each attempt. It excludes a second signature on an old frame, quantum signing queries, other protocols using the same key, and arbitrary leakage. The separate short-witness test addresses full key recovery. It cannot certify that every bit of the secret remains hidden.
+The requester can adapt after seeing each generic result. A rejection does not mark a frame as signed. Even the strong comparison excludes quantum signing queries, other protocols using the same key and arbitrary leakage. The separate short-witness test addresses full key recovery. It cannot certify that every bit of the secret remains hidden.
 
 ## Can we avoid assuming ordinary forgery hardness?
 
-Yes. The [direct quantum reduction](quantum-hardness.md) uses a different decision test and a seed-based SelfTargetMSIS term. For the same raw game with $2^{59}$ outside calls and $2^{104}$ trials, it suffices to bound target success by $2^{-129}$, the new decision gap by $2^{-130}$ and digest collision success by $2^{-131}$ to obtain a forgery probability at most $2^{-128}$. Lean verifies the conditional statement. The computational bounds remain open. Counting hash queries alone cannot settle Module-LWE hardness, even with rounded public keys.
+Yes. The [direct quantum reduction](quantum-hardness.md) uses a different decision test and a seed-based SelfTargetMSIS term. For the same raw game with $2^{59}$ outside calls and $2^{104}$ trials, it suffices to bound target success by $2^{-129}$, the new decision gap by $2^{-130}$ and digest collision success by $2^{-131}$ to obtain a forgery probability at a new verification point of at most $2^{-128}$. Lean verifies the conditional statement. The computational bounds remain open. Counting hash queries alone cannot settle Module-LWE hardness, even with rounded public keys.
 
-The [resource analysis](resource-bounds.md) now specifies the work and storage the two assumptions must cover for each of two lookup methods. The [input-access bounds](input-queries.md) apply when each read reveals a single coefficient. Both reductions can afford to read the whole column. These bounds leave the production decision unchanged.
+The [strong game](strong-comparison.md) also needs the matrix bound. Its three-term work threshold applies separately from these small-probability examples.
+
+The [resource analysis](resource-bounds.md) specifies the work and storage the two assumptions must cover for each of two lookup methods. The [input-access bounds](input-queries.md) apply when each read reveals a single coefficient. Both reductions can afford to read the whole column. These bounds leave the production decision unchanged.
 
 The [conditional work theorem](conditional-128.md) connects those budgets to a success threshold for a $2^{128}$ reservation. A second route keeps the real column and relies on ordinary key-only verification security with its low part disclosed. A [rounded-key version](rounded-bridge.md) places only the public key in the ordinary game and adds a Module-LWE test. The proof establishes the exact change in the reader's success rate in terms of the test advantage. The necessary numerical hardness bounds remain open. The example prices also require an independent implementation argument.
 

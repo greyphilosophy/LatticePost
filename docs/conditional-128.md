@@ -1,6 +1,8 @@
 # What would establish a 128-bit work factor?
 
-**LatticePost has a conditional work theorem. The required hardness bounds are open.** Here “128-bit work” means that a forger reserving at most $2^{128}$ units under the prices below has probability **strictly below one half** of forging a fresh frame. This concerns one key, all 33 profiles, coherent reads of ideal streams and adaptive classical signing attempts, including rejections. A fatal failure ends the experiment without a win.
+**LatticePost has a conditional work theorem. The required hardness bounds are open.** Here “128-bit work” means that a forger reserving at most $2^{128}$ units under the prices below has probability **strictly below one half** of forging a packet at a new pair of frame and reconstructed commitment. This concerns one key, all 33 profiles, coherent reads of ideal streams and adaptive classical signing attempts, including rejections. A fatal failure ends the experiment without a win.
+
+For every new valid packet, including a different signature at an issued pair, use the [strong comparison and its separate thresholds](strong-comparison.md). The bounds here apply to new pairs alone.
 
 Two reductions reach that conclusion. The second can also be expressed using the ordinary rounded key and a separate comparison test. Each row below is sufficient on its own. Each bound must hold through the reduction ceiling $B$, including the reader's memory and oracle access.
 
@@ -12,11 +14,11 @@ Two reductions reach that conclusion. The second can also be expressed using the
 
 All three rows use an ideal digest collision estimate and require an implementation within the prices. The direct route retains the two [original problems](quantum-hardness.md). The second row avoids both explicit lattice assumptions by granting the reader additional information. The third row removes that grant from the ordinary verification game. A bound on ordinary forgery alone would leave the decision term open.
 
-The [requirements for an unconditional lower bound](unconditional-hardness.md) spell out how to replace the hardness hypotheses with a proof for every algorithm in a defined machine model. They also distinguish a common work reservation from a limit on each path's total cost.
+The [requirements for an unconditional lower bound](unconditional-hardness.md) specify a separate question about frames never attempted. They spell out how to replace the hardness hypotheses with a proof for every algorithm in a defined machine model. They also distinguish a common work reservation from a limit on each path's total cost.
 
 ## What the reductions prove
 
-Write $P$ for fresh-frame success, $D$ for the decision advantage, $S$ for seed-target success and $F$ for success at the ordinary verification equation with the unrounded column supplied. Let $r$ be the cap on outside raw reads and $T$ the cap on signing attempts. For $3r+1\le2^{125}$ and $T\le2^{104}$, put
+Write $P$ for success at a new verification point, $D$ for the decision advantage, $S$ for seed-target success and $F$ for success at the ordinary verification equation with the unrounded column supplied. Let $r$ be the cap on outside raw reads and $T$ the cap on signing attempts. For $3r+1\le2^{125}$ and $T\le2^{104}$, put
 
 $$
 L(r)=2^{-918}+4(2r)^2(2^{-256}+2^{-512}).
@@ -34,15 +36,15 @@ The first follows from [QuantumTarget.raw](../proofs/WireTarget.lean). The secon
 ### Why the second inequality has only one computational term
 
 1. Remove the hidden setup entries and apply the existing signing simulation on the structured column $t=As_1+s_2$. The losses are already in $L$. The public key and digest use the high part $t_1$ throughout.
-2. Give the resulting reader the expanded matrix and **the actual $t$**. With it the reader can simulate each attempted signature privately, retaining the latest successful override and the digests of all requested frames. It has no signing oracle and never receives either short secret vector. Its original challenge oracle remains read-only.
-3. If the submitted frame's digest is fresh, no private override can change any answer at that digest. Submit the frame and the same signature to the ordinary verification equation. The original 48-byte seed has to match. The reader can discard submissions that fail the frame box test.
-4. A winning fresh frame sharing a digest with a prior request supplies two distinct frames with that digest. Charge this outcome to the structured collision client. [The split](../proofs/QuantumLift.lean) holds at each fixed column before averaging. There is no assumption about the conditional distribution of the low bits.
+2. Give the resulting reader the expanded matrix and **the actual $t$**. With it the reader can simulate each attempted signature privately, retaining the latest override at each successful challenge input. It has no signing oracle and never receives either short secret vector. Its original challenge oracle remains read-only.
+3. If the digest and reconstructed commitment together miss the index, no private override changes the answer there. Submit the frame and the same signature to the ordinary verification equation. The original 48-byte seed has to match. The reader can discard submissions that fail the frame box test.
+4. A winning new point matching a successful challenge input supplies two distinct frames with the same digest. Charge this outcome to the structured collision client. [The split](../proofs/QuantumLift.lean) holds at each fixed column before averaging. There is no assumption about the conditional distribution of the low bits.
 
 [FullColumnKeys](../proofs/FullColumnKeys.lean) proves exactly which side information suffices. Coefficient by coefficient, $t=8192t_1+t_0$ with $-4095\le t_0\le4096$. Supplying $(t_1,t_0)$ gives the same initial state and client as supplying $t$. The ordinary verifier still uses $t_1$. The standard [FIPS 204 key and verification algorithms](https://doi.org/10.6028/NIST.FIPS.204) omit $t_0$ from the public key. For the compiled reader, the [rounded-key proof](rounded-bridge.md) gives $|F-O|=2D_1$, where $O$ uses a fresh compatible column and $D_1$ is the advantage of a particular one-run test. This yields the third row. The structured collision term is unchanged. A [four-run alternative](rounded-bridge.md#why-four-runs-work) uses a different decision test through $4B$.
 
 ### How digest collisions enter
 
-For each route separately, take independent uniform 512-bit digest prefixes, consistent on repeated queries, with the public key hash and all other independent streams sampled separately. The two distinct frame encodings have distinct digest inputs by [the wire layout](wire-proof.md). Outside mixed reads can compute and uncompute their selected digest answer in two accesses. Cache one digest per signing attempt and use one at final submission. This gives at most $s=2r+T+1$ sequential digest queries, including comparisons with the stored history.
+For each route separately, take independent uniform 512-bit digest prefixes, consistent on repeated queries, with the public key hash and all other independent streams sampled separately. The two distinct frame encodings have distinct digest inputs by [the wire layout](wire-proof.md). Outside mixed reads can compute and uncompute their selected digest answer in two accesses. Charge one digest per signing attempt and one at final submission. This gives at most $s=2r+T+1$ sequential digest queries, including comparisons with the stored history.
 
 For this circuit realization, [Chung et al., Theorem 5.29](https://arxiv.org/pdf/2010.11658#page=21) gives the conservative bound $C\le4096(s+1)^3/2^{512}$ by adding a dummy second lane. The [derivation](quantum-comparison.md#4-from-simulated-signatures-to-an-ordinary-forgery) requires independence from the digest table outside those accesses. The argument permits the column and the other tables to be fixed first. It applies under both column distributions. In particular, unpriced advice about the digest table would invalidate the estimate.
 
@@ -65,7 +67,7 @@ Charge a coherent 128-bit indexed lookup one unit, as in the sensitivity calcula
 | Decision | $2^{26}+2^{26}$ | 3,976 | $2^{20}+1024$ |
 | Target or ordinary full-column reader | $2^{26}+2^{27}$ | 3,976 | $2^{20}+32$ |
 
-The full-column reader uses the target allocation because it checks the same digest history and can omit forming the lattice offer. The rounded-key reader and the one-run comparison use this row with an additional fixed $2^{24}$ units for public expansion, sampling, packing and control. Each execution fits separately under
+The full-column reader uses the target allocation because it checks the same index of successful challenge inputs and can omit forming the lattice offer. The rounded-key reader and the one-run comparison use this row with an additional fixed $2^{24}$ units for public expansion, sampling, packing and control. Each execution fits separately under
 
 $$
 B=2^{128}+2^{122}+2^{113}<1.0157\cdot2^{128}.
