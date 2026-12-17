@@ -90,6 +90,37 @@ class QuantumBudget(TestCase):
         self.assertTrue(power(-126) < seed64 < power(-125))
         self.assertGreater(costs(2**128, 0)[1], 1)
 
+    def test_adaptive_entry_swap(self):
+        # Query at 0. Read its bit j, then announce point (j+d) mod 4.
+        # The test knows d and compares the saved bit with the final table.
+        # Reindex the programmed score separately for each branch and d.
+        real = programmed = swapped = mismatches = 0
+        for h in product(range(2), repeat=4):
+            for v, j, d in product(range(2), range(2), range(4)):
+                x = (j+d) % 4
+                h2 = h[:x] + (v,) + h[x+1:]
+                self.assertEqual(h2[:x] + (h[x],) + h2[x+1:], h)
+                real += int(h[0] == j and h[1] == d % 2)
+                p = int(h[0] == j == h2[0] and h2[1] == d % 2)
+                q = int(h2[0] == j == h[0] and h[1] == d % 2)
+                programmed += p
+                swapped += q
+                mismatches += int(p != q)
+        self.assertGreater(mismatches, 0)
+        self.assertEqual(programmed, swapped)
+        self.assertEqual(F(real-programmed, real), F(1, 8))
+
+    def test_circuit_budgets(self):
+        j, t, s, eps = 2**128, 2**104, power(1021), power(-2301)
+        delta = t * (1/s + 4*s*j*j*eps + 4*j*j*eps)
+        self.assertLess(delta, power(-916))
+        for k, r, target in [(2**60, 2**105-1, power(-133)),
+                             (2**125, 2**126-1, F(1, 8))]:
+            old, hidden, collision, buffers = costs(k, r)
+            revised = buffers - old + delta
+            self.assertLess(revised, power(-212))
+            self.assertLess(delta + hidden + collision + revised, target)
+
     def test_mask_volume(self):
         self.assertLess(2**256 * 2**14146, 2439**1280)
         self.assertEqual(5300*2**40, 5_827_411_627_212_800)

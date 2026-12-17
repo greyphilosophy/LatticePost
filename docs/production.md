@@ -1,12 +1,12 @@
 # Can we use LatticePost in production?
 
-**No. Every profile is experimental.** This includes the implemented 160-, 320- and 413-byte profiles and all the larger mathematical examples. The standard verifier accepting a recovered frame establishes correctness for that signature. It cannot tell how the signer selected its masks or what happened during failed attempts.
+**No. Every profile is experimental.** This includes all 33 sizes in the integer reference, from 160 through 1,440 bytes. The standard verifier accepting a recovered frame establishes correctness for that signature. It cannot tell how the signer selected its masks or what happened during failed attempts.
 
 The immediate decision is to keep real signing keys out of the experiment. A faster computer changes how many trials fit in a day. It gives no assurance about private-key leakage.
 
 ## What we can establish
 
-For one key, we have machine-checked conditional classical reductions for [33 profiles](wide-profiles.md). The [quantum comparison](quantum-comparison.md) now gives a paper argument for the same sizes, using ordinary key-only forgery and a Module-LWE decision test. It treats superposition access to ideal hash functions and **classical** requests for signatures. Lean checks the two-sided hidden-query inequality, the one-step rejected-write estimate in a finite circuit model and the numerical budget. The entire quantum experiment, including its oracle interfaces, still needs independent review.
+For one key, we have machine-checked conditional classical reductions for [33 profiles](wide-profiles.md). The [quantum comparison](quantum-comparison.md) now gives a paper argument for the same sizes, using ordinary key-only forgery and a Module-LWE decision test. It treats superposition access to ideal hash functions and **classical** requests for signatures. Lean checks the two-sided hidden-query inequality, the individual announced and rejected oracle changes in a finite circuit model and the numerical budgets. A machine-checked composition of these steps into the full adaptive game remains open. The entire quantum experiment, including its oracle interfaces, still needs independent review.
 
 For example, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. The proposed bound is
 

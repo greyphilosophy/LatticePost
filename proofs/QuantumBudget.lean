@@ -3,7 +3,8 @@ import HiddenWeights
 /-!
 Algebra for the conditional quantum comparison in docs/production.md.
 The score identities, translation of oracle calls into the query model,
-and external adaptive-reprogramming and collision bounds are premises.
+and collision bound are premises. We check both a published adaptive
+reprogramming estimate and the separate finite-circuit allocation.
 -/
 namespace LatticePost.QuantumBudget
 open Lean.Grind
@@ -52,6 +53,24 @@ theorem largerBudget :
     hidden (2^64)*2^125 < unit ∧ unit < hidden (2^64)*2^126 ∧
     unit ≤ hidden (2^128) := by decide +kernel
 
+/- The finite-circuit variant uses s = 2^1021. All terms below are
+   integer numerators over unit, including the extra simulation charge
+   for the finite challenge buffer event. -/
+def slack := 2^1021
+def announcedCost := unit/slack + 4*slack*j^2
+def circuitSimulation := attempts * (announcedCost + 4*j^2)
+def circuitBuffers := attempts*(2^(2301-317) + 2^(2301-325)) + 30*2^(2301-586) +
+    11*2^(2301-285) + circuitSimulation
+def circuitOverhead (k r : Nat) := hidden k + digest r + circuitSimulation + circuitBuffers
+
+theorem circuitBudget :
+    0 < slack ∧ unit = slack * (unit/slack) ∧
+    announcedCost * slack = unit + 4*slack^2*j^2 ∧
+    circuitSimulation*2^916 < unit ∧ circuitBuffers*2^212 < unit ∧
+    circuitOverhead (2^60) (2^105) * 2^133 < unit ∧
+    (circuitOverhead (2^60) (2^105) + 3*2^(2301-131))*2^128 < unit ∧
+    circuitOverhead (2^125) (2^126) * 8 < unit := by decide +kernel
+
 set_option exponentiation.threshold 16000 in
 /-- A direct statistical substitution for a deterministic 256-bit seed
     cannot justify an ideal mask. Even the smallest source has this size.
@@ -63,5 +82,6 @@ theorem maskSupport : (2 : Nat)^256 * 2^14146 < 2439^1280 := by decide +kernel
 #print axioms simulationBudget
 #print axioms probabilityBudget
 #print axioms largerBudget
+#print axioms circuitBudget
 #print axioms maskSupport
 end LatticePost.QuantumBudget

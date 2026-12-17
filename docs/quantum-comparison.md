@@ -58,6 +58,24 @@ Use $Q$ for outside challenge-seed oracle reads including final verification and
 
 **First change.** As in §6, for each fixed matrix apply [Grilo et al., Theorem 1 and Figure 2](https://arxiv.org/pdf/2010.15103#page=7) with one adaptive instruction. Its point is the digest and rounded commitment. Side information is the fresh mask. The distinguisher reads the challenge at that point. The address can be known to this distinguisher, so the hidden-address estimate is inapplicable here. This costs at most $\sqrt{Je}+Je/2$ on averaging over setup by concavity. Later simulated attempts read no base oracle and keep only success overrides. The fixed-length schedule includes dummy calls if the selected slot is absent.
 
+**A separate Lean bound for the first change.** [QuantumAnnouncement.lean](../proofs/QuantumAnnouncement.lean) and [QuantumProgramming.lean](../proofs/QuantumProgramming.lean) give a less tight estimate without invoking the adaptive reprogramming theorem. They treat one adaptive instruction in the finite model of §1. The answer permutation at each basis vector depends on the current table value at its address. The prefix has a common initial state of energy at most one, shared mixing gates and a fixed schedule of $J$ reads. A final mixing gate can be included in a padded read with the identity response. Partition the state into classical branches $j$ by coordinate projections $P_j$. Each branch selects its own message, endpoints, digest and profile. A separate uniform draw $d$ selects $x=x(j,d)$ via `Wide.point`. The final contraction may depend on $j,d$ and the entire final table, including the value at $x$.
+
+To compare the original table $H$ with a fresh write $H[x\gets v]$, expand the score as a sum over all $j,d,H,v$. Keep the subnormalized branch states. For **each fixed** $j,d$, swap $H(x)$ and $v$ in the programmed sum. This involution preserves the uniform measure on tables and seeds. It changes which table generated the prefix. The event and the table seen after the instruction are now identical in the two summands. This reindexing would be unjustified if we first conditioned on the observed branch and then assumed that the table remained uniform.
+
+Write $a$ for the prefix state using $H$ and $b_x$ for the prefix using $H[x\gets v]$. The shared-vector estimate in §1 and equal energies give $\sum_x\|a-b_x\|^2\le 4J^2$. For any contraction $E$ and $s>0$, completing a square gives
+
+$$
+s(\|Eu\|^2-\|Ew\|^2)\le \|u\|^2+s^2\|u-w\|^2.
+$$
+
+Apply this with $u=P_ja$ and $w=P_jb_x$. The first term sums over branches to at most one per draw. For the second, each $x$ has probability at most the matrix-specific peak $p_A$ on every branch. Summing the squared projected distances over branches recovers the unprojected distance for that $x$. Thus the original acceptance probability minus the programmed one is bounded by $1/s+4sJ^2p_A$. The theorem `programmingAverage` applies the joint peak bound and clears denominators to give
+
+$$
+\Pr[\mathrm{original}]-\Pr[\mathrm{programmed}]\le 1/s+4sJ^2 e.
+$$
+
+This is a **one-sided** estimate, which is the direction used to upper-bound real success by simulated success plus loss. It also applies when the chosen event is a buffer failure. It covers a classical branch selected after coherent queries, followed by one fresh independent draw. Previously programmed overlays, histories, purification, fitting a whole execution into the query schedule and composing the hybrids still need a formal connection to the signing game.
+
 **Second change.** Compare keeping the fresh write on rejection to discarding it. Condition on the original table, fixed classical prefix, auxiliary functions, and the fresh independent seed $c_0$. On acceptance the two paths agree. For each possible point $x$ give the forced-reject continuation weight
 
 $$
@@ -66,13 +84,15 @@ $$
 
 This is bounded by the unconditional fresh-mask peak for that matrix. The forced-reject circuit receives the generic result and the same retry count. It never receives $y$, $c_0$ or the programmed address. It can process future requests, successful overrides and coherent outside reads. Its two oracles differ only at $x$, so §1 gives at most $4J^2 e$ after averaging. The comparison uses a fixed environment for the weighted sum before taking an absolute value. Revealing why a trial failed would require a different argument.
 
-[QuantumRejection.lean](../proofs/QuantumRejection.lean) checks this **second change for one slot**. The theorem `rejectedAverage` uses the implemented mathematical predicate `Wide.honest` and sums over the full space of fresh offsets, counting zero on acceptance. It multiplies through by the matrix count, draw count and $2^{2301}$. It permits a separate message, seed, expansion function, initial state and continuation circuit for each matrix. For any one matrix the same circuit and final event must work for all draws. Its call count is padded to $J$. Supplying those circuits from the game, averaging over classical histories and seeds, the first change and the adaptive hybrid sequence remain outside the theorem.
+[QuantumRejection.lean](../proofs/QuantumRejection.lean) checks this **second change for one slot**. The theorem `rejectedAverage` uses the mathematical predicate `Wide.honest` and sums over the full space of fresh offsets, counting zero on acceptance. It multiplies through by the matrix count, draw count and $2^{2301}$. It permits a separate message, seed, expansion function, initial state and continuation circuit for each matrix. For any one matrix the same circuit and final event must work for all draws. Its call count is padded to $J$. Supplying those circuits from the game, averaging over classical histories and seeds and composing the two changes over adaptive attempts remain outside the theorem.
 
-Adding the changes gives
+Using the published estimate for the first change gives
 
 $$
 \delta\le T\left(\sqrt{Je}+Je/2+4J^2 e\right).
 $$
+
+Using the finite-circuit estimate for the first change gives the alternative budget $\delta_{\rm circuit}\le T(1/s + 4sJ^2 e + 4J^2 e)$. Either allocation assumes a valid embedding of every hybrid.
 
 The [buffer coupling](seeded-model.md#finite-random-buffers) applies with a second copy of this charge for its overflow event test. The test stops immediately on a bad seed. Conditional on that seed its outcome is the same in the second change. Thus $B\le T(2^{-317}+2^{-325})+30\cdot2^{-586}+11\cdot2^{-285}+\delta$ under the appendix's ideal streams. All probabilities can be capped at one.
 
@@ -92,7 +112,7 @@ Each branch pays for the strategy, up to $T$ simulated trials and their auxiliar
 
 ## 5. Two different tests of the bound
 
-[QuantumBudget.lean](../proofs/QuantumBudget.lean) and [exact Python checks](../tests/quantum_budget.py) check these allocations. In both rows $Q\le2^{125}$ and $T\le2^{104}$, hence $J\le2^{128}$, $\delta<2^{-981}$ and $B<2^{-212}$. Charge a superposition spanning several roles to every role it may touch.
+[QuantumBudget.lean](../proofs/QuantumBudget.lean) and [exact Python checks](../tests/quantum_budget.py) check these allocations. In both rows $Q\le2^{125}$ and $T\le2^{104}$, hence $J\le2^{128}$, $\delta<2^{-981}$ and $B<2^{-212}$. With $s=2^{1021}$ the alternative gives $\delta_{\rm circuit}<2^{-916}$. Replacing **both** copies of $\delta$ leaves $B<2^{-212}$ and both total overhead bounds below unchanged. The Lean theorem `circuitBudget` verifies this arithmetic. Charge a superposition spanning several roles to every role it may touch.
 
 | Outside hidden calls $k$ | Digest calls $r+1$ | Total $K+C+\delta+B$ | Implication |
 | ---: | ---: | ---: | --- |

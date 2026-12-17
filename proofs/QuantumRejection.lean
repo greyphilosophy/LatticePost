@@ -96,7 +96,7 @@ private theorem countScale (ds : List D) (f : D → Nat) (v : R) :
     rw [ih,total,Semiring.natCast_add,Semiring.right_distrib]
 
 
-private theorem averaged (ds : List D) (w : D → Nat) (s count : Nat)
+theorem averaged (ds : List D) (w : D → Nat) (s count : Nat)
     (avgNat : total ds w * s < count) (f : D → R) (v : R) (hv : 0 ≤ v)
     (h : ∀ a, f a ≤ Nat.cast (w a) * v) :
     sum ds f * Nat.cast s ≤ Nat.cast count * v := by

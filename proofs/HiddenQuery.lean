@@ -112,7 +112,7 @@ def altRun (u : V) (x : X) : List (Slot g xs) → V
 def difference (u : V) (ss : List (Slot g xs)) (v : X → V) :=
   sum xs fun x => g.ip (v x) (refRun u ss) - g.ip (v x) (altRun u x ss)
 
-private theorem smallRef (u : V) (ok : energy g u ≤ 1) (ss : List (Slot g xs)) :
+theorem smallRef (u : V) (ok : energy g u ≤ 1) (ss : List (Slot g xs)) :
     energy g (refRun u ss) ≤ 1 := by
   induction ss with
   | nil => exact ok

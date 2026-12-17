@@ -32,7 +32,7 @@ theorem oneAddress (xs : Space X n) (a : X) (z : R) :
     simp only [ih nd,List.mem_cons]
     grind
 
-private theorem exchange (xs : List X) (ys : List I) (f : X → I → R) :
+theorem exchange (xs : List X) (ys : List I) (f : X → I → R) :
     sum xs (fun x => sum ys (f x)) = sum ys (fun i => sum xs (fun x => f x i)) := by
   induction ys with
   | nil => exact sumZero xs
@@ -40,7 +40,7 @@ private theorem exchange (xs : List X) (ys : List I) (f : X → I → R) :
     change sum xs (fun x => f x y + sum ys (f x)) = sum xs _ + sum ys _
     rw [sumAdd,ih]
 
-private theorem permSum {xs ys : List I} (p : xs.Perm ys) (f : I → R) :
+theorem permSum {xs ys : List I} (p : xs.Perm ys) (f : I → R) :
     sum xs f = sum ys f := by
   unfold sum
   induction p with
