@@ -160,8 +160,8 @@ theorem mixing {A : Type} (xs : List A) (pos : 0 < xs.length)
 /-- Theorem 1, classical part. Q = qH + 1 counts the possible final
     verification. T = 512 qS bounds every retry, including exhausted calls.
     With d the gap of the two winning counts and N the total population,
-    claimed states N > 0, d ≤ N, and d² den ≤ (N T (2Q+T))² (2 num).
-    Thus d/N ≤ min(1, T(2Q+T)e), where e² = 2 num / den. -/
+    claimed states N > 0, d ≤ N, and d² den ≤ (N T (2Q+T))² (3 num).
+    Thus d/N ≤ min(1, T(2Q+T)e), where e² = 3 num / den. -/
 theorem classicalSimulation (worlds : List Environment) (positive : 0 < worlds.length)
     (qH qS : Nat)
     (budget : ∀ e ∈ worlds, ∀ a, Within (e.client a) (qH+1) qS) :

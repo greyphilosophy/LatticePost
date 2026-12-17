@@ -85,7 +85,7 @@ theorem massAtLe (a : Matrix) (msg : Request) (x : Input) :
 
 /-- Even over infinitely many possible endpoint vectors, a nonempty bounded
     set of natural hit counts has a maximum. -/
-private theorem maximum {A : Type} (f : A → Nat) (n : Nat) (h : ∀ a, f a ≤ n)
+theorem boundedMaximum {A : Type} (f : A → Nat) (n : Nat) (h : ∀ a, f a ≤ n)
     (a : A) : ∃ m, ∀ i, f i ≤ f m := by
   induction n with
   | zero => exact ⟨a, fun i => Nat.le_trans (h i) (Nat.zero_le _)⟩
@@ -102,7 +102,7 @@ private theorem maximum {A : Type} (f : A → Nat) (n : Nat) (h : ∀ a, f a ≤
 private theorem maxHit (a : Matrix) :
     ∃ z : Request × Input, ∀ msg x, massAt a msg x ≤ massAt a z.1 z.2 := by
   let dummy : Request × Input := (⟨.bytes160,fun _ => 0,fun _ => 0⟩,fun _ => 0,fun _ => 0)
-  obtain ⟨z,hz⟩ := maximum (fun z : Request × Input => massAt a z.1 z.2)
+  obtain ⟨z,hz⟩ := boundedMaximum (fun z : Request × Input => massAt a z.1 z.2)
     (draws.xs.length * 1) (fun _ => boundSum _ _ _ (fun _ => by unfold bit; split <;> omega)) dummy
   exact ⟨z,fun msg x => hz (msg,x)⟩
 
@@ -142,28 +142,32 @@ theorem averagePeak :
   rw [selectedEq]
   exact selectedSquare a b c _ _ _ key
 
-/-- Existence of a full uniform random table. This construction is used only
-    to define the finite probability space. Neither player lists the tables. -/
-theorem tablesExist {A B : Type} [DecidableEq A] {n m : Nat}
-    (dom : Space A n) (cod : Space B m) (z : B) :
-    ∃ size, 0 < size ∧ Nonempty (Space (Table A B) size) := by
-  have cover (xs : List A) : ∃ ts : List (Table A B), ∀ h : Table A B,
+/-- Updating one coordinate also works when the space depends on the index. -/
+def replaceAt {A : Type} {B : A → Type} [DecidableEq A] (t : ∀ i, B i)
+    (i : A) (v : B i) : ∀ j, B j :=
+  fun j => if h : i = j then h ▸ v else t j
+
+/-- Existence of a finite uniform product, including unequal mask widths. -/
+theorem productsExist {A : Type} {B : A → Type} [DecidableEq A] {n : Nat} {m : A → Nat}
+    (dom : Space A n) (cod : ∀ i, Space (B i) (m i)) (z : ∀ i, B i) :
+    ∃ size, 0 < size ∧ Nonempty (Space ((i : A) → B i) size) := by
+  have cover (xs : List A) : ∃ ts : List ((i : A) → B i), ∀ h : (i : A) → B i,
       ∃ g ∈ ts, ∀ x ∈ xs, g x = h x := by
     induction xs with
-    | nil => exact ⟨[fun _ => z],fun _ => ⟨_, List.mem_singleton_self _,by simp⟩⟩
+    | nil => exact ⟨[z],fun _ => ⟨_, List.mem_singleton_self _,by simp⟩⟩
     | cons i xs ih =>
       obtain ⟨ts,ih⟩ := ih
-      refine ⟨ts.flatMap (fun t => cod.xs.map (fun v => ClassicalStep.put t i v)), ?_⟩
+      refine ⟨ts.flatMap (fun t => (cod i).xs.map (fun v => replaceAt t i v)), ?_⟩
       intro h
       obtain ⟨g,hg,same⟩ := ih h
-      refine ⟨ClassicalStep.put g i (h i),
-        List.mem_flatMap.mpr ⟨g,hg,List.mem_map.mpr ⟨h i,cod.all _,rfl⟩⟩,?_⟩
+      refine ⟨replaceAt g i (h i),
+        List.mem_flatMap.mpr ⟨g,hg,List.mem_map.mpr ⟨h i,(cod i).all _,rfl⟩⟩,?_⟩
       intro j hj
       by_cases e : j = i
-      · simp [ClassicalStep.put,e]
-      · simp [ClassicalStep.put,e,same _ ((List.mem_cons.mp hj).resolve_left e)]
-  have trim (ts : List (Table A B)) :
-      ∃ ys : List (Table A B), ys.Nodup ∧ ∀ t ∈ ts, t ∈ ys := by
+      · subst j; simp [replaceAt]
+      · simp [replaceAt,Ne.symm e,same _ ((List.mem_cons.mp hj).resolve_left e)]
+  have trim (ts : List ((i : A) → B i)) :
+      ∃ ys : List ((i : A) → B i), ys.Nodup ∧ ∀ t ∈ ts, t ∈ ys := by
     induction ts with
     | nil => exact ⟨[],by simp⟩
     | cons t ts ih =>
@@ -174,13 +178,20 @@ theorem tablesExist {A B : Type} [DecidableEq A] {n m : Nat}
           List.mem_cons.mpr ((List.mem_cons.mp ha).imp_right (all a))⟩
   obtain ⟨ts,covers⟩ := cover dom.xs
   obtain ⟨ys,nd,all⟩ := trim ts
-  have full (h : Table A B) : h ∈ ys := by
+  have full (h : (i : A) → B i) : h ∈ ys := by
     obtain ⟨g,hg,e⟩ := covers h
     have same : g = h := funext fun i => e i (dom.all i)
     exact same ▸ all _ hg
   refine ⟨ys.length,?_,⟨⟨ys,rfl,nd,full⟩⟩⟩
-  have hh := full (fun _ => z)
+  have hh := full z
   cases ys <;> simp_all only [List.not_mem_nil, List.length_cons,Nat.zero_lt_succ]
+
+/-- Existence of a full uniform random table. This construction is used only
+    to define the finite probability space. Neither player lists the tables. -/
+theorem tablesExist {A B : Type} [DecidableEq A] {n m : Nat}
+    (dom : Space A n) (cod : Space B m) (z : B) :
+    ∃ size, 0 < size ∧ Nonempty (Space (Table A B) size) :=
+  productsExist (B := fun _ => B) (m := fun _ => m) dom (fun _ => cod) (fun _ => z)
 
 private theorem oracleExists : ∃ n, 0 < n ∧ Nonempty (Space Oracle n) :=
   tablesExist (product (tuples 64 256) (tuples 1536 16)) seeds (fun _ => 0)

@@ -23,7 +23,7 @@ theorem record (d : DigestFn) (past : List Frame) (base h : Oracle)
     (safe : Safe d past base h) (m : Frame) : Safe d (m::past) base h :=
   fun x outside => safe x (fun u hu => outside u (List.mem_cons_of_mem _ hu))
 
-private theorem postOutside (a : Matrix) (t : Full) (f : Expand) (mu : Digest)
+theorem postOutside (a : Matrix) (t : Full) (f : Expand) (mu : Digest)
     (v : Seeds) (h : Oracle) (z : Vector) (x : Input) (diff : mu ≠ x.1) :
     (commit v h (post a t f mu v z)).2 x = h x := by
   unfold post bindPoint

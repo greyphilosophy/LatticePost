@@ -4,6 +4,21 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript code remains open.
 
+## Larger payloads and global attempt budgets
+
+The [larger-payload analysis](../docs/wide-profiles.md) has its own game in the `LatticePost.Wide` namespace. Use a single expanded key and a classical random oracle. Each branch has at most $Q$ outside reads and $T$ attempts. A caller can change profiles, issue queries or stop after seeing a generic rejection. The game includes ordinary capped requests as strategies. The expanded matrix average and all trial counts include unused draws.
+
+| Module | What Lean checks |
+| --- | --- |
+| [WideProfiles](WideProfiles.lean) | `sizes` covers all even radices 2 through 64 and radix 512. `marginal` swaps one vector out of a product of unequal spaces. `averagePeak` uses the two NTT rank theorems and bounds the adaptive mean peak below $2^{-2301}$. |
+| [WideSimulation](WideSimulation.lean) | `scoreEq` checks the fresh-seed simulator including its writes. `simulation` uses the classical oracle comparison and bounds the real-to-simulated gap by $T(2Q+T)2^{-2301}$. `exampleBudget` checks the $2^{-2092}$ stress-test bound. |
+| [WideReduction](WideReduction.lean) | `Model.transfer` counts short pairs and uniform full columns separately, with one public test and the same auxiliary randomness in both experiments. |
+| [WideRecovery](WideRecovery.lean) | `keyRecovery` bounds recovery of a short witness by simulation error, a decision advantage and the uniform counting term. The strategy can choose arbitrary mask-box endpoints and digests. |
+| [WideForgery](WideForgery.lean) | `partition` and `splitCount` track the original table outside requested digests. `forgery` bounds fresh-frame success by simulation, a second decision advantage, digest collision and the seed-based self-target score. Every attempted frame enters the history. |
+| [WideChecks](WideChecks.lean) | `uniqueWord` checks uniqueness of a submitted symbol frame at fixed profile and response. `slowProfiles` verifies the two numerical inequalities for the $2^{40}$-attempt union bounds. |
+
+The forgery game takes an explicit symbol word and checks its interval membership. It permits all digit vectors. The [independent tests](../tests/wide_profiles.py) check byte capacities, unused words, hash input lengths and finite costs. The mapping from byte-level strategies, the job-success union bound and the larger-profile applications of the ordinary comparison and forking arguments are paper arguments. Runtime, real randomness, timing leakage and concrete hardness remain open. The original proofs below retain their original parameters.
+
 ## Sampling and recovery
 
 [LatticePost.lean](LatticePost.lean) uses integer bounds and bijections of finite sets of draws. Lean does not enumerate the full key or signature spaces.

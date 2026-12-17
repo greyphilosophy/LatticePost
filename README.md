@@ -44,6 +44,8 @@ LatticePost uses the signed payload itself as the embedded data. Each symbol has
 
 ### Can we fit a larger payload?
 
+The [analysis of larger payloads and longer runs](docs/wide-profiles.md) extends the classical simulation, key-recovery and forgery reductions in Lean to 33 profiles with a shared attempt budget. The caller can see generic rejections and switch sizes. This includes 640–873 bytes and a 1,440-byte stress case. Even with $2^{40}$ attempts, the latter has success probability below $2^{-283}$ under the stated model and query limits. The additional profiles are mathematical experiments. The driver still has the three sizes above.
+
 The [rejection analysis](docs/rejection-limit.md) proves a limit for this proof strategy. If every bounded shift must give the same accepted distribution and pass rate, our sampler already maximizes the chance of passing the interval check. At 1,440 bytes that chance falls below $2^{-323}$ per attempt. A separate analysis considers the shifts produced by a random expanded secret and allows some statistical error. For a family of centered nonuniform targets, the same note derives a separate bound under explicit assumptions. Other designs remain open.
 
 ## Security and evidence
@@ -67,6 +69,7 @@ Run the exact arithmetic checks and the exhaustive small example with Python 3.1
 ```sh
 python tests/proof_checks.py
 python tests/rejection_limit.py
+python tests/wide_profiles.py
 ```
 
 ### Comparing 320 and 413 bytes

@@ -8,8 +8,8 @@ export LEAN_PATH="$build"
 lean --version
 for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space Ranks Bounds Modulus Interpolation \
     MaskRank MatrixRank Translation Classical Setup Residual Simulator \
-    Theorem1 GameChecks Witness Distinguisher Theorem2 RecoveryChecks \
-    Target ForgeryGame Overlay Theorem3 ForgeryChecks \
+    Theorem1 GameChecks Witness Distinguisher Theorem2 WideProfiles WideSimulation WideReduction WideRecovery RecoveryChecks \
+    Target ForgeryGame Overlay Theorem3 WideForgery WideChecks ForgeryChecks \
     Replay Moments Collisions Kernel Solver Program Freeze Tapes Forking \
     IdealExpansion ForkChecks Selected TightFork FiberMoment ExpectedPeak \
     IdealFork WordExpansion TightChecks SecurityBudget \
