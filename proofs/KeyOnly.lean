@@ -27,7 +27,7 @@ def model (g : Case q s) : Game q s where
   strategy a t := g.strategy a (compress t)
   budget a t := g.budget a (compress t)
 
-private def withColumn (g : Case q s) (a : Matrix) (t : Relation) (cs : Fork.Coins) : Reader :=
+def withColumn (g : Case q s) (a : Matrix) (t : Relation) (cs : Fork.Coins) : Reader :=
   readOnly (simulate a (Recovery.full t) g.challenge)
     (compile (g.digest a (compress t)) [] (g.strategy a (compress t))) cs id
 
@@ -50,21 +50,21 @@ def test (g : Case q s) (a : Matrix) (p : Public) : Nat :=
     bit (verify a p g.challenge (g.digest a p) base
       (Fork.run base (reader g a p v cs)) = true)
 
-private def given (g : Case q s) (a : Matrix) (t : Relation) :=
+def fullScore (g : Case q s) (a : Matrix) (t : Relation) :=
   total tables.xs fun base => total (Fork.tapesFor s) fun cs =>
     bit (verify a (compress t) g.challenge (g.digest a (compress t)) base
       (Fork.run base (withColumn g a t cs)) = true)
 
 theorem relift (g : Case q s) (a : Matrix) (p : Public) :
-    test g a p = total coins.xs (fun v => given g a (liftKey p v)) := by
-  unfold test given reader
+    test g a p = total coins.xs (fun v => fullScore g a (liftKey p v)) := by
+  unfold test fullScore reader
   apply Fork.eqSum
   intro v
   rw [roundTrip]
 
 theorem givenEq (g : Case q s) (a : Matrix) (b : Relation) :
-    given g a (neg b) = experiment (model g) a (neg b) (.target b) := by
-  unfold given experiment
+    fullScore g a (neg b) = experiment (model g) a (neg b) (.target b) := by
+  unfold fullScore experiment
   apply Fork.eqSum
   intro base
   let d := g.digest a (compress (neg b))
@@ -93,7 +93,7 @@ theorem uniformEq (g : Case q s) :
   simp only [relift]
   rw [uniformLift]
   apply congrArg (fun n => n*lifts)
-  have perm := reindex columns neg neg negNeg negNeg (given g a)
+  have perm := reindex columns neg neg negNeg negNeg (fullScore g a)
   rw [← perm]
   exact Fork.eqSum _ (givenEq g a)
 
