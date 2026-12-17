@@ -25,14 +25,14 @@ def energy (v : V) := g.ip v v
 def sum (xs : List X) (f : X → R) := (xs.map f).foldr (· + ·) 0
 
 omit [LinearOrder R] [OrderedRing R] in
-private theorem sumAdd (xs : List X) (a b : X → R) :
+theorem sumAdd (xs : List X) (a b : X → R) :
     sum xs (fun x => a x + b x) = sum xs a + sum xs b := by
   unfold sum
   induction xs with
   | nil => simp only [List.map_nil,List.foldr_nil]; grind
   | cons x xs ih => simp only [List.map_cons,List.foldr_cons,ih]; grind
 
-private theorem sumLe (xs : List X) {a b : X → R} (h : ∀ x, a x ≤ b x) :
+theorem sumLe (xs : List X) {a b : X → R} (h : ∀ x, a x ≤ b x) :
     sum xs a ≤ sum xs b := by
   unfold sum
   induction xs with
@@ -43,7 +43,7 @@ private theorem sumLe (xs : List X) {a b : X → R} (h : ∀ x, a x ≤ b x) :
     grind
 
 omit [LinearOrder R] [OrderedRing R] in
-private theorem sumZero (xs : List X) : sum xs (fun _ => (0 : R)) = 0 := by
+theorem sumZero (xs : List X) : sum xs (fun _ => (0 : R)) = 0 := by
   unfold sum
   induction xs with
   | nil => rfl

@@ -6,7 +6,7 @@ The immediate decision is to keep real signing keys out of the experiment. A fas
 
 ## What we can establish
 
-For one key, we have machine-checked conditional classical reductions for [33 profiles](wide-profiles.md). The [quantum comparison](quantum-comparison.md) now gives a paper argument for the same sizes, using ordinary key-only forgery and a Module-LWE decision test. It treats superposition access to ideal hash functions and **classical** requests for signatures. Lean checks the hidden-query inequality and numerical budget. The entire quantum experiment, including its oracle interfaces, still needs independent review.
+For one key, we have machine-checked conditional classical reductions for [33 profiles](wide-profiles.md). The [quantum comparison](quantum-comparison.md) now gives a paper argument for the same sizes, using ordinary key-only forgery and a Module-LWE decision test. It treats superposition access to ideal hash functions and **classical** requests for signatures. Lean checks the two-sided hidden-query inequality, the one-step rejected-write estimate in a finite circuit model and the numerical budget. The entire quantum experiment, including its oracle interfaces, still needs independent review.
 
 For example, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. The proposed bound is
 
