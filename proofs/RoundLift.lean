@@ -79,6 +79,11 @@ private theorem twice (p : Relation × Coins) : swap (swap p) = p :=
   Prod.ext (funext fun i => (exchange (p.1 i) (p.2 i)).1)
     (funext fun i => (exchange (p.1 i) (p.2 i)).2)
 
+/-- Expose the same involution to probability models with scalar weights. -/
+theorem rankCoupling : ∃ w : Relation × Coins → Relation × Coins,
+    (∀ y, w (w y) = y) ∧ ∀ y, (w y).1 = liftKey (compress y.1) y.2 :=
+  ⟨swap,twice,fun _ => rfl⟩
+
 def columns := tuples 1536 8380417
 def coins := tuples 1536 33562624
 def lifts := 33562624^1536
@@ -100,6 +105,7 @@ theorem uniformLift (test : Relation → Nat) :
 #print axioms cell
 #print axioms roundTrip
 #print axioms publicTerm
+#print axioms rankCoupling
 #print axioms uniformLift
 
 end
