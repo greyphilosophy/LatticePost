@@ -69,7 +69,7 @@ theorem tail (r : Scheme) (p : PlayQ b R) (fit : FitsQ N c t p) (hc : 0 < c)
     rw [← scalar]
     apply sumLe
     intro x
-    have h1 := eventGap b e u (v x) s hs
+    have h1 := eventGap b e.yes u (v x) s hs
     unfold penalty
     rw [play,play]
     apply upBound (by grind)

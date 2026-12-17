@@ -8,10 +8,21 @@ attribute [local instance] Semiring.natCast
 variable {R I X Y : Type} {n k : Nat} [CommRing R] [LinearOrder R] [OrderedRing R]
 variable {b : Space I n} {N c t : Nat}
 
+/-- A binary measurement, including the witness for its other outcome. -/
+structure Outcome (b : Space I n) (R : Type) [CommRing R] [LinearOrder R] [OrderedRing R] where
+  yes : Op (coords (R := R) b)
+  no : Op (coords (R := R) b)
+  split : ∀ u, probability yes u + probability no u = energy (coords b) u
+
+def binary (b : Space I n) (p : I → Prop) : Outcome b R where
+  yes := test b p
+  no := test b (fun i => ¬p i)
+  split := splitEnergy b p
+
 /-- A tree may measure at any time. It can request one attempt on any
     profile and branch on its classical output, including rejection. -/
 inductive PlayQ (b : Space I n) (R : Type) [CommRing R] [LinearOrder R] [OrderedRing R] : Type 1
-  | stop (event : Op (coords (R := R) b))
+  | stop (event : Outcome b R)
   | read (r : Reader b R) (next : PlayQ b R)
   | see {B : Type} {l : Nat} (bs : Space B l) (label : I → B) (next : B → PlayQ b R)
   | sign (m : Wide.Msg) (next : Option Signature → PlayQ b R)
@@ -27,7 +38,7 @@ def FitsQ (N : Nat) : Nat → Nat → PlayQ b R → Prop
 variable [Fractions R]
 
 def play (act : Wide.Action) : PlayQ b R → Oracle → (I → R) → R
-  | .stop e, _, u => probability e u
+  | .stop e, _, u => probability e.yes u
   | .read r next, h, u => play act next h ((gate r h).act u)
   | .see bs lab next, h, u => sum bs.xs fun j => play act (next j) h (part lab j u)
   | .sign m next, h, u => avg Wide.bundles.xs fun d => avg seeds.xs fun v =>
@@ -38,8 +49,8 @@ theorem zeroState (act : Wide.Action) (p : PlayQ b R) (h : Oracle) (u : I → R)
     (hu : energy (coords b) u = 0) : play act p h u = 0 := by
   induction p generalizing h u with
   | stop e =>
-    have a := positiveEnergy b (e.act u)
-    have d := e.forward u
+    have a := positiveEnergy b (e.yes.act u)
+    have d := e.yes.forward u
     rw [play,probability]
     grind
   | read r next ih =>
@@ -75,7 +86,7 @@ theorem commonTail (act : Wide.Action) (p : PlayQ b R) (h : Oracle)
     (u w : I → R) (s : R) (hs : 0 ≤ s) :
     s * (play act p h u - play act p h w) ≤ energy (coords b) u + s^2 * sep b u w := by
   induction p generalizing h u w with
-  | stop e => exact eventGap b e u w s hs
+  | stop e => exact eventGap b e.yes u w s hs
   | read r next ih =>
     rw [play,play]
     have a := ih h ((gate r h).act u) ((gate r h).act w)
