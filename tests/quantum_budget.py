@@ -121,6 +121,59 @@ class QuantumBudget(TestCase):
             self.assertLess(revised, power(-212))
             self.assertLess(delta + hidden + collision + revised, target)
 
+    def test_tree_certificate(self):
+        q, t, scale = 2**125, 2**104, 2**1023
+        n = 1 + q + t
+        self.assertLessEqual(8*scale**2*n**2, 2**2301)
+        error = t * (F(1, scale) + 8*scale*n**2*power(-2301))
+        self.assertLessEqual(error, power(-918))
+        # Padded attempt count and the clock both include rejected calls.
+        self.assertEqual(F(2*t, scale), power(-918))
+
+    def test_quantum_choice_and_retry(self):
+        # Tiny domains and a toy signing rule. Measure a coherent query,
+        # then use its result in both attempts. A one bit means success.
+        # The final classical check reads the success location again.
+        def arms(h):
+            state = transform([0, F(3, 5), 0, F(4, 5)])
+            for j in range(2):
+                if h[j]:
+                    a = 2*j
+                    state[a], state[a+1] = state[a+1], state[a]
+            state = transform(state)
+            return tuple(sum(v*v for v in state[i:i+2]) for i in (0, 2))
+
+        def trial(h, x, seed, policy):
+            if policy == "real":
+                return h[x], h
+            write = policy == "always" or (policy == "success" and seed)
+            return seed, (h[:x]+(seed,)+h[x+1:] if write else h)
+
+        def score(policy, probe=False):
+            total = F(0)
+            for h in product(range(2), repeat=4):
+                weights = arms(h)
+                self.assertEqual(sum(weights), 1)
+                for j, d, e, v, w in product(range(2), repeat=5):
+                    x = j+d
+                    good, table = trial(h, x, v, policy)
+                    if not good:
+                        x = j+e
+                        good, table = trial(table, x, w, policy)
+                    total += weights[j] * good * table[x] * (table[j] if probe else 1)
+            return total / (16 * 16)
+
+        self.assertEqual(arms((0, 1)), (F(16, 25), F(9, 25)))
+        self.assertEqual(arms((0, 0)), (F(9, 25), F(16, 25)))
+        # Equal points reject twice with probability 1/2. For distinct
+        # points, arm zero needs h0=h1=0, which fixes its weight to 9/25.
+        # Arm one needs h1=h2=0, and its mean weight is then 1/2.
+        both_fail = F(1, 2)*F(1, 2) + F(1, 2)*F(1, 4)*(F(9, 25)+F(1, 2))
+        self.assertEqual(score("real"), 1 - both_fail)
+        self.assertEqual(score("success"), F(3, 4))
+        self.assertLess(score("never"), score("success"))
+        self.assertLess(score("always", True), score("success", True))
+
     def test_mask_volume(self):
         self.assertLess(2**256 * 2**14146, 2439**1280)
         self.assertEqual(5300*2**40, 5_827_411_627_212_800)

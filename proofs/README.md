@@ -2,7 +2,22 @@
 
 Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path, or use Elan with the pinned [toolchain](lean-toolchain). Only Lean's standard library is needed. The script treats warnings as errors and prints the axiom dependencies of the named results.
 
-These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript code remains open.
+These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
+
+## Adaptive quantum signing simulation
+
+[The proof guide](../docs/quantum-simulation.md) gives the statement and derivation. The namespace is `LatticePost.Adaptive`. The theorem `signingSimulation` compares two actual game evaluations. Its hypotheses require an energy bound on the initial state and a budget on every path. There are no assumed changes in score between intermediate games.
+
+| Modules | What Lean checks |
+| --- | --- |
+| [QuantumMean](QuantumMean.lean), [QuantumPotential](QuantumPotential.lean) | Uniform means, bijective swaps and a squared-distance bound that adds across measured branches. |
+| [QuantumLayers](QuantumLayers.lean), [QuantumPlay](QuantumPlay.lean) | Coherent reads and classical signing reads, finite measured strategies, clock and trial limits, evaluation and the exact simulator identity for an adaptive continuation. |
+| [QuantumTail](QuantumTail.lean), [QuantumSwitch](QuantumSwitch.lean) | Future successful writes preserve agreement off the changed point. A table swap restores the original table on acceptance and bounds the remaining test on rejection. |
+| [QuantumHistory](QuantumHistory.lean), [QuantumAdaptive](QuantumAdaptive.lean) | Average with the original table-dependent state, split signing branches and induct over the entire strategy. `fixedMatrix` uses the worst point mass for that matrix. |
+| [QuantumSimulation](QuantumSimulation.lean), [QuantumCertificate](QuantumCertificate.lean) | Complement terminal outcomes, apply the 33-profile matrix average and instantiate the scalar interface over ordered fields. `signingSimulation` gives both directions with error at most $2^{-918}$ for at most $2^{104}$ attempts and $2^{125}+2^{104}$ combined reads and attempts. |
+| [QuantumChecks](QuantumChecks.lean) | A four-coordinate interference example using an answer-controlled permutation, measurement-dependent request, early success and a retry. `exactLimits` proves the necessary and sufficient counters for this test. |
+
+The initial state and strategy may depend on the expanded matrix. They cannot depend on the initially uniform challenge table. The signing simulator uses the full unrounded relation. This comparison alone provides no upper bound on the probability of forgery in that game.
 
 ## Hidden quantum queries
 
@@ -16,7 +31,7 @@ The [quantum comparison](../docs/quantum-comparison.md) is a paper argument with
 - [QuantumProgramming](QuantumProgramming.lean) implements a read as a response controlled by one table entry. `relocate` swaps the selected entry with a fresh seed in the uniform sum for each fixed branch and draw. `programmingAverage` proves a one-sided bound $1/s+4sJ^2/2^{2301}$ for the first change at a single adaptive instruction with $s>0$. It uses the concrete uniform table, bundle space, message-dependent point and 33-profile peak. This is a separate, weaker bound than the cited adaptive reprogramming theorem.
 - [QuantumBudget](QuantumBudget.lean) verifies the paired-test algebra given its score relations, the success alternative and the cross-multiplied numerical allocations for both estimates. It also checks the source-size inequality for the [randomness discussion](../docs/production.md#why-the-random-generator-needs-its-own-analysis).
 
-Purification and compilation of the full adaptive experiment to these calls, seeded key coupling, composition of the one-step changes over classical histories and adaptive requests, collision theorem, quantum strategy comparison and resource accounting are outside Lean. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
+The adaptive tree proof above handles composition directly. General circuit compilation, seeded key coupling, the digest collision theorem, private buffer-failure events, the quantum comparison to ordinary forgery and concrete resource costs remain outside that result. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
 
 ## Larger payloads and global attempt budgets
 

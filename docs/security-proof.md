@@ -6,7 +6,7 @@ Scope: [the three recovery profiles](../ML-DSA-65-intervals.mjs) with ideal rand
 
 ## Results at a glance
 
-See the [production assessment](production.md) for deployment limits. A [quantum follow-up](quantum-comparison.md) gives a separate comparison with the ordinary verifier for the 33-profile model. It tightens the hidden changes in the seeded setup and on rejected attempts. The original bound in §6 still applies in its stated model.
+See the [production assessment](production.md) for deployment limits. A [quantum follow-up](quantum-comparison.md) gives a separate comparison with the ordinary verifier for the 33-profile model. It tightens the hidden changes in the seeded setup and on rejected attempts. A [separate direct proof in Lean](quantum-simulation.md) covers the complete adaptive signing comparison for a finite expanded-key game. It uses a different bound from §6.
 
 The [larger-payload extension](wide-profiles.md) gives a separate classical result for 33 mathematical profiles and any fixed total attempt budget. It covers adaptive stopping after generic rejections. The constants and 512-attempt interface below remain those of the three implemented profiles.
 
@@ -150,6 +150,8 @@ Fix the prefix, the original base function and other public functions. Consider 
 Sum over $T$ slots and average over $A$. No independence between the eventual accepted commitment and earlier rejections has been assumed. In particular there is no division by an acceptance or rejection probability. $\square$
 
 ## 6. Quantum-query argument for Theorem 1
+
+**Formal result.** [QuantumCertificate.lean](../proofs/QuantumCertificate.lean) checks both directions of an alternative [adaptive signing bound](quantum-simulation.md) with classical requests and quantum challenge reads. The following proof uses a distinct, tighter paper estimate.
 
 This extension allows quantum queries to the challenge hash, with classical signing and classical outputs. Use the same games as in section 5. It draws on [Grilo et al., Theorem 1 and Figure 2](https://arxiv.org/pdf/2010.15103#page=7) and the proof issues identified by [Barbosa et al., sections 4.2–4.3](https://ir.cwi.nl/pub/33405/33405.pdf). We do not invoke a whole Fiat–Shamir-with-aborts theorem on a protocol whose commitment law depends on the message.
 

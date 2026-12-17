@@ -54,6 +54,10 @@ At $k=2^{64}$ this changes the earlier upper bound of about $2^{-63}$ to slightl
 
 ## 3. Quantum signing simulation
 
+**Machine-checked result for the full signing game.** A [direct induction over finite adaptive trees](quantum-simulation.md) now proves a two-sided bound for all signing attempts in the expanded model, including intermediate measurements and oracle writes. With $N=1+Q+T$ the bound is $T(1/s+8sN^2e)$ for any $s>0$, where $e=2^{-2301}$. Under the caps of §5, $s=2^{1023}$ gives at most $2^{-918}$. The induction combines both outcomes of the table swap in the same step. It bypasses the need to compile each history to separate prefix and continuation circuits.
+
+The following earlier argument retains the tighter paper estimate and the separate one-step results. It also discusses a buffer-failure test that can see a private seed. The adaptive signing theorem only exposes the signature or generic rejection.
+
 Use $Q$ for outside challenge-seed oracle reads including final verification and $T$ for all trial slots across one key. Use $J=4(Q+T+1)$. The [joint peak result](../proofs/WideProfiles.lean) supplies $e=2^{-2301}$ as a strict upper bound on the setup-averaged peak, uniform in the choice of message and profile. Follow [§§5–6](security-proof.md#6-quantum-query-argument-for-theorem-1) in reverse attempt order.
 
 **First change.** As in §6, for each fixed matrix apply [Grilo et al., Theorem 1 and Figure 2](https://arxiv.org/pdf/2010.15103#page=7) with one adaptive instruction. Its point is the digest and rounded commitment. Side information is the fresh mask. The distinguisher reads the challenge at that point. The address can be known to this distinguisher, so the hidden-address estimate is inapplicable here. This costs at most $\sqrt{Je}+Je/2$ on averaging over setup by concavity. Later simulated attempts read no base oracle and keep only success overrides. The fixed-length schedule includes dummy calls if the selected slot is absent.
@@ -74,7 +78,7 @@ $$
 \Pr[\mathrm{original}]-\Pr[\mathrm{programmed}]\le 1/s+4sJ^2 e.
 $$
 
-This is a **one-sided** estimate, which is the direction used to upper-bound real success by simulated success plus loss. It also applies when the chosen event is a buffer failure. It covers a classical branch selected after coherent queries, followed by one fresh independent draw. Previously programmed overlays, histories, purification, fitting a whole execution into the query schedule and composing the hybrids still need a formal connection to the signing game.
+This is a **one-sided** estimate, which is the direction used to upper-bound real success by simulated success plus loss. It also applies when the chosen event is a buffer failure. It covers a classical branch selected after coherent queries, followed by one fresh independent draw. This one-step result alone does not compose the histories. The direct induction above treats the future oracle updates and measurements explicitly.
 
 **Second change.** Compare keeping the fresh write on rejection to discarding it. Condition on the original table, fixed classical prefix, auxiliary functions, and the fresh independent seed $c_0$. On acceptance the two paths agree. For each possible point $x$ give the forced-reject continuation weight
 
@@ -112,7 +116,7 @@ Each branch pays for the strategy, up to $T$ simulated trials and their auxiliar
 
 ## 5. Two different tests of the bound
 
-[QuantumBudget.lean](../proofs/QuantumBudget.lean) and [exact Python checks](../tests/quantum_budget.py) check these allocations. In both rows $Q\le2^{125}$ and $T\le2^{104}$, hence $J\le2^{128}$, $\delta<2^{-981}$ and $B<2^{-212}$. With $s=2^{1021}$ the alternative gives $\delta_{\rm circuit}<2^{-916}$. Replacing **both** copies of $\delta$ leaves $B<2^{-212}$ and both total overhead bounds below unchanged. The Lean theorem `circuitBudget` verifies this arithmetic. Charge a superposition spanning several roles to every role it may touch.
+[QuantumBudget.lean](../proofs/QuantumBudget.lean) and [exact Python checks](../tests/quantum_budget.py) check these allocations. In both rows $Q\le2^{125}$ and $T\le2^{104}$, hence $J\le2^{128}$, $\delta<2^{-981}$ and $B<2^{-212}$. With $s=2^{1021}$ the alternative gives $\delta_{\rm circuit}<2^{-916}$. Replacing **both** copies of $\delta$ leaves $B<2^{-212}$ and both total overhead bounds below unchanged. The Lean theorem `circuitBudget` verifies this arithmetic. The independently verified signing term $2^{-918}$ fits within that allocation. The theorem for signing does not itself bound the separate private buffer-failure experiment. Charge a superposition spanning several roles to every role it may touch.
 
 | Outside hidden calls $k$ | Digest calls $r+1$ | Total $K+C+\delta+B$ | Implication |
 | ---: | ---: | ---: | --- |
