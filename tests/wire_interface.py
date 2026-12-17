@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
-from reference import LABEL, bits
+from reference import LABEL, bits, fixture
 from wide_profiles import RADICES, capacity, tag, width
 
 HERE = Path(__file__).resolve().parent
@@ -39,6 +39,7 @@ class WireInterface(unittest.TestCase):
             raw = subprocess.check_output([build("reference"), "packets"])
             if len(raw) != 4*3310:
                 raise ValueError("Expected four tagged public fixtures")
+            cls.packets = [(raw[i], raw[i+1:i+3310]) for i in range(0, len(raw), 3310)]
             paths = []
             for start in range(0, len(raw), 3310):
                 path = Path(tmp)/f"fixture-{start}.bin"
@@ -46,6 +47,39 @@ class WireInterface(unittest.TestCase):
                 paths.append(path)
             cls.lean = records(["lean", "-s", "65536", "-DwarningAsError=true",
                                 "--run", HERE/"WireVectors.lean", *paths])
+
+    def test_ordinary_verification(self):
+        # DER SubjectPublicKeyInfo for id-ml-dsa-65, absent parameters.
+        header = bytes.fromhex("308207b2300b0609608648016503040312038207a100")
+        _, pk, _ = fixture()
+        self.assertEqual(len(pk), 1952)
+        with TemporaryDirectory() as tmp:
+            key, msg, sig = (Path(tmp)/name for name in ("public.der", "frame", "sig"))
+
+            def verify(public, message, signature, expected):
+                key.write_bytes(header+public)
+                msg.write_bytes(message)
+                sig.write_bytes(signature)
+                result = subprocess.run(
+                    ["openssl", "pkeyutl", "-verify", "-rawin", "-pubin", "-keyform",
+                     "DER", "-inkey", key, "-in", msg, "-sigfile", sig],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0 if expected else 1,
+                                 result.stdout+result.stderr)
+
+            for k, (t, signature) in zip((2, 4, 6, 16), self.packets, strict=True):
+                with self.subTest(radix=k):
+                    self.assertEqual(t, tag(k))
+                    self.assertEqual(len(signature), 3309)
+                    # Supply the known message separately. No recovery or box check here.
+                    payload = pattern(capacity(k))
+                    framed = LABEL+bytes([t])+payload
+                    verify(pk, framed, signature, True)
+                    verify(pk, payload, signature, False)
+                    verify(pk, LABEL+bytes([t ^ 3])+payload, signature, False)
+                    verify(pk, framed[:-1]+bytes([framed[-1] ^ 1]), signature, False)
+                    verify(pk, framed, bytes([signature[0] ^ 1])+signature[1:], False)
+                    verify(bytes([pk[0] ^ 1])+pk[1:], framed, signature, False)
 
     def test_primitive_and_suffix(self):
         self.assertEqual(set(self.lean), {"root", "matrix", "short", "ball", "key",
