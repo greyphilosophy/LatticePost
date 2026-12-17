@@ -72,6 +72,6 @@ This last aggregation uses independent ideal setup and trial draws and the adapt
 
 ## Remaining boundaries
 
-A byte-level dispatcher must map each primitive and input string to a unique role, including malformed and unrecognized inputs. The model distinguishes the roles by construction. The tests check the current frame lengths and primitive choices. Proving the full wire encoding, mapping all other inputs without aliases, and verifying the C and provider code remain open. The formal frame is a profile and 1,280 digits. Conversion from a payload and parsing a wire signature are separate obligations.
+The [wire-format extension](wire-proof.md) now proves total dispatch for every pair of SHAKE variant and input string. It checks all profile capacities, conversion to and from canonical frames, signature parsing and recovery at the specified tag. It transfers the bound above to arbitrary raw input queries. The C reference and provider still require a correspondence proof.
 
 The model does not price coherent implementation of the large tables, replace SHAKE or a real random generator by ideal draws, bound digest collisions numerically, or cover timing, faults and key handling. Read the [production assessment](production.md) before interpreting the error terms. Run `sh proofs/check.sh` and `python3 tests/stream_interface.py` from the repository root.

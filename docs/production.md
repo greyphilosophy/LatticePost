@@ -20,7 +20,7 @@ $$
 P_{\rm seeded}\le P_{\rm ordinary}+2D+C+2^{-133}.
 $$
 
-The [shared stream theorem](stream-interface.md) proves the same form of bound when a fatal setup or signing error ends the experiment without a win. Each mixed query costs two setup probes and one challenge read. The resulting cap is $2^{59}$ mixed queries per path. Lean also checks individual buffer tails and an adaptive bound on the first signing challenge overflow. A byte-level dispatcher, concrete SHAKE, the provider and the C code still need separate justification.
+The [shared stream theorem](stream-interface.md) proves the same form of bound when a fatal setup or signing error ends the experiment without a win. Each mixed query costs two setup probes and one challenge read. The resulting cap is $2^{59}$ mixed queries per path. Lean also checks individual buffer tails and an adaptive bound on the first signing challenge overflow. The [wire-format proof](wire-proof.md) checks the dispatcher, packet round trips and recovery from successful attempts, and transfers this bound to queries on arbitrary byte strings. Concrete SHAKE, the provider and the C code still need separate justification.
 
 Here $C$ is still explicit. The [broader paper argument](quantum-comparison.md) uses different query accounting and an independent numerical estimate for digest collisions.
 

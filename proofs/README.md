@@ -4,6 +4,18 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
 
+## Packet recovery and raw SHAKE queries
+
+[WireComparison.comparison](WireComparison.lean) transfers the stream bound to strategies using byte-encoded public keys, canonical payloads and raw input queries. [WirePacket.signedRound](WirePacket.lean) proves recovery for every accepted attempt. [The wire guide](../docs/wire-proof.md) describes the limits. Run `sh proofs/check.sh --wire` to add the executable C, Lean and Python comparisons.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [WireRadix](WireRadix.lean), [WireFrame](WireFrame.lean) | Exact byte capacities, valid tags, canonical conversion and rejection of high carries |
+| [WireInput](WireInput.lean), [WireDispatch](WireDispatch.lean) | Seven SHAKE input layouts, total dispatch, injectivity and a separate stream per unrecognized input |
+| [WireOracle](WireOracle.lean), [WireGame](WireGame.lean), [WireComparison](WireComparison.lean) | Agreement of internal reads with raw lookups, state and score preservation, and the single-test bound |
+| [WireResponse](WireResponse.lean), [WireHint](WireHint.lean), [WireSignature](WireSignature.lean) | Response and sparse hint round trips, a canonical 3,309-byte parser and unique payload recovery for a fixed tag |
+| [WirePacket](WirePacket.lean) | Correct recovery after successful modeled attempts and the exact score of submitting only the tag and signature bytes |
+
 ## Shared ideal streams and finite buffers
 
 Start with [StreamComparison.comparison](StreamComparison.lean) and the [stream proof guide](../docs/stream-interface.md). A query can superpose typed inputs and output lengths. Count two setup probes and one challenge read per outside call. The $2^{-133}$ error allowance permits $2^{59}$ such calls and $2^{104}$ signing attempts per path. A fatal error stops the forgery experiment without a win.
@@ -75,7 +87,7 @@ The [broader quantum comparison](../docs/quantum-comparison.md) discusses the fo
 - [QuantumProgramming](QuantumProgramming.lean) implements a read as a response controlled by one table entry. `relocate` swaps the selected entry with a fresh seed in the uniform sum for each fixed branch and draw. `programmingAverage` proves a one-sided bound $1/s+4sJ^2/2^{2301}$ for the first change at a single adaptive instruction with $s>0$. It uses the concrete uniform table, bundle space, message-dependent point and 33-profile peak. This is a separate, weaker bound than the cited adaptive reprogramming theorem.
 - [QuantumBudget](QuantumBudget.lean) verifies the paired-test algebra given its score relations, the success alternative and the cross-multiplied numerical allocations for both estimates. It also checks the source-size inequality for the [randomness discussion](../docs/production.md#why-the-random-generator-needs-its-own-analysis).
 
-The adaptive tree proof above handles composition directly. General circuit compilation, untyped byte-string dispatch, the digest collision estimate and concrete resource costs remain open. The stream extension above treats private challenge-buffer failure separately. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
+The adaptive tree proof above handles composition directly. General circuit compilation, the digest collision estimate and concrete resource costs remain open. The stream extension above treats private challenge-buffer failure separately. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
 
 ## Larger payloads and global attempt budgets
 
@@ -90,7 +102,7 @@ The [larger-payload analysis](../docs/wide-profiles.md) has its own game in the 
 | [WideForgery](WideForgery.lean) | `partition` and `splitCount` track the original table outside requested digests. `forgery` bounds fresh-frame success by simulation, a second decision advantage, digest collision and the seed-based self-target score. Every attempted frame enters the history. |
 | [WideChecks](WideChecks.lean) | `uniqueWord` checks uniqueness of a submitted symbol frame at fixed profile and response. `slowProfiles` verifies the two numerical inequalities for the $2^{40}$-attempt union bounds. |
 
-The forgery game takes an explicit symbol word and checks its interval membership. It permits all digit vectors. The [independent tests](../tests/wide_profiles.py) check byte capacities, unused words, hash input lengths and finite costs. The mapping from byte-level strategies, the job-success union bound and the larger-profile applications of the ordinary comparison and forking arguments are paper arguments. Runtime, real randomness, timing leakage and concrete hardness remain open. The original proofs below retain their original parameters.
+The forgery game takes an explicit symbol word and checks its interval membership. It permits all digit vectors. The [independent tests](../tests/wide_profiles.py) check byte capacities, unused words, hash input lengths and finite costs. The [wire extension](../docs/wire-proof.md) maps byte-level strategies to the quantum comparison. The job-success union bound and the larger-profile applications of the classical forking argument remain separate. Runtime, real randomness, timing leakage and concrete hardness remain open. The original proofs below retain their original parameters.
 
 ## Sampling and recovery
 
