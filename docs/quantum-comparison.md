@@ -1,6 +1,6 @@
 # What would a quantum forgery imply?
 
-**Seeded extension for review.** Lean checks the [expanded-key comparison](quantum-forgery.md) with $C$ explicit and $\delta\le2^{-918}$ under the caps of §5. That theorem uses a uniform matrix and ideal sampling. This note adds the seeded and finite-buffer terms. With classical signing requests and quantum access to ideal functions, the proposed comparison for a single key is
+**Scope of the result.** Lean verifies the [expanded-key comparison](quantum-forgery.md) and the [ideal seeded comparison](seeded-proof.md) with separate function roles, a combined read cap, explicit $C$ and $\delta\le2^{-918}$. The broader argument here also discusses a shared XOF, conditional streams and finite-buffer terms. With classical signing requests and quantum access to ideal functions, the proposed comparison for a single key is
 
 $$
 P_{\rm LP}\le P_{\rm ord}+2D+C+\delta+B+K.
@@ -38,6 +38,8 @@ The inequality uses the triangle inequality for the two inner products and $2ab\
 [HiddenQuery.lean](../proofs/HiddenQuery.lean) proves the one-sided sum result over an ordered scalar ring with explicit assumptions on inner products, contractions, adjoints and projections. [HiddenWeights.lean](../proofs/HiddenWeights.lean) proves the weighted form. [QuantumOracle.lean](../proofs/QuantumOracle.lean) constructs the projections and operations in finite coordinates and proves both signs using complementary outcomes and equal energies. The input energy is at most one. Between calls it allows common gates with an adjoint, energy preservation and a right inverse. The oracle is an address-preserving involution agreeing with the original off the selected block. Controlled XOR is one such permutation. A final common unitary can be counted as one extra call with identity oracle. Real and imaginary parts can use separate coordinates. Purification, that representation of complex gates and compilation of a full adaptive strategy into these calls remain paper steps.
 
 ## 2. Removing the hidden setup entries
+
+[SeedAdaptive.lean](../proofs/SeedAdaptive.lean) proves the one-sided bound needed here directly for adaptive measured strategies in the ideal table model. [SeedTransfer.lean](../proofs/SeedTransfer.lean) applies it twice, keeping the public matrix override. Each setup node queries one role, and the Lean cap counts setup nodes together with external challenge reads. The argument for raw streams below requires additional interface work.
 
 Use the [seeded experiment](seeded-model.md#ideal-key-generation), including the public matrix override. Draw key material independently, then program the root at $\xi$ and the short-vector streams at $\rho'$ as in that experiment. The signer uses precomputed data and independent masks. Let $k$ bound the number of outside calls touching these roles, including controlled calls.
 
@@ -102,7 +104,7 @@ The [buffer coupling](seeded-model.md#finite-random-buffers) applies with a seco
 
 ## 4. From simulated signatures to an ordinary forgery
 
-[QuantumComparison.lean](../proofs/QuantumComparison.lean) verifies the comparison in this section for a uniform expanded matrix and a single independent challenge table. [QuantumSpecial.lean](../proofs/QuantumSpecial.lean) also treats independent finite auxiliary settings and proves exact forwarding without signing attempts. [QuantumCollision.lean](../proofs/QuantumCollision.lean) bounds the charged event by the success of a client returning two frames. The seeded oracle implementation, gate costs and numerical collision estimate below remain separate obligations.
+[QuantumComparison.lean](../proofs/QuantumComparison.lean) verifies the comparison in this section for a uniform expanded matrix and a single independent challenge table. [QuantumSpecial.lean](../proofs/QuantumSpecial.lean) also treats independent finite auxiliary settings and proves exact forwarding without signing attempts. [QuantumCollision.lean](../proofs/QuantumCollision.lean) bounds the charged event by the success of a client returning two frames. The [ideal seeded theorem](seeded-proof.md) supplies the table-level coupling. Raw XOF access, gate costs and the numerical collision estimate below remain separate obligations.
 
 Use the [two tests in the classical comparison](ordinary-comparison.md#the-comparison). The strategy and digest see only the rounded key. The first test runs the full-column simulator and scores a fresh forgery, with structured and uniform scores $S,U$. The second keeps the rounded column, samples one compatible lift, and submits the same signature and frame to the ordinary verifier only if the digest is fresh. Its scores are $P_{\rm ord},V$. It makes no signing calls to the ordinary challenger.
 

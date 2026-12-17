@@ -6,7 +6,7 @@ Scope: [the three recovery profiles](../ML-DSA-65-intervals.mjs) with ideal rand
 
 ## Results at a glance
 
-See the [production assessment](production.md) for deployment limits. A [quantum follow-up](quantum-comparison.md) gives a separate comparison with the ordinary verifier for the 33-profile model. It tightens the hidden changes in the seeded setup and on rejected attempts. A [separate direct proof in Lean](quantum-simulation.md) covers the complete adaptive signing comparison for a finite expanded-key game. It uses a different bound from §6. Lean also verifies the [ordinary-forgery comparison](quantum-forgery.md) for that expanded-key game.
+See the [production assessment](production.md) for deployment limits. A [quantum follow-up](quantum-comparison.md) gives a separate comparison with the ordinary verifier for the 33-profile model. It tightens the hidden changes in the seeded setup and on rejected attempts. A [separate direct proof in Lean](quantum-simulation.md) covers the complete adaptive signing comparison for a finite expanded-key game. It uses a different bound from §6. Lean verifies the [ordinary-forgery comparison](quantum-forgery.md) for that expanded-key game and the [extension to ideal seeded keys](seeded-proof.md) with explicit setup reads.
 
 The [larger-payload extension](wide-profiles.md) gives a separate classical result for 33 mathematical profiles and any fixed total attempt budget. It covers adaptive stopping after generic rejections. The constants and 512-attempt interface below remain those of the three implemented profiles.
 

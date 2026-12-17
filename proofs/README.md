@@ -4,6 +4,20 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
 
+## Ideal seeded key generation
+
+The [seeded proof guide](../docs/seeded-proof.md) explains the game in `LatticePost.Seeded`. Start with [SeedChecks.byteBound](SeedChecks.lean). The root table gives a 128-byte answer for each 32-byte seed. Matrix and short-vector expansion use separate ideal tables. On every path count at most $2^{125}$ combined setup and challenge reads including verification, at most $2^{60}$ setup reads among them, and at most $2^{104}$ signing attempts. Signing and setup errors together cost at most $2^{-133}$. Ordinary forgery, the paired decision advantage and collision success remain explicit.
+
+| Modules | What Lean checks |
+| --- | --- |
+| [SeedEnergy](SeedEnergy.lean), [SeedMoment](SeedMoment.lean), [SeedLookup](SeedLookup.lean) | Bound the sum of state differences and the sum of their squared lengths through coherent reads and measurements, including branches with zero mass. |
+| [SeedStrategy](SeedStrategy.lean), [SeedAdaptive](SeedAdaptive.lean) | Translate setup reads into the earlier game with fixed background tables. Induct on the entire strategy to bound a change at a hidden address by $4k^2$ divided by the address count. |
+| [SeedSetup](SeedSetup.lean), [SeedTransfer](SeedTransfer.lean) | Swap entries in the full joint distribution. Remove the private root entry first, then the short-vector entry, retaining the public matrix replacement. |
+| [SeedComparison](SeedComparison.lean), [SeedBudget](SeedBudget.lean) | Prove the public reader's seeded score, combine the games, and verify the $2^{60}$ and $2^{125}$ setup budgets. |
+| [SeedBytes](SeedBytes.lean), [SeedWords](SeedWords.lean), [SeedChecks](SeedChecks.lean) | Parse the entire root table, verify conditional replacement for individual polynomial prefixes and instantiate an adaptive example with both hidden roles and retry. |
+
+The prefix results are separate from the main theorem. Combining all indices, roles and truncations in a shared XOF implementation remains open. Run `python3 tests/seeded_setup.py` for exact synthetic checks.
+
 ## Quantum forgery comparison
 
 [The comparison guide](../docs/quantum-forgery.md) explains the one-key game, assumptions and limits. In `LatticePost.QuantumForgery`, [QuantumComparison](QuantumComparison.lean) proves `comparison` for a normalized finite strategy across the 33 profiles. At most $2^{125}$ outside reads including verification and $2^{104}$ signing attempts are allowed on every path. Success is bounded by ordinary key-only success plus twice one decision advantage, the collision event and $2^{-918}$. The theorem derives the game transitions from their definitions.
@@ -36,7 +50,7 @@ The initial state and strategy may depend on the expanded matrix. They cannot de
 
 ## Hidden quantum queries
 
-The [seeded extension](../docs/quantum-comparison.md) is a paper argument with the following Lean components. The proofs use only the standard library.
+The [broader quantum comparison](../docs/quantum-comparison.md) discusses the following results alongside the adaptive seeded proof. The proofs use only the standard library.
 
 - [HiddenQuery](HiddenQuery.lean) models the real part of an inner product, adjoints, norm contractions and address projections. `Slot.support` restricts the changed action to the selected block. `family` bounds the sum for different test vectors of total squared length at most one. `common` proves the quadratic bound for one shared vector. `hiddenPrefix` proves a one-sided bound of $4q^2$ on the sum of probability differences over hidden locations, before dividing by their count.
 - [HiddenWeights](HiddenWeights.lean) restricts changes to the positive contributions and proves `weighted` for arbitrary weights between zero and $p$. This gives the one-sided bound $4q^2p$ without normalizing on a private rejection event.
@@ -46,7 +60,7 @@ The [seeded extension](../docs/quantum-comparison.md) is a paper argument with t
 - [QuantumProgramming](QuantumProgramming.lean) implements a read as a response controlled by one table entry. `relocate` swaps the selected entry with a fresh seed in the uniform sum for each fixed branch and draw. `programmingAverage` proves a one-sided bound $1/s+4sJ^2/2^{2301}$ for the first change at a single adaptive instruction with $s>0$. It uses the concrete uniform table, bundle space, message-dependent point and 33-profile peak. This is a separate, weaker bound than the cited adaptive reprogramming theorem.
 - [QuantumBudget](QuantumBudget.lean) verifies the paired-test algebra given its score relations, the success alternative and the cross-multiplied numerical allocations for both estimates. It also checks the source-size inequality for the [randomness discussion](../docs/production.md#why-the-random-generator-needs-its-own-analysis).
 
-The adaptive tree proof above handles composition directly. General circuit compilation, seeded key coupling, the digest collision theorem, private buffer-failure events and concrete resource costs remain outside that result. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
+The adaptive tree proof above handles composition directly. General circuit compilation, a shared raw XOF interface, the digest collision theorem, private buffer-failure events and concrete resource costs remain outside that result. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
 
 ## Larger payloads and global attempt budgets
 
@@ -368,4 +382,4 @@ The [parameter analysis](../docs/self-target.md) explains three results for the 
 
 ## Open work
 
-The seeded setup, correspondence to the implementation, runtime and concrete hardness remain open. The quantum forgery comparison uses a different route from the classical fork. The classical replay argument does not apply to quantum queries. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.
+Full correspondence to the implementation, runtime and concrete hardness remain open. The ideal seeded key theorem covers fresh-frame forgery. The quantum forgery comparison uses a different route from the classical fork. The classical replay argument does not apply to quantum queries. Theorem 2 gives no bound on learning individual secret bits. These results establish no concrete security level.

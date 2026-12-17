@@ -14,9 +14,15 @@ $$
 
 The ordinary reader sees the rounded public key and makes zero signing requests. The other terms charge a Module-LWE decision advantage $D$, a digest collision event $C$ and the [signing replacement](quantum-simulation.md). The error bound applies only to that last change. None of the three computational terms has an established practical bound here.
 
-The [seeded extension](quantum-comparison.md) is a paper argument. It also needs bounds for hidden setup inputs, the finite buffers and the cost of the oracle interfaces.
+Lean also checks an [ideal seeded extension](seeded-proof.md) with a 32-byte secret seed, a byte-valued root table and separate ideal matrix and short-vector tables. It charges $4k^2(2^{-256}+2^{-512})$ for at most $k$ coherent setup reads. With $k\le2^{60}$ and at most $2^{125}$ **combined** challenge and setup reads including verification, the verified bound is
 
-For example, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. Under the additional assumptions of that paper argument the proposed bound is
+$$
+P_{\rm seeded}\le P_{\rm ordinary}+2D+C+2^{-133}.
+$$
+
+Here $C$ is still explicit. The [broader paper argument](quantum-comparison.md) also considers a shared ideal XOF interface, finite buffers and an independent numerical estimate for digest collisions. Its caps and accounting differ from the Lean theorem.
+
+For that paper argument, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. With those additional assumptions the proposed bound including the collision charge is
 
 $$
 P_{\rm LP}\le P_{\rm ord}+2D+2^{-133}.

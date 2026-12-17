@@ -4,6 +4,8 @@ This appendix gives a limited transfer of [Theorems 2 and 3](security-proof.md) 
 
 ## Ideal key generation
 
+**Machine-checked forgery result.** The [seeded proof guide](seeded-proof.md) covers the exact joint distribution, a coherent adaptive hidden-query estimate, and the one-way comparison to ordinary public-key-only forgery. The main theorem uses separate ideal tables and a combined read cap. The key-recovery argument and the broader byte-stream and buffer claims in this appendix remain separate.
+
 The [hidden-query argument](quantum-comparison.md#2-removing-the-hidden-setup-entries) gives a second quantum estimate under disjoint prefix access. Remove the root override before the short-vector override. The signer must use the sampled data directly and keep both hidden addresses private. The simpler hybrid below remains a valid alternative.
 
 Give the adversary access to the following independent random functions, separate from the challenge oracle. Their domains correspond to [FIPS 204 algorithms 6, 30–33](https://doi.org/10.6028/NIST.FIPS.204).
@@ -23,6 +25,8 @@ Compare with a reference execution retaining **only the public matrix replacemen
 The reference is the expanded-key experiment wrapped in a public matrix lookup. Given the supplied $A$ and label, the wrapper answers at $\rho$ by table override and elsewhere from the independent matrix function. It can do so coherently, with two background queries at most per lookup. This works even if the caller never sees the expanded matrix directly. The remaining tables are independent. This proves the claim. $\square$
 
 ### Relating the function interfaces to ideal byte streams
+
+[SeedBytes.lean](../proofs/SeedBytes.lean) verifies the distribution of the entire 128-byte root output table after parsing. [SeedWords.lean](../proofs/SeedWords.lean) checks the conditional swap for one finite polynomial prefix, preserving all rejected draws. If the prefix ends early, its formal completion uses independent digits. Explicit finite failures and a common stream interface across all roles still need a proof.
 
 For the matrix and short-polynomial expansions, one can also give access to the underlying independent ideal streams. At the public matrix entries simulate each named stream conditioned on the required uniform NTT coefficients. Draw ordinary 24-bit words. Keep the high bit and the accept/reject pattern of the low 23 bits, replacing the accepted low parts in order by the required coefficients until 256 have been used. Preserve rejected words and generate the rest normally. Given the pattern, each replaced value originally had the independent uniform law on $[0,q-1]$. Mixing over the uniform matrix therefore gives the original joint law. Store the conditional prefix once and reuse it for all queries.
 
