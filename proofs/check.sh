@@ -6,7 +6,7 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 export LEAN_PATH="$build"
 lean --version
-for module in LatticePost Counts GateLimit OverlapLimit PointMass Space Ranks Bounds Modulus Interpolation \
+for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space Ranks Bounds Modulus Interpolation \
     MaskRank MatrixRank Translation Classical Setup Residual Simulator \
     Theorem1 GameChecks Witness Distinguisher Theorem2 RecoveryChecks \
     Target ForgeryGame Overlay Theorem3 ForgeryChecks \

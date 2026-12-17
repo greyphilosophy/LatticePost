@@ -319,16 +319,33 @@ theorem recoverHigh (r v : Int) (e : Shift 196)
   rw [cancel] at hc
   rw [hc, highStable r e hlo hhi]
 
-/- The two message-recovery profiles, one or two bits per coefficient.
-   Floor division by a positive width agrees with Math.floor on signed ratios. -/
-def width (twoBits : Bool) : Nat := if twoBits then 262045 else 524091
-def half (twoBits : Bool) : Int := if twoBits then 2 else 1
-def origin (b : Bool) (j : Int) : Int :=
+/-- Recovery profiles are identified by their fixed payload size. -/
+inductive Profile where
+  | bytes160 | bytes320 | bytes413
+  deriving DecidableEq
+
+def width : Profile → Nat
+  | .bytes160 => 524091
+  | .bytes320 => 262045
+  | .bytes413 => 174697
+
+def half : Profile → Int
+  | .bytes160 => 1
+  | .bytes320 => 2
+  | .bytes413 => 3
+
+/- The base-six code fits exactly 413 whole bytes, with unused words. -/
+set_option exponentiation.threshold 5000 in
+theorem sixCapacity : (256 : Nat)^413 < 6^1280 ∧ (6 : Nat)^1280 < 256^414 ∧
+    width .bytes413 * 3 = 524091 ∧ width .bytes413 + 2 * 196 = 175089 := by
+  decide +kernel
+
+def origin (b : Profile) (j : Int) : Int :=
   (j - half b) * (width b : Int) + (if j - half b ≥ 0 then 1 else 0)
-def symbol (b : Bool) (z : Int) : Int :=
+def symbol (b : Profile) (z : Int) : Int :=
   (z - (if z > 0 then 1 else 0)) / (width b : Int) + half b
 
-theorem recoverSymbol (b : Bool) (j z : Int) (hj : 0 ≤ j ∧ j < 2 * half b)
+theorem recoverSymbol (b : Profile) (j z : Int) (hj : 0 ≤ j ∧ j < 2 * half b)
     (hz : origin b j ≤ z ∧ z < origin b j + (width b : Int)) :
     z ≠ 0 ∧ -((width b : Int) * half b) ≤ z ∧ z ≤ (width b : Int) * half b ∧
     symbol b z = j := by
@@ -336,11 +353,11 @@ theorem recoverSymbol (b : Bool) (j z : Int) (hj : 0 ≤ j ∧ j < 2 * half b)
     split at hz <;> split <;> omega
 
 abbrev Seeds := Fin 48 → Fin 256
-abbrev Plan (b : Bool) := Fin 512 → Tape Seeds 1280 (width b) 196
+abbrev Plan (b : Profile) := Fin 512 → Tape Seeds 1280 (width b) 196
 
-/-- Exact counts for both profiles. All postchecks are shared, and the seed
+/-- Exact counts for all profiles. All postchecks are shared, and the seed
     is drawn independently of the mask on each attempt. -/
-theorem profiles (b : Bool) (d : Seeds → Fin 1280 → Shift 196) (lo : Vec 1280)
+theorem profiles (b : Profile) (d : Seeds → Fin 1280 → Shift 196) (lo : Vec 1280)
     (check : Seeds → Vec 1280 → Option Out)
     (plans : List (Plan b)) (once : plans.Nodup) (all : ∀ p, p ∈ plans)
     (event : Nat × Option Out → Bool) :
@@ -431,7 +448,7 @@ private theorem trim {A : Type} (xs : List A) :
       intro a ha
       exact List.mem_cons.mpr ((List.mem_cons.mp ha).imp_right (hs a))
 
-theorem plansExist (b : Bool) :
+theorem plansExist (b : Profile) :
     ∃ plans : List (Plan b), plans.Nodup ∧ ∀ p, p ∈ plans := by
   have cover : Covered (Plan b) :=
     coverVec 512 (coverPair (coverVec 48 (coverFin 256))
@@ -440,7 +457,7 @@ theorem plansExist (b : Bool) :
   obtain ⟨ys, hd, hy⟩ := trim xs
   exact ⟨ys, hd, fun p => hy p (hx p)⟩
 
-theorem plansNonempty (b : Bool) (plans : List (Plan b)) (all : ∀ p, p ∈ plans) :
+theorem plansNonempty (b : Profile) (plans : List (Plan b)) (all : ∀ p, p ∈ plans) :
     plans ≠ [] := by
   let zero : Plan b := fun _ => (fun _ => 0, fun _ => ⟨0, by omega⟩)
   intro h
@@ -586,6 +603,7 @@ end ClassicalStep
 /- Audit main statements, including the negative control. -/
 #print axioms uniqueSource
 #print axioms fixedHash_injective
+#print axioms sixCapacity
 #print axioms recoverSymbol
 #print axioms highStable
 #print axioms hintCorrect

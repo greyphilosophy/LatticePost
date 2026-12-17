@@ -44,6 +44,8 @@ theorem stepOutside (a : Matrix) (t : Full) (f : Expand) (msg : Request)
   · rfl
   · exact postOutside _ _ _ _ _ _ _ _ diff
   · rfl
+  · exact postOutside _ _ _ _ _ _ _ _ diff
+  · rfl
 
 theorem stepSafe (a : Matrix) (t : Full) (f : Expand) (d : DigestFn)
     (past : List Frame) (m : Frame) (base h : Oracle)

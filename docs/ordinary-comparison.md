@@ -8,7 +8,7 @@ This is a comparison of mathematical games. The [Lean guide](../proofs/README.md
 
 Use the [classical expanded-key model](security-proof.md#1-model-and-security-games) and one key. Write $t=As_1+s_2$, $p=\operatorname{Power2Round}(t)_1$ and $q=8380417$. The public input includes the expanded matrix $A$ and the **rounded** column $p$. The public label and independent auxiliary functions are fixed for one run. Both the strategy and the digest depend on the key only through its public input.
 
-* On the LatticePost side, the adversary can request signatures on either profile, observe retry counts and failures, and choose later queries based on the results. A win requires a valid signature decoding to a frame never requested, including failed requests.
+* On the LatticePost side, the adversary can request signatures on any of the three profiles, observe retry counts and failures, and choose later queries based on the results. A win requires a valid signature decoding to a frame never requested, including failed requests.
 * On the ordinary side, the reader supplies an explicit message and signature. It has **zero ordinary signing calls**. The ordinary verifier uses the original hash oracle, the same public key, empty context and the recovered frame as the message. It checks the response norm, hint weight and all 48 challenge bytes. It has no recovery requirement. This is a key-only forgery experiment. A chosen-message adversary can always use that strategy and ask for no signatures.
 * The verification equations correspond to [FIPS 204, Algorithms 3, 6, 8 and 35](https://doi.org/10.6028/NIST.FIPS.204). Lean works with symbol frames, mathematical signatures and public digest functions. Instantiate the digest with the specified domain, profile, payload and public-key hash. The injectivity of the byte framing, canonical encodings, seeded setup and concrete hash implementations are outside this theorem.
 
@@ -16,7 +16,7 @@ For **no signing requests**, [NoSigning.lean](../proofs/NoSigning.lean) proves e
 
 ## Why forwarding alone fails with signing requests
 
-The adversary expects a signature whose response decodes to the requested message. An ordinary signing service provides no such guarantee. For example, in a single ideal full-width trial each of the 1280 mask coefficients has $2^{20}$ choices. The displacement has magnitude at most 196. Landing in the required response box forces the mask into its enlarged box. This happens with probability at most $(524483/2^{20})^{1280}<2^{-1279}$ for profile 1 and $(262437/2^{20})^{1280}<2^{-2557}$ for profile 2. These are per-trial bounds before ordinary rejection. They do not bound the conditional distribution of a returned signature. The comparison below uses no such filtering.
+The adversary expects a signature whose response decodes to the requested message. An ordinary signing service provides no such guarantee. For example, in a single ideal full-width trial each of the 1280 mask coefficients has $2^{20}$ choices. The displacement has magnitude at most 196. Landing in the required response box forces the mask into its enlarged box. This happens with probability at most $(524483/2^{20})^{1280}<2^{-1279}$ for profile 1, $(262437/2^{20})^{1280}<2^{-2557}$ for profile 2 and $(175089/2^{20})^{1280}<2^{-3305}$ for profile 6. These are per-trial bounds before ordinary rejection. They do not bound the conditional distribution of a returned signature. The comparison below uses no such filtering.
 
 ## The comparison
 

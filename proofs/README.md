@@ -11,14 +11,16 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 | Draft | Lean declarations | Scope |
 | --- | --- | --- |
 | §2 | `uniqueSource`, `fixedHash_injective` | For a bounded shift, each target has one source. Even with a mask-dependent hash, the same seed and response force the same mask. |
-| §2 | `recoverSymbol`, `recoverHigh` | The intervals decode correctly for both profiles. Given the residual identities and guards, the rounded digit is recovered across modular wraparound. |
+| §2 | `recoverSymbol`, `recoverHigh` | The intervals decode correctly for all three profiles. Given the residual identities and guards, the rounded digit is recovered across modular wraparound. |
 | §3 | `profiles`, `plansExist`, `plansNonempty` | Under independent uniform seeds and masks and a common postcheck, all observable events on the return value and retry count have equal counts, including exhaustion at 512 attempts. |
 | §3 limit | `BoundaryExample.maskDependent` | In a four-draw example, choosing the shift from the mask changes the gate count from two to three. The example rules out dropping independence without an argument. |
 | §5 | `ClassicalStep.freshRead`, `priorHit`, `rejectedWrite` | Local classical oracle changes, given a prefix determined by prior reads, a bound on input multiplicities and a continuation independent of a rejected draw's private data. |
 
+[SixCodec.lean](SixCodec.lean) proves the round trip and canonical decoding of all 413-byte integers as 1,280 base-six digits. [LatticePost.lean](LatticePost.lean) also proves the capacity inequality in `sixCapacity`. The abstract game covers all symbol vectors, including unused base-six codewords. The [model](../docs/security-proof.md#1-model-and-security-games) explains the restriction to valid payloads.
+
 ## Is the interval check optimal?
 
-The [rejection analysis](../docs/rejection-limit.md) separates two models of the interval check before the other signing tests.
+The [rejection analysis](../docs/rejection-limit.md) compares bounds on the interval check before the other signing tests. The centered nonuniform analysis in §4 is a paper argument with exact arithmetic checks in Python.
 
 - [GateLimit.lean](GateLimit.lean) proves `exactLimit` for arbitrary count arrays under pointwise domination for every bounded shift. It checks the flat arrays and the strict numerical bound for nine bits per coefficient.
 - [OverlapLimit.lean](OverlapLimit.lean) proves `uniformLimit` from coverage counts and an upper bound on mean fractional overlap. The total variation interpretation, the application of Hölder to the actual shifts and the reduced-margin coupling are paper arguments. [The tests](../tests/rejection_limit.py) check the numerical inequalities and small examples.
@@ -27,18 +29,18 @@ Neither theorem says every secure signer needs this check.
 
 ## How often can a commitment occur?
 
-For a fixed matrix, choose either profile, any message and any target commitment. Consider the fraction of masks that produce that target **before rejection**. Section 4 bounds the average of this fraction over a uniform matrix, even when all three choices depend on the matrix.
+For a fixed matrix, choose any profile, any message and any target commitment. Consider the fraction of masks that produce that target **before rejection**. Section 4 bounds the average of this fraction over a uniform matrix, even when all three choices depend on the matrix.
 
-**Both rank properties are proved for both profiles.** [MatrixRank.lean](MatrixRank.lean) combines them in `expandedPointMass`. For uniform expanded NTT matrices and uniform mask offsets the mean probability is strictly below $2^{-2303}$. The choices of profile, output translation and target can all depend on the matrix. This is a pre-rejection average. It gives no bound of that size for an individual fixed key.
+**Both rank properties are proved for all three profiles.** [MatrixRank.lean](MatrixRank.lean) combines them in `expandedPointMass`. For uniform expanded NTT matrices and uniform mask offsets the mean probability is strictly below $2^{-2303}$. The choices of profile, output translation and target can all depend on the matrix. This is a pre-rejection average. It gives no bound of that size for an individual fixed key.
 
 [PointMass.lean](PointMass.lean) multiplies out the denominators to use natural numbers. Its intermediate theorem `pointMass` takes two counting hypotheses. The following modules supply both for the concrete model.
 
 - `digitDistance` and `translated` show that the square of a target count is bounded by the number of close ordered pairs. Translation cancels, so this bound works for every message.
-- [Counts.lean](Counts.lean) proves the sum over common-zero patterns in `averageClose`, the average-of-squares inequality in `squareSum` and the two-profile calculation in `twoProfiles`. Each profile keeps its own count of masks.
+- [Counts.lean](Counts.lean) proves the sum over common-zero patterns in `averageClose`, the average-of-squares inequality in `squareSum` and the three-profile calculation in `threeProfiles`. Each profile keeps its own count of masks.
 - `numeric` checks the strict numerical inequality with kernel arithmetic. `numericLimit` shows that the same estimate is too large to certify $2^{-2304}$. The actual maximum could be smaller. `slotResidue` and `maskSize` check the coordinate injection and minimum width used in the model.
 - `hintDistance` separately checks the §7 error bound of 523777 for either value of a hint bit, including a hint that an honest signer would never generate.
 
-The two counting bounds in `ProjectionBounds` concern the number theoretic transform (NTT). For a difference with exactly $d$ common zero positions across the five polynomials, they bound the fraction of pairs in that pattern by $262437^{-5d}$ and the fraction of close matrices for a fixed pair by $(1047553/8380417)^{6(256-d)}$. Both counts follow from the coordinate properties below. Neither uses signatures observed in the experiments.
+The two counting bounds in `ProjectionBounds` concern the number theoretic transform (NTT). For a difference with exactly $d$ common zero positions across the five polynomials, they bound the fraction of pairs in that pattern by $175089^{-5d}$ and the fraction of close matrices for a fixed pair by $(1047553/8380417)^{6(256-d)}$. Both counts follow from the coordinate properties below. Neither uses signatures observed in the experiments.
 
 ### Evaluation and interpolation
 
@@ -48,16 +50,16 @@ The two counting bounds in `ProjectionBounds` concern the number theoretic trans
 
 ### From algebra to counts
 
-[Ranks.lean](Ranks.lean) proves both counting bounds given two **coordinate separation** properties. Its `pointMassFromRanks` theorem uses all $8380417^{7680}$ matrices and both full uniform mask boxes. [Space.lean](Space.lean) proves the enumerations have the required sizes and no duplicates. It counts by injection, so the checker never materializes those spaces.
+[Ranks.lean](Ranks.lean) proves both counting bounds given two **coordinate separation** properties. Its `pointMassFromRanks` theorem uses all $8380417^{7680}$ matrices and all three full uniform mask boxes. [Space.lean](Space.lean) proves the enumerations have the required sizes and no duplicates. It counts by injection, so the checker never materializes those spaces.
 
 | Coordinate property | What Lean derives from it |
 | --- | --- |
 | `MaskRank` — with the second mask and the pattern fixed, some $1280-5d$ entries of the first mask determine the rest. | `sourceCount` counts pairs using the whole second mask and only those entries of the first. |
 | `MatrixRank` — for a fixed mask pair, some $7680-k$ matrix entries and $k=6(256-d)$ selected image differences together determine the matrix. | `matrixCount` uses only 1047553 possibilities for each of those $k$ differences on the proximity event. |
 
-[MaskRank.lean](MaskRank.lean) proves `maskRank160` and `maskRank320` for the actual evaluation pattern, including the all-zero and no-zero cases. For each of the five mask polynomials, keep the highest $256-d$ coefficients. At the $d$ common zeros, the two candidate masks must both agree with the fixed second mask. Interpolation gives equality in the field, and each mask width is smaller than the modulus, so equality of offsets follows.
+[MaskRank.lean](MaskRank.lean) proves `maskRank160`, `maskRank320` and `maskRank413` for the actual evaluation pattern, including the all-zero and no-zero cases. For each of the five mask polynomials, keep the highest $256-d$ coefficients. At the $d$ common zeros, the two candidate masks must both agree with the fixed second mask. Interpolation gives equality in the field, and each mask width is smaller than the modulus, so equality of offsets follows.
 
-[MatrixRank.lean](MatrixRank.lean) proves `matrixRank160` and `matrixRank320`. The expanded matrix is stored in NTT order, as in the signer's row dot products. The masks and output are in coefficient order. Write $h=256-d$.
+[MatrixRank.lean](MatrixRank.lean) proves `matrixRank160`, `matrixRank320` and `matrixRank413`. The expanded matrix is stored in NTT order, as in the signer's row dot products. The masks and output are in coefficient order. Write $h=256-d$.
 
 1. For each active frequency, choose a column where the two transformed masks differ. In each of six rows retain the other four entries. At each common zero retain all five.
 2. Read the highest $h$ coefficients of each output difference. At the $d$ common zeros the transformed difference vanishes. Interpolation determines each full output difference.
@@ -77,7 +79,7 @@ The final theorem allows the lower endpoints, profile and target to depend on th
 
 $$
 \min\{1,\ T(2Q+T)e\},\qquad
-e^2=2\left((1047553/8380417)^6+262437^{-5}\right)^{256}.
+e^2=3\left((1047553/8380417)^6+175089^{-5}\right)^{256}.
 $$
 
 The Lean statement uses integer counts. For a gap $d$ in winning counts, common sample size $N$ and $C=T(2Q+T)$, `claimed` proves $N>0$, $d\le N$ and $d^2\,\mathrm{den}\le (NC)^2(2\,\mathrm{num})$, where $e^2=2\,\mathrm{num}/\mathrm{den}$. This avoids approximation or division by zero. `numericalCorollary` also gives the simpler bound $d\,2^{2303}\le NC$.
@@ -85,7 +87,7 @@ The Lean statement uses integer counts. For a gap $d$ in winning counts, common 
 ### Model and limits
 
 - The matrix is uniform in expanded NTT coordinates. The independent random oracle maps a 64-byte digest and 1536 four-bit digits to a 48-byte seed. This represents the 832-byte input as a pair, without a byte codec.
-- A request supplies the digest, the profile and arbitrary interval lower endpoints. This includes the two framed-message profiles. The challenge expansion is any fixed function from seeds to 49 signed monomials. The proof works even if terms repeat.
+- A request supplies the digest, the profile and arbitrary interval lower endpoints. This includes all three framed-message profiles. The challenge expansion is any fixed function from seeds to 49 signed monomials. The proof works even if terms repeat.
 - `Client` can switch profiles, repeat messages and choose a different next operation for every observed answer. Each atomic signing call reports the attempt count and either a mathematical signature or failure. Private masks, failed-attempt data and the final oracle table are inaccessible. `fitsExpand` derives the total attempt budget from the request cap.
 - `Environment` can depend on the expanded matrix and include the secret for scoring. Finite lists of environments mix independent setup and client randomness before the random table is drawn. The two experiments use the same test and setup distribution.
 - The simulator requires the **full** relation $t$. This is a premise of the reduction. It does not provide a way to compute $t$ from the rounded public key. The table enumeration describes probabilities and is never a signing algorithm or an efficiency proof.
@@ -100,7 +102,7 @@ For a fixed setup, let $B$ bound the number of draws hitting any one oracle inpu
 - `suffix` bounds the effect of a rejected write while allowing later adaptive reads and simulated overwrites.
 - `adaptive` composes these steps by induction. Each prior private signing read is counted. No proof step divides by a rejection probability.
 
-[Setup.lean](Setup.lean) supplies the full finite random oracle, both mask profiles and the matrix average. Each attempt draws both mask vectors and ignores the unused one to give every branch the same denominator. For each matrix, `peak` takes the worst hit count over all requests and target inputs. `averagePeak` bounds the square of the sum of these maxima via the verified projection counts from §4. The proof never assumes that the target or the message is independent of the matrix.
+[Setup.lean](Setup.lean) supplies the full finite random oracle, all three mask profiles and the matrix average. Each attempt draws three mask vectors and ignores the two unused ones to give every branch the same denominator. For each matrix, `peak` takes the worst hit count over all requests and target inputs. `averagePeak` bounds the square of the sum of these maxima via the verified projection counts from §4. The proof never assumes that the target or the message is independent of the matrix.
 
 The `freshAverage` theorem gives the §5 bound for real reads versus independent seeds with writes only on success. It uses the full expression for $e^2$, without rounding it to a power of two. The equality to the public simulator is proved separately below.
 

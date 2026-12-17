@@ -104,10 +104,12 @@ def small_experiment():
 
 class ProofChecks(unittest.TestCase):
     def test_intervals_and_shifts(self):
-        for b, width, source in [(1, 524091, 524483), (2, 262045, 262437)]:
+        for radix, size, width, source in [
+            (2, 160, 524091, 524483), (4, 320, 262045, 262437), (6, 413, 174697, 175089)
+        ]:
             previous = None
-            for j in range(2 ** b):
-                k = j - 2 ** (b - 1)
+            for j in range(radix):
+                k = j - radix // 2
                 start = k * width + int(k >= 0)
                 end = start + width - 1
                 self.assertEqual(end + BETA - (start - BETA) + 1, source)
@@ -115,10 +117,10 @@ class ProofChecks(unittest.TestCase):
                     self.assertLess(previous, start)
                 previous = end
                 for edge in (start, end):
-                    self.assertEqual((edge - int(edge > 0)) // width + 2 ** (b - 1), j)
+                    self.assertEqual((edge - int(edge > 0)) // width + radix // 2, j)
                     for d in range(-BETA, BETA + 1):
                         self.assertTrue(start - BETA <= edge - d <= end + BETA)
-            self.assertEqual(1280 * b, 160 * b * 8)
+            self.assertTrue(256**size <= radix**1280 < 256**(size+1))
 
     def test_every_residue(self):
         # The guard interval and the digit cells are contiguous on the circle.
@@ -144,7 +146,7 @@ class ProofChecks(unittest.TestCase):
         self.assertEqual(pow(1753, 256, Q), Q - 1)
         self.assertEqual(Q, 16 * ALPHA + 1)
         p = Fraction(4 * GAMMA + 1, Q)
-        e_squared = 2 * (p**6 + Fraction(1, 262437**5))**256
+        e_squared = 3 * (p**6 + Fraction(1, 175089**5))**256
         self.assertLess(e_squared * 2**4606, 1)
         self.assertLess(9**2816 * 2**26399, Q**1536)
         self.assertTrue(2**225 < 2**49 * comb(256, 49) < 2**226)
@@ -245,7 +247,7 @@ class ProofChecks(unittest.TestCase):
                 self.assertEqual((first + r % size + 4095) // 8192, k)
         # A fresh ideal full-width mask must already fall inside the
         # enlarged box. This bounds a single trial, before conditioning.
-        for size, bits in [(524483, 1279), (262437, 2557)]:
+        for size, bits in [(524483, 1279), (262437, 2557), (175089, 3305)]:
             self.assertLess(size**1280 * 2**bits, (2**20)**1280)
             self.assertGreater(size**1280 * 2**(bits+1), (2**20)**1280)
 
@@ -401,7 +403,7 @@ class ProofChecks(unittest.TestCase):
                             for i in range(threshold, n + 1))
             self.assertLess(numerator * 2**bits, b**n)
 
-        for width in (524483, 262437):
+        for width in (524483, 262437, 175089):
             check(1325, 46, 2**32 % width, 2**32, 317)
         check(341, 86, 2**23 - Q, 2**23, 586)
         check(1000, 745, 7, 16, 285)

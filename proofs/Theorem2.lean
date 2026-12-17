@@ -68,8 +68,8 @@ theorem rescale {d n k r u : Nat} (h : claimed d n k)
   calc
     u^2 * den ≤ (d*r)^2 * den := Nat.mul_le_mul_right _ (Nat.pow_le_pow_left le 2)
     _ = (d^2 * den) * r^2 := by rw [Nat.mul_pow]; ac_rfl
-    _ ≤ ((n*k)^2 * (2*num)) * r^2 := Nat.mul_le_mul_right _ h.2.2
-    _ = (n*r*k)^2 * (2*num) := by
+    _ ≤ ((n*k)^2 * (3*num)) * r^2 := Nat.mul_le_mul_right _ h.2.2
+    _ = (n*r*k)^2 * (3*num) := by
       rw [Nat.mul_right_comm n r k,Nat.mul_pow (n*k)]
       ac_rfl
 

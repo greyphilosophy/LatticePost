@@ -10,7 +10,7 @@
  * the security of the construction has not been established.
  *
  * We replace ExpandMask with direct uniform sampling for an in-memory lab
- * control and two message-dependent distributions. The control uses the full
+ * control and three message-dependent distributions. The control uses the full
  * mask range. The experimental profiles also restrict the accepted response.
  * The control is a comparison of rejection rates, not a FIPS signing module.
  * Node's independent ML-DSA-65 verifier checks all successful signatures.
@@ -37,52 +37,100 @@ const high = x => Math.floor((x + gamma2 - 1) / (2 * gamma2)) & 15
 const mod = x => (x % q + q) % q
 const signed = x => x > (q - 1) / 2 ? x - q : x
 
-// An agreed profile fixes both the message length and the decoding rule.
-// The profile and domain label are signed, with the empty FIPS context.
-function frame(message, bits) {
+// The original profile bytes are 1 and 2. Tag 6 denotes a radix, not a bit count.
+const formats = new Map([
+  [1, {bytes: 160, radix: 2}],
+  [2, {bytes: 320, radix: 4}],
+  [6, {bytes: 413, radix: 6}]
+])
+const coefficients = 1280
+const payloadLimit = 1n << (8n * 413n)
+const attemptLimit = 512
+
+function frame(message, profile) {
   return Buffer.concat([
-    Buffer.from('Test only / ML-DSA-65 recovery / v1\x00'), Buffer.of(bits), message
+    Buffer.from('Test only / ML-DSA-65 recovery / v1\x00'), Buffer.of(profile), message
   ])
 }
 
-// A fixed shift delta in [-196,196] maps exactly one source value to every
-// z in [low,low+width-1] if y is sampled over this interval expanded by 196
-// at both ends. The source ranges overlap. The accepted ranges are disjoint.
-function intervals(message, bits) {
-  const low = new Int32Array(1280)
-  if (bits === 0) {
+// Integers and digits are least significant first. The two power-of-two
+// profiles retain the original byte packing. The radix-six profile uses
+// all 1280 digits, including leading zeroes, without arithmetic modulo 2^3304.
+function encodeSymbols(message, profile) {
+  const format = formats.get(profile)
+  assert(format && message.length === format.bytes)
+  const symbols = new Uint8Array(coefficients)
+  if (profile === 6) {
+    let value = BigInt('0x' + Buffer.from(message).reverse().toString('hex'))
+    for (let i = 0; i < symbols.length; i++) {
+      symbols[i] = Number(value % 6n)
+      value /= 6n
+    }
+    assert.equal(value, 0n)
+  } else {
+    for (let i = 0; i < symbols.length; i++) {
+      const pos = i * profile
+      symbols[i] = (message[pos >> 3] >> (pos & 7)) & (format.radix - 1)
+    }
+  }
+  return symbols
+}
+
+// The interval decoder has already checked the range of every symbol.
+function decodeSymbols(symbols, profile) {
+  const {bytes} = formats.get(profile)
+  if (profile === 6) {
+    let value = 0n
+    for (let i = symbols.length - 1; i >= 0; i--)
+      value = value * 6n + BigInt(symbols[i])
+    if (value >= payloadLimit) return null
+    return Buffer.from(value.toString(16).padStart(2 * bytes, '0'), 'hex').reverse()
+  }
+  const output = Buffer.alloc(bytes)
+  for (let i = 0; i < symbols.length; i++) {
+    const pos = i * profile
+    output[pos >> 3] |= symbols[i] << (pos & 7)
+  }
+  return output
+}
+
+function intervals(message, profile) {
+  const low = new Int32Array(coefficients)
+  if (profile === 0) {
     low.fill(-maxResponse)
     return {low, width: 2 * maxResponse + 1, source: 1048576}
   }
-  assert([1, 2].includes(bits) && message.length === 160 * bits)
-  const half = 1 << (bits - 1)
+  const symbols = encodeSymbols(message, profile)
+  const half = formats.get(profile).radix / 2
   const width = Math.floor(maxResponse / half)
-  for (let i = 0; i < 1280; i++) {
-    const pos = i * bits
-    const symbol = (message[pos >> 3] >> (pos & 7)) & ((1 << bits) - 1)
-    const k = symbol - half
+  for (let i = 0; i < low.length; i++) {
+    const k = symbols[i] - half
     low[i] = k * width + (k >= 0 ? 1 : 0)
   }
   return {low, width, source: width + 2 * beta}
 }
 
-// Only the public key, signature and agreed bit count enter this function.
-// Do not release a proposed message unless full signature verification passes.
-function receive(publicKey, signature, bits) {
-  if (signature.length !== 3309 || ![1, 2].includes(bits)) return null
-  const output = Buffer.alloc(160 * bits)
-  const half = 1 << (bits - 1)
+function symbolFor(z, half, width) {
+  if (!z || Math.abs(z) > width * half) return -1
+  return Math.floor((z - (z > 0 ? 1 : 0)) / width) + half
+}
+
+// Never release a recovered message before independent verification.
+function receive(publicKey, signature, profile) {
+  if (signature.length !== 3309 || !formats.has(profile)) return null
+  const symbols = new Uint8Array(coefficients)
+  const half = formats.get(profile).radix / 2
   const width = Math.floor(maxResponse / half)
   for (let i = 0; i < 5; i++) {
     const z = unpack(signature, 48 + i * 640, 20, x => 524288 - x)
     for (let j = 0; j < 256; j++) {
-      if (!z[j] || Math.abs(z[j]) > width * half) return null
-      const symbol = Math.floor((z[j] - (z[j] > 0 ? 1 : 0)) / width) + half
-      const pos = (256 * i + j) * bits
-      output[pos >> 3] |= symbol << (pos & 7)
+      const symbol = symbolFor(z[j], half, width)
+      if (symbol < 0) return null
+      symbols[256 * i + j] = symbol
     }
   }
-  return verify(null, frame(output, bits), publicKey, signature) ? output : null
+  const output = decodeSymbols(symbols, profile)
+  return output && verify(null, frame(output, profile), publicKey, signature) ? output : null
 }
 
 // Direct draws from a CSPRNG. The cutoff avoids modulo bias. Running out of
@@ -105,10 +153,10 @@ function sampleMask({low, source}) {
   })
 }
 
-function makeSample({s1, s2, t0, tr, A}, message, bits) {
-  const mu = shake(Buffer.concat([tr, Buffer.of(0, 0), frame(message, bits)]), 64)
-  const ranges = intervals(message, bits)
-  trials: for (let trials = 1; trials <= 512; trials++) {
+function makeSample({s1, s2, t0, tr, A}, message, profile) {
+  const mu = shake(Buffer.concat([tr, Buffer.of(0, 0), frame(message, profile)]), 64)
+  const ranges = intervals(message, profile)
+  trials: for (let trials = 1; trials <= attemptLimit; trials++) {
     const y = sampleMask(ranges)
     const transformed = y.map(row => ntt(row.slice()))
     const w = A.map(row => dot(row, transformed))
@@ -163,7 +211,7 @@ function makeSample({s1, s2, t0, tr, A}, message, bits) {
     }
     return {sig, trials}
   }
-  throw Error('No accepted response within the experimental iteration limit.')
+  return {sig: null, trials: attemptLimit}
 }
 
 // Expand locally generated keys and check each coefficient against the
@@ -307,44 +355,99 @@ function inverseNTT(v) {
 }
 
 
-// Per mode, use 20 structured messages and 180 random ones across five keys.
-function run(bits, keys) {
-  const length = 160 * (bits || 1)
+function checkCodec() {
+  for (const [profile, {bytes, radix}] of formats) {
+    for (const value of [0, 1, 85, 170, 255]) {
+      const payload = Buffer.alloc(bytes, value)
+      assert.deepEqual(decodeSymbols(encodeSymbols(payload, profile), profile), payload)
+    }
+    assert.throws(() => encodeSymbols(Buffer.alloc(bytes + 1), profile))
+    assert.throws(() => encodeSymbols(Buffer.alloc(bytes - 1), profile))
+    const half = radix / 2
+    const width = Math.floor(maxResponse / half)
+    assert.equal(symbolFor(0, half, width), -1)
+    for (const side of [-1, 1])
+      assert.equal(symbolFor(side * (width * half + 1), half, width), -1)
+    for (let j = 0; j < radix; j++) {
+      const low = (j - half) * width + (j >= half ? 1 : 0)
+      assert.equal(symbolFor(low, half, width), j)
+      assert.equal(symbolFor(low + width - 1, half, width), j)
+    }
+  }
+  const one = Buffer.alloc(413)
+  one[0] = 6
+  assert.deepEqual([...encodeSymbols(one, 6).slice(0, 3)], [0, 1, 0])
+  const digits = new Uint8Array(coefficients)
+  let value = payloadLimit
+  for (let i = 0; i < digits.length; i++) {
+    digits[i] = Number(value % 6n)
+    value /= 6n
+  }
+  assert.equal(value, 0n)
+  assert.equal(decodeSymbols(digits, 6), null)
+  assert.equal(decodeSymbols(digits.fill(5), 6), null)
+}
+
+// Count capped requests, including failures. Never retry a failed request.
+function run(profile, keys, requests, tested) {
+  const bytes = formats.get(profile)?.bytes ?? 160
   const patterns = [0, 255, 0x55, 0xaa]
-  let total = 0, verified = 0, negatives = 0, max = 0
-  for (let n = 0; n < 200; n++) {
+  const attempts = []
+  let total = 0, verified = 0, negatives = 0
+  for (let n = 0; n < requests; n++) {
     const key = keys[n % keys.length]
-    const input = n < 20 ? Buffer.alloc(length, patterns[Math.floor(n / 5)]) : randomBytes(length)
-    const {sig, trials} = makeSample(key, input, bits)
+    const pattern = patterns[Math.floor(n / keys.length)]
+    const input = pattern === undefined ? randomBytes(bytes) : Buffer.alloc(bytes, pattern)
+    const {sig, trials} = makeSample(key, input, profile)
     total += trials
-    max = Math.max(trials, max)
+    attempts.push(trials)
+    if (sig === null) {
+      assert.equal(trials, attemptLimit)
+      continue
+    }
     assert.equal(sig.length, 3309)
-    assert(verify(null, frame(input, bits), key.publicKey, sig))
+    assert(verify(null, frame(input, profile), key.publicKey, sig))
     verified++
-    if (!bits) continue
-    assert.deepEqual(receive(key.publicKey, sig, bits), input)
+    if (!profile) continue
+    assert.deepEqual(receive(key.publicKey, sig, profile), input)
     const altered = Buffer.from(sig)
     altered[48] ^= 1
     const changed = Buffer.from(sig)
     changed[50] ^= 8
     const wrong = Buffer.from(input)
     wrong[0] ^= 1
-    assert.equal(verify(null, frame(wrong, bits), key.publicKey, sig), false)
-    assert.equal(receive(key.publicKey, altered, bits), null)
-    assert.equal(receive(key.publicKey, changed, bits), null)
-    assert.equal(receive(key.publicKey, sig, 3 - bits), null)
-    assert.equal(receive(keys[(n + 1) % keys.length].publicKey, sig, bits), null)
-    negatives += 5
+    assert.equal(verify(null, frame(wrong, profile), key.publicKey, sig), false)
+    assert.equal(receive(key.publicKey, altered, profile), null)
+    assert.equal(receive(key.publicKey, changed, profile), null)
+    assert.equal(receive(keys[(n + 1) % keys.length].publicKey, sig, profile), null)
+    negatives += 4
+    for (const other of tested) {
+      if (!other || other === profile) continue
+      assert.equal(receive(key.publicKey, sig, other), null)
+      negatives++
+    }
   }
+  assert(verified > 0)
+  attempts.sort((a, b) => a - b)
   return {
-    bits, recoveredBytes: bits ? length : 0, verified,
-    recovered: bits ? verified : 0, negativeChecks: negatives,
-    meanIterations: total / verified, maxIterations: max
+    profile, recoveredBytes: profile ? bytes : 0, requests, verified,
+    exhausted: requests - verified, negativeChecks: negatives,
+    meanIterations: total / requests, p95: attempts[Math.ceil(requests * 0.95) - 1],
+    maxIterations: attempts.at(-1)
   }
 }
 
-console.log('ML-DSA-65 interval experiment. Five disposable keys. No security claim.')
-console.log('Mode 0 is the full-range control. Iterations count signing loop passes.')
-const keys = Array.from({length: 5}, () => makeKey())
-console.table([0, 1, 2].map(bits => run(bits, keys)))
-
+const mode = process.argv[2]
+assert(process.argv.length <= 3 && [undefined, '--413', '--study', '--codec'].includes(mode),
+  'Run without arguments or with --413, --study or --codec')
+checkCodec()
+if (mode === '--codec') {
+  console.log('All three profile codecs passed.')
+} else {
+  const study = mode === '--study'
+  const modes = study ? [2, 6] : mode === '--413' ? [0, 1, 2, 6] : [0, 1, 2]
+  const keys = Array.from({length: study ? 20 : 5}, () => makeKey())
+  console.log('ML-DSA-65 interval experiment.', keys.length, 'disposable keys. No security claim.')
+  console.log('Mode 0 is the full-range control. Iterations include exhausted requests.')
+  console.table(modes.map(profile => run(profile, keys, study ? 2000 : 200, study ? [1, 2, 6] : modes)))
+}

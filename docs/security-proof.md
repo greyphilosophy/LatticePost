@@ -2,7 +2,7 @@
 
 **Research draft · 16 December 2026 · version 1**
 
-Scope: [the two recovery profiles](../ML-DSA-65-intervals.mjs) with ideal randomness and an ideal challenge hash. This is a mathematical argument for review. The [Lean guide](../proofs/README.md) identifies the parts checked by machine. The full argument still needs independent review and formal verification.
+Scope: [the three recovery profiles](../ML-DSA-65-intervals.mjs) with ideal randomness and an ideal challenge hash. This is a mathematical argument for review. The [Lean guide](../proofs/README.md) identifies the parts checked by machine. The full argument still needs independent review and formal verification.
 
 ## Results at a glance
 
@@ -23,16 +23,19 @@ Use [FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), algorithms 6–8 and 35�
 
 * $R=\mathbb F_q[X]/(X^{256}+1)$, $q=8{,}380{,}417$. All bounds on ring elements use centered coefficient representatives. There are $n=1280$ response coefficients and 1536 commitment coefficients.
 * In the **expanded-key model**, sample $A$ uniformly in $R^{6\times5}$. Sample $s_1\in R^5,s_2\in R^6$ independently with each coefficient uniform on the nine integers from $-4$ through $4$. Set $t=As_1+s_2=8192t_1+t_0$ using Power2Round, so $\|t_0\|_\infty\le4096$. Publish $A,t_1$ and an independent 32-byte label $\rho$ used in the public-key encoding. The model supplies $A$ directly in place of ExpandA. The proofs even allow revealing $t$ at setup. Knowledge of $t$ is **not** assumed obtainable from $t_1$ alone.
-* A message $m=(b,M)$ has $b\in\{1,2\}$ and exactly $160b$ payload bytes. Let $P(m)$ be the code's injective `frame`, including the profile and fixed ASCII domain label, distinct from $\rho$. With empty FIPS context, let $\mu=G(tr\parallel 00\,00\parallel P(m))$ be the 64-byte digest, where $tr$ hashes the encoded $(\rho,t_1)$ and each 00 is a zero byte. Let $E$ be the injective 768-byte encoding of 1536 base-16 digits.
+* A message $m=(b,M)$ has $b\in\{1,2,6\}$ and respectively 160, 320 or 413 payload bytes. Let $P(m)$ be the code's injective `frame`, including the profile and fixed ASCII domain label, distinct from $\rho$. With empty FIPS context, let $\mu=G(tr\parallel 00\,00\parallel P(m))$ be the 64-byte digest, where $tr$ hashes the encoded $(\rho,t_1)$ and each 00 is a zero byte. Let $E$ be the injective 768-byte encoding of 1536 base-16 digits.
 * $H$ is an independent uniformly random function from 832-byte strings to 48-byte seeds. A public total map $F$ takes such a seed to a signed weight-49 challenge with coefficients in $\{-1,0,1\}$. Set $C=H(\mu\parallel E(w))$, $c=F(C)$. The other functions, including $G$, the public-key hash and $F$, are fixed public functions or independent public oracles. They do not call $H$. No uniformity of $F(C)$ is needed through section 7. All reductions have the same auxiliary functions and account for their evaluation. Public algorithms are available coherently in the quantum model.
 * Put $\gamma=261888$, $\alpha=2\gamma$, $\beta=196=49\cdot4$. Then $q=16\alpha+1$ and $\|cs_i\|_\infty\le\beta$ by negacyclic convolution. Write $D,L$ for HighBits and LowBits.
 
-For each coordinate read the payload symbols least significant bits first. Its symbol $j$ chooses the $j$th integer interval, numbered from zero.
+Read the little-endian payload integer as 1,280 digits in base 2, 4 or 6 respectively, least significant digit first. Its symbol $j$ chooses the $j$th integer interval, numbered from zero.
 
 | $b$ | Target intervals in order | Width $W$ | Mask width $S=W+392$ |
 | --- | --- | ---: | ---: |
 | 1 | $[-524091,-1]$, $[1,524091]$ | 524091 | 524483 |
 | 2 | $[-524090,-262046]$, $[-262045,-1]$, $[1,262045]$, $[262046,524090]$ | 262045 | 262437 |
+| 6 | $[-524091,-349395]$, $[-349394,-174698]$, $[-174697,-1]$, $[1,174697]$, $[174698,349394]$, $[349395,524091]$ | 174697 | 175089 |
+
+Profile 6 rejects any decoded integer at least $256^{413}$ before verification. [SixCodec.lean](../proofs/SixCodec.lean) proves the base-six integer round trip and uniqueness for 1,280 valid digits. The abstract Lean game allows all six-symbol words. A byte-level strategy restricts its requests to canonical words and can win only on a canonical word. Extend the digest to the unused words arbitrarily for the simulation. When using the forgery comparison, a strategy can discard an invalid final word before submitting it, or submit a fixed out-of-bound response instead. No winning event then uses that extension. The correspondence to the JavaScript byte operations remains outside Lean.
 
 Let $B_m$ be the product of the selected intervals and $Y_m$ its expansion by $\beta$ on each side in each coordinate. One attempt draws $y$ uniformly in $Y_m$, sets $w=D(Ay)$ and derives $C,c$ as above. Compute
 
@@ -49,7 +52,7 @@ $$
 
 Return $(C,z,h)$ on success. Otherwise use fresh independent coins. After 512 unsuccessful attempts return $\bot$. The classical signing oracle returns the attempt count with either outcome. Only the count and result are observable. Masks, reasons for rejection, partial loops and timing stay private.
 
-**Recovery** decodes the profile's intervals from the transmitted $z$, rejects gaps, and runs the standard verification checks on the recovered frame with the supplied $A$ in place of ExpandA($\rho$). The public algorithm has a fixed profile input. A forgery may choose either profile. Decode only canonical signatures, checking all standard bounds and hints. The verifier checks $C=H(\mu\parallel E(w'))$ with
+**Recovery** decodes the profile's intervals from the transmitted $z$, rejects gaps and unused codewords, and runs the standard verification checks on the recovered frame with the supplied $A$ in place of ExpandA($\rho$). The public algorithm has a fixed profile input. A forgery may choose any profile. Decode only canonical signatures, checking all standard bounds and hints. The verifier checks $C=H(\mu\parallel E(w'))$ with
 
 $$
 w'=\operatorname{UseHint}(h,Az-8192ct_1).
@@ -98,10 +101,10 @@ An implementation of the reduction keeps a classical override dictionary, with t
 
 $$
 \mathbb E_A\epsilon(A)\le
-e=\sqrt{2\left(p_0^6+262437^{-5}\right)^{256}} < 2^{-2303}.
+e=\sqrt{3\left(p_0^6+175089^{-5}\right)^{256}} < 2^{-2303}.
 $$
 
-**Proof.** For two independent masks in a fixed box let $\Delta=y-y'$. Translation cancels, so its law depends only on $b$. Equal high digits imply that every centered coefficient of $A\Delta$ has absolute value at most $2\gamma$. The widest rounding cell has $2\gamma+1$ consecutive residues on the circle. Write $D_b(A)$ for this proximity probability. Each point mass squared is at most the collision probability and hence at most $D_b(A)$. Thus $\epsilon(A)^2\le D_1(A)+D_2(A)$ even if $m$ is chosen after seeing $A$.
+**Proof.** For two independent masks in a fixed box let $\Delta=y-y'$. Translation cancels, so its law depends only on $b$. Equal high digits imply that every centered coefficient of $A\Delta$ has absolute value at most $2\gamma$. The widest rounding cell has $2\gamma+1$ consecutive residues on the circle. Write $D_b(A)$ for this proximity probability. Each point mass squared is at most the collision probability and hence at most $D_b(A)$. Thus $\epsilon(A)^2\le D_1(A)+D_2(A)+D_6(A)$ even if $m$ is chosen after seeing $A$.
 
 Each coefficient of $\Delta$ has maximum atom $1/S$ modulo $q$, independently across coefficients. In the invertible number theoretic transform (NTT), fix $d$ positions at which all five polynomials vanish. Per polynomial the corresponding $d$ linear constraints have rank $d$. Fixing nonpivot variables determines the pivot variables. Independence gives probability at most $S^{-5d}$ for these simultaneous zeros.
 
@@ -113,7 +116,7 @@ $$
 =(p_0^6+S^{-5})^{256}.
 $$
 
-Use the smaller width for both profiles and Jensen's inequality. This is an average over setup of a worst-case conditional bound. It is not a claim about the entropy of a particular random generator. $\square$
+Use the smallest width for all three profiles and Jensen's inequality. This is an average over setup of a worst-case conditional bound. It is not a claim about the entropy of a particular random generator. $\square$
 
 ## 5. The simulation theorem and its classical proof
 
@@ -316,7 +319,7 @@ See the [128-bit security assessment](security-budget.md) for the exact Module-S
 ## 9. Boundaries of the claim
 
 * **Exact source versus model.** Section 2 applies to the ideal arithmetic of the interval checks for fixed functions. Sections 3–8 idealize the challenge hash. Even the classical proof programs that oracle. The prototype uses concrete SHAKE, seed-based key expansion and an operating-system random generator. The uniform-matrix average in section 4 cannot be inferred from the length of a public seed. The [seeded-model appendix](seeded-model.md) accounts for key expansion and finite draws under extra ideal-oracle assumptions. Replacing concrete primitives by ideal ones remains an assumption.
-* **Oracle separation.** In the supplied two profiles the SHAKE256 inputs for key material, challenge expansion, secret expansion, message digest, commitment hash and public-key hash have lengths 34, 48, 66, 263 or 423, 832 and 1952 bytes, respectively. Different lengths are distinct inputs to an ideal XOF. The model treats the 832-byte role separately. Other protocols under the same key or additional input formats require new analysis.
+* **Oracle separation.** In the three profiles the SHAKE256 inputs for key material, challenge expansion, secret expansion, message digest, commitment hash and public-key hash have lengths 34, 48, 66, 263, 423 or 516, 832 and 1952 bytes, respectively. Different lengths are distinct inputs to an ideal XOF. The model treats the 832-byte role separately. Other protocols under the same key or additional input formats require new analysis.
 * **Failure and leakage.** The 512-attempt failure is modeled and can be visible. We give no availability bound for all keys and messages. The appendix treats extra buffer failures separately. Reuse of randomness, faults, elapsed time, memory access, per-coefficient aborts and disclosure of rejected samples are outside the model. The JavaScript test driver uses variable-time branches and floating-point storage. Its masks lack the standard hedged derivation.
 * **Other goals.** This does not address strong unforgeability, multi-user or cross-protocol use, confidentiality, anonymity, trust in the public key or formal standards compliance. The payload is public. The proof does not assign the implementation a post-quantum security level.
 

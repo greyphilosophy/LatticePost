@@ -4,7 +4,7 @@ import Counts
 /-!
 Section 4 of docs/security-proof.md. The main statement, pointMass, is
 conditional on the two fields of ProjectionBounds. The source denominator
-uses the smaller of the two mask widths. No floating point arithmetic is used.
+uses the smallest of the three mask widths. No floating point arithmetic is used.
 -/
 namespace LatticePost
 namespace PointMass
@@ -82,8 +82,8 @@ theorem translated (xs : List X) (image : X → Image) (shift target : Image) :
     · simp
   · simp
 
-/-- A shift of either profile has no duplicate residues within a coordinate. -/
-theorem slotResidue (b : Bool) (i j : Slot (width b) 196) (d : Int)
+/-- A shift of any profile has no duplicate residues within a coordinate. -/
+theorem slotResidue (b : Profile) (i j : Slot (width b) 196) (d : Int)
     (eq : (i.val + d) % 8380417 = (j.val + d) % 8380417) : i = j := by
   have := i.property
   have := j.property
@@ -92,21 +92,21 @@ theorem slotResidue (b : Bool) (i j : Slot (width b) 196) (d : Int)
 
 /- Integer version of the estimate in §4. Each NTT position concerns
    five mask components and six matrix rows. -/
-def s : Nat := 262437^5
+def s : Nat := 175089^5
 def q : Nat := 8380417^6
 def r : Nat := (4*261888+1)^6
 def num : Nat := (q + r*s)^256
 def den : Nat := (q*s)^256
 
 set_option exponentiation.threshold 5000 in
-theorem numeric : (2^2303 : Nat)^2 * (2*num) < den := by decide +kernel
+theorem numeric : (2^2303 : Nat)^2 * (3*num) < den := by decide +kernel
 
 set_option exponentiation.threshold 5000 in
 /-- The *estimate* in §4 cannot by itself certify one more binary digit.
     This lower bound concerns the formula, not the true point mass. -/
-theorem numericLimit : den ≤ (2^2304 : Nat)^2 * (2*num) := by decide +kernel
+theorem numericLimit : den ≤ (2^2304 : Nat)^2 * (3*num) := by decide +kernel
 
-theorem maskSize (b : Bool) : 262437 ≤ width b + 2*196 := by
+theorem maskSize (b : Profile) : 175089 ≤ width b + 2*196 := by
   cases b <;> decide
 
 variable {K Y : Type}
@@ -137,38 +137,39 @@ theorem closeTotal (ks : List K) (b : Box K X) (bounds : ProjectionBounds ks b) 
   rw [pairLength] at h
   exact h
 
-/-- Multiplying the hit count by the other draw count gives both profiles the
-    common denominator (#draws₁ × #draws₂). -/
-noncomputable def chosen (a : Box K X) (b : Box K Y) (pick : K → Bool)
-    (shift target : K → Image) (k : K) : Nat :=
-  if pick k then mass b.draws (b.image k) (shift k) (target k) * a.draws.length
-  else mass a.draws (a.image k) (shift k) (target k) * b.draws.length
+variable {Z : Type}
 
-theorem selectedSquare (a : Box K X) (b : Box K Y) (pick : K → Bool)
-    (shift target : K → Image) (k : K) :
-    chosen a b pick shift target k ^ 2 ≤
-       proximity a k * b.draws.length^2 + proximity b k * a.draws.length^2 := by
+/-- Multiply each selected count by both unused sample counts. -/
+noncomputable def chosen (a : Box K X) (b : Box K Y) (c : Box K Z)
+    (pick : K → Profile) (shift target : K → Image) (k : K) : Nat :=
+  match pick k with
+  | .bytes160 => mass a.draws (a.image k) (shift k) (target k) * (b.draws.length*c.draws.length)
+  | .bytes320 => mass b.draws (b.image k) (shift k) (target k) * (a.draws.length*c.draws.length)
+  | .bytes413 => mass c.draws (c.image k) (shift k) (target k) * (a.draws.length*b.draws.length)
+
+theorem selectedSquare (a : Box K X) (b : Box K Y) (c : Box K Z)
+    (pick : K → Profile) (shift target : K → Image) (k : K) :
+    chosen a b c pick shift target k ^ 2 ≤
+       proximity a k * (b.draws.length*c.draws.length)^2 +
+       proximity b k * (a.draws.length*c.draws.length)^2 +
+       proximity c k * (a.draws.length*b.draws.length)^2 := by
   unfold chosen
-  split
-  · rw [Nat.mul_pow]
-    exact Nat.le_trans (Nat.mul_le_mul_right _ (translated _ _ _ _)) (Nat.le_add_left _ _)
-  · rw [Nat.mul_pow]
-    exact Nat.le_trans (Nat.mul_le_mul_right _ (translated _ _ _ _)) (Nat.le_add_right _ _)
+  split <;> rw [Nat.mul_pow] <;>
+    apply Nat.le_trans (Nat.mul_le_mul_right _ (translated _ _ _ _)) <;>
+    unfold proximity <;> omega
 
 set_option exponentiation.threshold 5000 in
-/-- Conditional §4 bound. Divide both sides by the positive right side
-    and by 2^2303. The mean probability is strictly below 2^(-2303),
-    even for profile, payload translation and target chosen separately for
-    each matrix. This is an average over the matrix list, before rejection. -/
+/-- Strict §4 bound, with adaptive profile, translation and target. -/
 theorem pointMass (ks : List K) (nonempty : 0 < ks.length)
-    (a : Box K X) (b : Box K Y) (ha : ProjectionBounds ks a) (hb : ProjectionBounds ks b)
-    (pick : K → Bool) (shift target : K → Image) :
-    total ks (chosen a b pick shift target) * 2^2303 <
-      ks.length * (a.draws.length * b.draws.length) := by
-  exact strictAverage (Nat.mul_pos nonempty (Nat.mul_pos a.positive b.positive))
-    (twoProfiles ks _ _ den num (proximity a) (proximity b) _
-      (closeTotal ks a ha) (closeTotal ks b hb) (selectedSquare a b pick shift target))
-    numeric
+    (a : Box K X) (b : Box K Y) (c : Box K Z)
+    (ha : ProjectionBounds ks a) (hb : ProjectionBounds ks b) (hc : ProjectionBounds ks c)
+    (pick : K → Profile) (shift target : K → Image) :
+    total ks (chosen a b c pick shift target) * 2^2303 <
+      ks.length * (a.draws.length * (b.draws.length*c.draws.length)) := by
+  exact strictAverage (Nat.mul_pos nonempty (Nat.mul_pos a.positive (Nat.mul_pos b.positive c.positive)))
+    (threeProfiles ks _ _ _ den num (proximity a) (proximity b) (proximity c) _
+      (closeTotal ks a ha) (closeTotal ks b hb) (closeTotal ks c hc)
+      (selectedSquare a b c pick shift target)) numeric
 
 #print axioms digitDistance
 #print axioms hintDistance

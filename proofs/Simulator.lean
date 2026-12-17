@@ -152,8 +152,10 @@ def honest (a : Matrix) (sk : Secrets) (f : Expand) :
     Rules Input Seeds Draws Request Signature where
   point := input a
   check msg d v :=
-    if msg.two then check (w := 262045) a sk f msg.lo d.2 v
-    else check (w := 524091) a sk f msg.lo d.1 v
+    match msg.profile with
+    | .bytes160 => check (w := 524091) a sk f msg.lo d.1 v
+    | .bytes320 => check (w := 262045) a sk f msg.lo d.2.1 v
+    | .bytes413 => check (w := 174697) a sk f msg.lo d.2.2 v
 
 def commit (v : Seeds) (h : Oracle) : Option (Input × Signature) → Option Signature × Oracle
   | none => (none,h)
@@ -164,16 +166,20 @@ def commit (v : Seeds) (h : Oracle) : Option (Input × Signature) → Option Sig
 def simulate (a : Matrix) (t : Full) (f : Expand) : Step Input Seeds Draws Request Signature :=
   fun msg d v h =>
     let rest := post a t f msg.mu
-    commit v h (if msg.two then simulator msg.lo rest (tape (w := 262045) d.2 v)
-      else simulator msg.lo rest (tape (w := 524091) d.1 v))
+    commit v h (match msg.profile with
+      | .bytes160 => simulator msg.lo rest (tape (w := 524091) d.1 v)
+      | .bytes320 => simulator msg.lo rest (tape (w := 262045) d.2.1 v)
+      | .bytes413 => simulator msg.lo rest (tape (w := 174697) d.2.2 v))
 
 def slide (sk : Secrets) (f : Expand) (p : Draws × Seeds) : Draws × Seeds :=
   let s := displacement sk f p.2
-  ((move (w := 524091) s p.1.1,move (w := 262045) s p.1.2),p.2)
+  ((move (w := 524091) s p.1.1,move (w := 262045) s p.1.2.1,
+    move (w := 174697) s p.1.2.2),p.2)
 
 def unslide (sk : Secrets) (f : Expand) (p : Draws × Seeds) : Draws × Seeds :=
   let s := displacement sk f p.2
-  ((undo (w := 524091) s p.1.1,undo (w := 262045) s p.1.2),p.2)
+  ((undo (w := 524091) s p.1.1,undo (w := 262045) s p.1.2.1,
+    undo (w := 174697) s p.1.2.2),p.2)
 
 theorem unslideSlide (sk : Secrets) (f : Expand) (p : Draws × Seeds) :
     unslide sk f (slide sk f p) = p := by
@@ -194,9 +200,10 @@ theorem stepEq (a : Matrix) (sk : Secrets) (f : Expand) (msg : Request)
   unfold fresh
   rw [commitEq]
   simp only [honest,input,simulate,slide]
-  cases e : msg.two <;> simp only [Bool.false_eq_true, if_false, if_true]
+  cases msg.profile
   · exact congrArg (commit p.2 h) (profileEq (w := 524091) a sk f msg.lo msg.mu p.1.1 p.2)
-  · exact congrArg (commit p.2 h) (profileEq (w := 262045) a sk f msg.lo msg.mu p.1.2 p.2)
+  · exact congrArg (commit p.2 h) (profileEq (w := 262045) a sk f msg.lo msg.mu p.1.2.1 p.2)
+  · exact congrArg (commit p.2 h) (profileEq (w := 174697) a sk f msg.lo msg.mu p.1.2.2 p.2)
 
 
 abbrev Test := Play Input Seeds Request Signature

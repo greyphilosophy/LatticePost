@@ -141,7 +141,9 @@ theorem maskRank (hw : w ≤ 8380417) : MaskRank (zeros (w := w)) := by
 
 theorem maskRank160 : MaskRank (zeros (w := 524483)) := maskRank (by decide)
 theorem maskRank320 : MaskRank (zeros (w := 262437)) := maskRank (by decide)
+theorem maskRank413 : MaskRank (zeros (w := 175089)) := maskRank (by decide)
 
 #print axioms maskRank160
 #print axioms maskRank320
+#print axioms maskRank413
 end LatticePost.Transform

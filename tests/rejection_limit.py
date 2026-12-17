@@ -3,7 +3,7 @@
 from collections import Counter
 from fractions import Fraction
 from itertools import product
-from math import prod
+from math import comb, factorial, prod
 import unittest
 
 
@@ -93,6 +93,45 @@ class Limits(unittest.TestCase):
         overlap = Fraction(intersections, len(boxes)**2 * width**3)
         marginal = sum((width - abs(sum(xs)))**2 for xs in product(range(-1, 2), repeat=4))
         self.assertLessEqual(overlap**2, Fraction(marginal, 3**4 * width**2)**3)
+
+    def test_centered_targets(self):
+        # docs/rejection-limit.md, section 4. Exact lower bounds on the
+        # expected log likelihood and its exponential, no floating point.
+        counts = sum_counts(WEIGHT)
+        mean_abs = Fraction(sum(abs(j)*k for j, k in counts.items()), 9**WEIGHT)
+        second = Fraction(sum(j*j*k for j, k in counts.items()), 9**WEIGHT)
+        self.assertEqual(second, Fraction(980, 3))
+        k = 860
+        fair = Fraction(sum(comb(N, i) for i in range(k, N+1)), 2**N)
+        self.assertGreater(fair, Fraction(1, 2**116))
+        eps = Fraction(1, 2**128)
+        # The cosine law is at least 7/4 times uniform near the center.
+        cosine_floor = 2 - (Fraction(22, 7)*BETA/1024)**2 / 2
+        self.assertGreaterEqual(cosine_floor / 2048, Fraction(7, 4*W))
+        for factor, ratio, denom, percent in [
+            (1, 398, 397, Fraction(73, 100)),
+            (Fraction(7, 4), 25000, 24990, Fraction(21, 1000))
+        ]:
+            slope = Fraction(2, W) * factor
+            x_max = slope * BETA
+            self.assertLess(x_max, 1)
+            log_lower = (2*k-N)*slope*mean_abs - (
+                k + (N-k)/(1-x_max)) * slope**2 * second / 2
+            self.assertGreater(log_lower, 0)
+            self.assertGreater(sum(log_lower**i / factorial(i) for i in range(41)), ratio)
+            self.assertLess((1 + eps / fair) / ratio + eps, Fraction(1, denom))
+            self.assertLess(1 - Fraction(denom-1, denom)**512, percent)
+
+    def test_sign_event(self):
+        # Check the fair tie convention and the centered lower bound on
+        # tiny symmetric unimodal laws. Doubled weights avoid rounding.
+        for weights in ((1, 1, 1), (3, 2, 1), (5, 0, 0)):
+            mass = {x: weights[abs(x)] for x in range(-2, 3)}
+            total = sum(mass.values())
+            for d in range(-2, 3):
+                score = sum(count * (1 + ((z-d)*d < 0) - ((z-d)*d > 0))
+                            for z, count in mass.items())
+                self.assertGreaterEqual(Fraction(score, total), 1 + Fraction(2*abs(d), 5))
 
     def test_one_unit_relaxation(self):
         counts = sum_counts(WEIGHT)

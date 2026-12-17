@@ -66,32 +66,36 @@ theorem hitsEq (a : Matrix) (lo : Vec 1280) (target : Image) (hw : 0 < w) :
   funext x
   simp only [translatedHigh]
 
-/-- Common denominator for the two profiles, as in PointMass.chosen. -/
-noncomputable def selected (pick : Matrix → Bool) (lo : Matrix → Vec 1280)
+/-- Common denominator for the three profiles, as in PointMass.chosen. -/
+noncomputable def selected (pick : Matrix → Profile) (lo : Matrix → Vec 1280)
     (target : Matrix → Image) (a : Matrix) : Nat :=
-  if pick a then hits 262437 a (lo a) (target a) * 524483^1280
-  else hits 524483 a (lo a) (target a) * 262437^1280
+  match pick a with
+  | .bytes160 => hits 524483 a (lo a) (target a) * (262437^1280 * 175089^1280)
+  | .bytes320 => hits 262437 a (lo a) (target a) * (524483^1280 * 175089^1280)
+  | .bytes413 => hits 175089 a (lo a) (target a) * (524483^1280 * 262437^1280)
 
 private theorem boxLength (hw : 0 < w) : (box w hw).draws.length = w^1280 :=
   (tuples 1280 w).size
 
-theorem selectedEq (pick : Matrix → Bool) (lo : Matrix → Vec 1280)
+theorem selectedEq (pick : Matrix → Profile) (lo : Matrix → Vec 1280)
     (target : Matrix → Image) :
     selected pick lo target =
-      chosen (box 524483 (by decide)) (box 262437 (by decide)) pick
+      chosen (box 524483 (by decide)) (box 262437 (by decide)) (box 175089 (by decide)) pick
         (fun a => image a (start (lo a))) target := by
   funext a
   unfold selected chosen
-  rw [boxLength, boxLength, hitsEq a (lo a) (target a) (by decide : 0 < 262437),
+  rw [boxLength, boxLength, boxLength, hitsEq a (lo a) (target a) (by decide : 0 < 175089),
+    hitsEq a (lo a) (target a) (by decide : 0 < 262437),
     hitsEq a (lo a) (target a) (by decide : 0 < 524483)]
+  cases pick a <;> rfl
 
 /-- Section 4 for direct input intervals. The caller may choose the profile,
     the lower endpoint of every interval and the desired high digits as
     arbitrary functions of the expanded matrix. All mask offsets are uniform. -/
-theorem intervalPointMass (pick : Matrix → Bool) (lo : Matrix → Vec 1280)
+theorem intervalPointMass (pick : Matrix → Profile) (lo : Matrix → Vec 1280)
     (target : Matrix → Image) :
     total (tuples 7680 8380417).xs (selected pick lo target) * 2^2303 <
-      8380417^7680 * (524483^1280 * 262437^1280) := by
+      8380417^7680 * (524483^1280 * (262437^1280 * 175089^1280)) := by
   rw [selectedEq]
   exact expandedPointMass _ _ _
 

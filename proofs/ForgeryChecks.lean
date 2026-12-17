@@ -9,24 +9,24 @@ set_option exponentiation.threshold 30000
 
 namespace Checks
 
-def ones (b : Bool) : Frame :=
+def ones (b : Profile) : Frame :=
   ⟨b,fun _ => half b,fun _ => by cases b <;> simp [half]⟩
 
 def sample (v : Seeds) : Signature := (v,fun _ => 1,fun _ => false)
 
-/-- The same response decodes to different messages in the two profiles. -/
+/-- The same response decodes to different messages in all three profiles. -/
 theorem profiles (v : Seeds) :
-    (∀ b, decode b (sample v).2.1 = some (ones b)) ∧ ones false ≠ ones true := by
+    (∀ b, decode b (sample v).2.1 = some (ones b)) ∧ ones .bytes160 ≠ ones .bytes413 := by
   constructor
   · intro b
     apply decodeBox (ones b)
     intro i
     cases b <;> simp [origin,ones,half,sample,width]
   · intro e
-    have : false = true := congrArg Frame.two e
+    have : Profile.bytes160 = .bytes413 := congrArg Frame.profile e
     contradiction
 
-theorem zeroGap (b : Bool) : decode b (fun _ => 0) = none := by
+theorem zeroGap (b : Profile) : decode b (fun _ => 0) = none := by
   unfold decode
   split
   · rename_i h
@@ -69,22 +69,22 @@ private theorem small (v : Seeds) : ResponseBound (sample v).2.1 := by
 theorem sameDigest (a : Matrix) (b : Relation) (f : Expand) (mu : Digest)
     (v : Seeds) (base : Oracle) :
     let result := fun e =>
-      grade a (neg b) f (fun _ => mu) e [ones false] (ones true) (sample v) v
+      grade a (neg b) f (fun _ => mu) e [ones .bytes160] (ones .bytes413) (sample v) v
     result .forgery = true ∧ result .collision = true ∧ result (.target b base) = false := by
   have ne := (profiles v).2
-  have win : Win [ones false] (ones true) (sample v) v :=
+  have win : Win [ones .bytes160] (ones .bytes413) (sample v) v :=
     ⟨by simp [Ne.symm ne],small v,weight v,rfl⟩
-  have col : Collision (fun _ => mu) (ones false,ones true) := ⟨ne,rfl⟩
+  have col : Collision (fun _ => mu) (ones .bytes160,ones .bytes413) := ⟨ne,rfl⟩
   simp [grade,win,evidence,matching,judge,col]
 
 /-- A fixed oracle returning the submitted seed makes the fresh branch
     attainable. The self-target equation is checked against that oracle. -/
 theorem noHistory (a : Matrix) (b : Relation) (f : Expand) (d : DigestFn) (v : Seeds) :
-    let result := fun e => grade a (neg b) f d e [] (ones true) (sample v) v
+    let result := fun e => grade a (neg b) f d e [] (ones .bytes413) (sample v) v
     result .forgery = true ∧ result .collision = false ∧
       result (.target b (fun _ => v)) = true := by
-  have win : Win [] (ones true) (sample v) v := ⟨by simp,small v,weight v,rfl⟩
-  have ok := targetOfCheck a b f (d (ones true)) (sample v) (fun _ => v) (small v) rfl
+  have win : Win [] (ones .bytes413) (sample v) v := ⟨by simp,small v,weight v,rfl⟩
+  have ok := targetOfCheck a b f (d (ones .bytes413)) (sample v) (fun _ => v) (small v) rfl
   simp [grade,win,evidence,matching,judge,ok]
 
 /-- A fresh decoded frame cannot compensate for either a wrong seed

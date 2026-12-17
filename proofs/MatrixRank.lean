@@ -256,6 +256,7 @@ theorem matrixRank (hw : 0 < w) : MatrixRank (box w hw) := by
 
 theorem matrixRank160 : MatrixRank (box 524483 (by decide)) := matrixRank (by decide)
 theorem matrixRank320 : MatrixRank (box 262437 (by decide)) := matrixRank (by decide)
+theorem matrixRank413 : MatrixRank (box 175089 (by decide)) := matrixRank (by decide)
 
 set_option exponentiation.threshold 8000 in
 private theorem drawsEq (hw : 0 < w) : (box w hw).draws = (tuples 1280 w).xs := rfl
@@ -264,20 +265,22 @@ private theorem boxRank (hw : 0 < w) (lt : w ≤ 8380417) :
     MaskRank (box w hw).zeros := maskRank lt
 
 set_option exponentiation.threshold 8000 in
-/-- The strict §4 estimate for the two concrete boxes. Uniform expanded NTT
+/-- The strict §4 estimate for the three concrete boxes. Uniform expanded NTT
     matrices and uniform independent offsets are enumerated by the theorem.
     Profile choice, translation and target may depend on the entire matrix. -/
-theorem expandedPointMass (pick : Matrix → Bool) (shift target : Matrix → Image) :
+theorem expandedPointMass (pick : Matrix → Profile) (shift target : Matrix → Image) :
     total (tuples 7680 8380417).xs
-      (chosen (box 524483 (by decide)) (box 262437 (by decide)) pick shift target)
-        * 2^2303 < 8380417^7680 * (524483^1280 * 262437^1280) :=
-  pointMassFromRanks (box 524483 (by decide)) (box 262437 (by decide))
-    (drawsEq _) (drawsEq _) (boxRank _ (by decide)) matrixRank160
+      (chosen (box 524483 (by decide)) (box 262437 (by decide)) (box 175089 (by decide)) pick shift target)
+        * 2^2303 < 8380417^7680 * (524483^1280 * (262437^1280 * 175089^1280)) :=
+  pointMassFromRanks (box 524483 (by decide)) (box 262437 (by decide)) (box 175089 (by decide))
+    (drawsEq _) (drawsEq _) (drawsEq _) (boxRank _ (by decide)) matrixRank160
     (boxRank _ (by decide)) matrixRank320
+    (boxRank _ (by decide)) matrixRank413
     pick shift target
 
 #print axioms matrixRank160
 #print axioms matrixRank320
+#print axioms matrixRank413
 #print axioms expandedPointMass
 
 end LatticePost.Transform

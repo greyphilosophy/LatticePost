@@ -13,36 +13,36 @@ set_option exponentiation.threshold 30000
 
 /-- An injectively framed payload in symbol coordinates. -/
 structure Frame where
-  two : Bool
+  profile : Profile
   symbols : Vector
-  valid : ∀ i, 0 ≤ symbols i ∧ symbols i < 2 * half two
+  valid : ∀ i, 0 ≤ symbols i ∧ symbols i < 2 * half profile
 
 abbrev DigestFn := Frame → Digest
-abbrev Submission := Bool × Signature
+abbrev Submission := Profile × Signature
 
 def request (d : DigestFn) (m : Frame) : Request :=
-  ⟨m.two,fun i => origin m.two (m.symbols i),d m⟩
+  ⟨m.profile,fun i => origin m.profile (m.symbols i),d m⟩
 
-def decode (b : Bool) (z : Vector) : Option Frame :=
+def decode (b : Profile) (z : Vector) : Option Frame :=
   if h : ∀ i, z i ≠ 0 ∧ 0 ≤ symbol b (z i) ∧ symbol b (z i) < 2 * half b then
     some ⟨b,fun i => symbol b (z i),fun i => (h i).2⟩
   else none
 
 theorem decodeBox (m : Frame) (z : Vector)
-    (h : ∀ i, origin m.two (m.symbols i) ≤ z i ∧
-      z i < origin m.two (m.symbols i) + (width m.two : Int)) :
-    decode m.two z = some m := by
+    (h : ∀ i, origin m.profile (m.symbols i) ≤ z i ∧
+      z i < origin m.profile (m.symbols i) + (width m.profile : Int)) :
+    decode m.profile z = some m := by
   have e := fun i => recoverSymbol _ _ _ (m.valid i) (h i)
-  have ok : ∀ i, z i ≠ 0 ∧ 0 ≤ symbol m.two (z i) ∧ symbol m.two (z i) < 2 * half m.two := by
+  have ok : ∀ i, z i ≠ 0 ∧ 0 ≤ symbol m.profile (z i) ∧ symbol m.profile (z i) < 2 * half m.profile := by
     intro i
     rw [(e i).2.2.2]
     exact ⟨(e i).1,m.valid i⟩
   rw [decode,dif_pos ok]
-  have es : (fun i => symbol m.two (z i)) = m.symbols := funext fun i => (e i).2.2.2
+  have es : (fun i => symbol m.profile (z i)) = m.symbols := funext fun i => (e i).2.2.2
   congr
 
-theorem decodedBox (b : Bool) (z : Vector) (m : Frame) (h : decode b z = some m) :
-    m.two = b ∧ ∀ i, origin b (m.symbols i) ≤ z i ∧
+theorem decodedBox (b : Profile) (z : Vector) (m : Frame) (h : decode b z = some m) :
+    m.profile = b ∧ ∀ i, origin b (m.symbols i) ≤ z i ∧
       z i < origin b (m.symbols i) + (width b : Int) := by
   unfold decode at h
   split at h
@@ -51,7 +51,7 @@ theorem decodedBox (b : Bool) (z : Vector) (m : Frame) (h : decode b z = some m)
     refine ⟨rfl,?_⟩
     intro i
     have hi := hz i
-    cases b <;> simp only [origin,symbol,width,half,Bool.false_eq_true,if_false,if_true] at hi ⊢ <;>
+    cases b <;> simp only [origin,symbol,width,half] at hi ⊢ <;>
       split at hi <;> split <;> (try split) <;> omega
   · contradiction
 

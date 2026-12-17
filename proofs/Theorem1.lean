@@ -15,7 +15,7 @@ noncomputable section
 /-- Closed classical theorem at the attempt level. No simulator equality,
     point-mass, or oracle locality hypotheses remain. -/
 def claimed (diff size cost : Nat) : Prop :=
-  0 < size ∧ diff ≤ size ∧ diff^2 * den ≤ (size*cost)^2 * (2*num)
+  0 < size ∧ diff ≤ size ∧ diff^2 * den ≤ (size*cost)^2 * (3*num)
 
 def actual (sk : Matrix → Secrets) (f : Matrix → Expand) (p : Matrix → Test) (t : Nat) :=
   wins (fun a => real (honest a (sk a) (f a))) p t
@@ -150,7 +150,7 @@ theorem mixing {A : Type} (xs : List A) (pos : 0 < xs.length)
   apply Nat.le_trans (Nat.mul_le_mul_right den (Nat.pow_le_pow_left triangle' 2))
   apply Nat.le_trans (Nat.mul_le_mul_right den (squareSum xs δ))
   rw [Nat.mul_assoc, scale]
-  have all := sumBound xs (fun x => δ x ^ 2 * den) ((size*cost)^2*(2*num))
+  have all := sumBound xs (fun x => δ x ^ 2 * den) ((size*cost)^2*(3*num))
     (fun x hx => (bound x hx).2.2)
   apply Nat.le_trans (Nat.mul_le_mul_left xs.length all)
   apply Nat.le_of_eq
@@ -174,7 +174,7 @@ theorem classicalSimulation (worlds : List Environment) (positive : 0 < worlds.l
 theorem numericalCorollary {diff size cost : Nat} (h : claimed diff size cost) :
     diff * 2^2303 ≤ size * cost := by
   apply (Nat.pow_le_pow_iff_left (n := 2) (by decide)).mp
-  apply Nat.le_of_mul_le_mul_right (c := 2*num) _ (by decide +kernel)
+  apply Nat.le_of_mul_le_mul_right (c := 3*num) _ (by decide +kernel)
   rw [Nat.mul_pow, Nat.mul_assoc]
   exact Nat.le_trans (Nat.mul_le_mul_left _ (Nat.le_of_lt numeric)) h.2.2
 

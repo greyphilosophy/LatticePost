@@ -90,12 +90,12 @@ theorem sourceCountAt (width : Nat) (b : Box Matrix (Mask w)) (wide : width ≤ 
       exact size (h ▸ b.size p)
     simp only [bit, if_neg (no _), constant, Nat.mul_zero, Nat.zero_mul, Nat.zero_le]
 
-theorem sourceCount (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
+theorem sourceCount (b : Box Matrix (Mask w)) (wide : 175089 ≤ w)
     (uniform : b.draws = (tuples 1280 w).xs) (rankH : MaskRank b.zeros)
     (z : List Bool) :
     total (pairs b.draws) (fun p => bit (b.zeros p = z)) *
       weight s 1 z ≤ (pairs b.draws).length :=
-  sourceCountAt 262437 b wide uniform rankH z
+  sourceCountAt 175089 b wide uniform rankH z
 
 /-- Inside the proximity window, translation by 523776 is injective into
     the 1047553 residues numbered from zero. Outside, the code is arbitrary. -/
@@ -143,7 +143,7 @@ theorem matrixCount (b : Box Matrix (Mask w)) (rankH : MatrixRank b)
   exact Nat.le_trans (Nat.mul_le_mul_right (8380417^k) bound)
     (Nat.le_of_eq (discard 8380417 7680 k _ hk))
 
-theorem fromRanks (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
+theorem fromRanks (b : Box Matrix (Mask w)) (wide : 175089 ≤ w)
     (uniform : b.draws = (tuples 1280 w).xs)
     (masks : MaskRank b.zeros) (matrices : MatrixRank b) :
     ProjectionBounds (tuples 7680 8380417).xs b :=
@@ -153,22 +153,25 @@ theorem fromRanks (b : Box Matrix (Mask w)) (wide : 262437 ≤ w)
     MaskRank.lean and MatrixRank.lean discharge the coordinate conditions
     for the concrete transform model in expandedPointMass. -/
 theorem pointMassFromRanks
-    (a : Box Matrix (Mask 524483)) (b : Box Matrix (Mask 262437))
+    (a : Box Matrix (Mask 524483)) (b : Box Matrix (Mask 262437)) (c : Box Matrix (Mask 175089))
     (ua : a.draws = (tuples 1280 524483).xs) (ub : b.draws = (tuples 1280 262437).xs)
+    (uc : c.draws = (tuples 1280 175089).xs)
     (ma : MaskRank a.zeros) (ra : MatrixRank a)
     (mb : MaskRank b.zeros) (rb : MatrixRank b)
-    (pick : Matrix → Bool) (shift target : Matrix → Image) :
-    total (tuples 7680 8380417).xs (chosen a b pick shift target) * 2^2303 <
-      8380417^7680 * (524483^1280 * 262437^1280) := by
+    (mc : MaskRank c.zeros) (rc : MatrixRank c)
+    (pick : Matrix → Profile) (shift target : Matrix → Image) :
+    total (tuples 7680 8380417).xs (chosen a b c pick shift target) * 2^2303 <
+      8380417^7680 * (524483^1280 * (262437^1280 * 175089^1280)) := by
   have positive : 0 < (tuples 7680 8380417).xs.length := by
     rw [(tuples 7680 8380417).size]
     exact Nat.pow_pos (by decide)
-  have h := pointMass _ positive a b (fromRanks a (by decide) ua ma ra)
-    (fromRanks b (by decide) ub mb rb) pick shift target
+  have h := pointMass _ positive a b c (fromRanks a (by decide) ua ma ra)
+    (fromRanks b (by decide) ub mb rb) (fromRanks c (by decide) uc mc rc) pick shift target
   have ca := (congrArg List.length ua).trans (tuples 1280 524483).size
   have cb := (congrArg List.length ub).trans (tuples 1280 262437).size
+  have cc := (congrArg List.length uc).trans (tuples 1280 175089).size
   have productEq {a b c d : Nat} (e : a=b) (f : c=d) : a*c=b*d := by rw [e,f]
-  exact Nat.lt_of_lt_of_eq h (productEq (tuples 7680 8380417).size (productEq ca cb))
+  exact Nat.lt_of_lt_of_eq h (productEq (tuples 7680 8380417).size (productEq ca (productEq cb cc)))
 
 #print axioms sourceCountAt
 #print axioms sourceCount

@@ -3,7 +3,7 @@ import Translation
 
 /-!
 Concrete mask and commitment distributions for the classical theorem.
-Use one independent offset vector per profile and ignore the unused vector.
+Use one independent offset vector per profile and ignore the two unused vectors.
 This gives all adaptive histories the same finite denominator.
 -/
 namespace LatticePost.ClassicalGame
@@ -16,16 +16,16 @@ abbrev Digest := Tuple 64 256
 abbrev Digits := Tuple 1536 16
 abbrev Input := Digest × Digits
 abbrev Oracle := Table Input Seeds
-abbrev Draws := Mask 524483 × Mask 262437
+abbrev Draws := Mask 524483 × Mask 262437 × Mask 175089
 
 /-- Allow an arbitrary digest and arbitrary lower endpoints. This includes
     all framed messages and does not assume collision resistance. -/
 structure Request where
-  two : Bool
+  profile : Profile
   lo : Vec 1280
   mu : Digest
 
-def draws := product (tuples 1280 524483) (tuples 1280 262437)
+def draws := product (tuples 1280 524483) (product (tuples 1280 262437) (tuples 1280 175089))
 def seeds := tuples 48 256
 def setups := tuples 7680 8380417
 
@@ -33,8 +33,10 @@ def encode (v : Image) : Digits :=
   fun j => ⟨(high (v j)).toNat, by unfold high; omega⟩
 
 def input (a : Matrix) (msg : Request) (d : Draws) : Input :=
-  (msg.mu, if msg.two then encode (image a (draw msg.lo d.2))
-    else encode (image a (draw msg.lo d.1)))
+  (msg.mu, match msg.profile with
+    | .bytes160 => encode (image a (draw msg.lo d.1))
+    | .bytes320 => encode (image a (draw msg.lo d.2.1))
+    | .bytes413 => encode (image a (draw msg.lo d.2.2)))
 
 def target (x : Input) : Image := fun j => (x.2 j).val
 
@@ -42,7 +44,7 @@ def massAt (a : Matrix) (msg : Request) (x : Input) : Nat :=
   total draws.xs (fun d => bit (input a msg d = x))
 
 def requested (a : Matrix) (msg : Request) (x : Input) : Nat :=
-  selected (fun _ => msg.two) (fun _ => msg.lo) (fun _ => target x) a
+  selected (fun _ => msg.profile) (fun _ => msg.lo) (fun _ => target x) a
 
 theorem encodeHit (v : Image) (x : Input) (h : encode v = x.2) :
     ∀ i, high (v i) = target x i := by
@@ -58,24 +60,28 @@ theorem massAtLe (a : Matrix) (msg : Request) (x : Input) :
     bit (∀ i, high (image a (draw msg.lo d) i) = target x i)
   let two := fun (d : Mask 262437) =>
     bit (∀ i, high (image a (draw msg.lo d) i) = target x i)
-  have bound (d : Draws) : bit (input a msg d = x) ≤ if msg.two then two d.2 else one d.1 := by
+  let three := fun (d : Mask 175089) =>
+    bit (∀ i, high (image a (draw msg.lo d) i) = target x i)
+  have bound (d : Draws) : bit (input a msg d = x) ≤
+      match msg.profile with
+      | .bytes160 => one d.1
+      | .bytes320 => two d.2.1
+      | .bytes413 => three d.2.2 := by
     by_cases e : input a msg d = x
     · have key := congrArg Prod.snd e
-      simp only [input] at key
-      split at key
-      · rename_i ht
-        simp only [ht, if_true, two, bit, if_pos e, if_pos (encodeHit _ x key), Nat.le_refl]
-      · rename_i ht
-        simp only [if_neg ht, one, bit, if_pos e, if_pos (encodeHit _ x key), Nat.le_refl]
+      cases ht : msg.profile <;> simp only [input, ht] at key <;>
+        simp only [one, two, three, bit, if_pos e, if_pos (encodeHit _ x key), Nat.le_refl]
     · simp [bit,e]
   apply Nat.le_trans (monotone draws.xs bound)
   unfold draws requested selected
-  rw [prodSum]
-  split
-  · simp only [constant, (tuples 1280 524483).size]
+  have swap (l m n : Nat) : l*(m*n) ≤ n*(l*m) := by apply Nat.le_of_eq; ac_rfl
+  cases msg.profile <;>
+    simp only [prodSum, constant, (tuples 1280 524483).size, (tuples 1280 262437).size,
+      (tuples 1280 175089).size, ← scaleL]
+  · rw [(product (tuples 1280 262437) (tuples 1280 175089)).size]
     exact Nat.le_of_eq (Nat.mul_comm _ _)
-  · simp only [constant, (tuples 1280 262437).size, ← scaleL]
-    exact Nat.le_of_eq (Nat.mul_comm _ _)
+  · exact swap _ _ _
+  · exact swap _ _ _
 
 /-- Even over infinitely many possible endpoint vectors, a nonempty bounded
     set of natural hit counts has a maximum. -/
@@ -95,7 +101,7 @@ private theorem maximum {A : Type} (f : A → Nat) (n : Nat) (h : ∀ a, f a ≤
 
 private theorem maxHit (a : Matrix) :
     ∃ z : Request × Input, ∀ msg x, massAt a msg x ≤ massAt a z.1 z.2 := by
-  let dummy : Request × Input := (⟨false,fun _ => 0,fun _ => 0⟩,fun _ => 0,fun _ => 0)
+  let dummy : Request × Input := (⟨.bytes160,fun _ => 0,fun _ => 0⟩,fun _ => 0,fun _ => 0)
   obtain ⟨z,hz⟩ := maximum (fun z : Request × Input => massAt a z.1 z.2)
     (draws.xs.length * 1) (fun _ => boundSum _ _ _ (fun _ => by unfold bit; split <;> omega)) dummy
   exact ⟨z,fun msg x => hz (msg,x)⟩
@@ -108,31 +114,33 @@ theorem peakBound (a : Matrix) (msg : Request) : Atom draws.xs (input a msg) (pe
 
 
 /-- Retain the actual square-root bound in the draft, before rounding it up
-    to a power of two. The ratio e² is (2*num)/den from PointMass.lean. -/
+    to a power of two. The ratio e² is (3*num)/den from PointMass.lean. -/
 theorem averagePeak :
-    (total setups.xs peak)^2 * den ≤ (setups.xs.length*draws.xs.length)^2 * (2*num) := by
+    (total setups.xs peak)^2 * den ≤ (setups.xs.length*draws.xs.length)^2 * (3*num) := by
   let a := box 524483 (by decide)
   let b := box 262437 (by decide)
+  let c := box 175089 (by decide)
   have lengthBox {w : Nat} (hw : 0 < w) : (box w hw).draws.length = w^1280 :=
     (tuples 1280 w).size
-  have len : draws.xs.length = a.draws.length*b.draws.length := by
+  have len : draws.xs.length = a.draws.length*(b.draws.length*c.draws.length) := by
     unfold a b
-    rw [lengthBox,lengthBox,draws.size]
-  have inst {w : Nat} (pos : 0 < w) (wide : 262437 ≤ w) (lt : w ≤ 8380417) :
+    rw [lengthBox,lengthBox,lengthBox,draws.size]
+  have inst {w : Nat} (pos : 0 < w) (wide : 175089 ≤ w) (lt : w ≤ 8380417) :
       ProjectionBounds setups.xs (box w pos) :=
     fromRanks _ wide (show (box w pos).draws = (tuples 1280 w).xs from rfl)
       (maskRank lt) (matrixRank pos)
   rw [len]
-  apply twoProfiles _ _ _ _ _ (proximity a) (proximity b) _
+  apply threeProfiles _ _ _ _ _ _ (proximity a) (proximity b) (proximity c) _
     (closeTotal _ a (inst _ (by decide) (by decide)))
     (closeTotal _ b (inst _ (by decide) (by decide)))
+    (closeTotal _ c (inst _ (by decide) (by decide)))
   intro key
   let msg := (worst key).1
   let x := (worst key).2
   apply Nat.le_trans (Nat.pow_le_pow_left (massAtLe key msg x) 2)
   unfold requested
   rw [selectedEq]
-  exact selectedSquare a b _ _ _ key
+  exact selectedSquare a b c _ _ _ key
 
 /-- Existence of a full uniform random table. This construction is used only
     to define the finite probability space. Neither player lists the tables. -/
@@ -193,7 +201,7 @@ def charge (q t : Nat) := t * (2*q+t)
 
 theorem drawsPositive : 0 < draws.xs.length := by
   rw [draws.size]
-  exact Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide))
+  exact Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)))
 
 theorem populationPositive (t : Nat) : 0 < population t := by
   have a : 0 < setups.xs.length := by rw [setups.size]; exact Nat.pow_pos (by decide)
@@ -231,7 +239,7 @@ theorem freshAverage {O : Type} (r : Matrix → Rules Input Seeds Draws Request 
     (points : ∀ a, (r a).point = input a)
     (p : Matrix → Play Input Seeds Request O) (q t : Nat) (fit : ∀ a, Fits (p a) q t) :
     gap (wins (fun a => real (r a)) p t) (wins (fun a => fresh (r a)) p t) ^ 2 * den ≤
-      (population t * charge q t)^2 * (2*num) := by
+      (population t * charge q t)^2 * (3*num) := by
   unfold population
   rw [Nat.mul_assoc setups.xs.length]
   apply normalize drawsPositive _ averagePeak

@@ -64,8 +64,8 @@ theorem endpoints :
 /-- Distinct profiles with the same digest are filtered out, even if
     the earlier signing call returned no signature. -/
 theorem collisionFiltered (v : Seeds) (mu : Digest) :
-    emit (fun _ => mu) [Forgery.Checks.ones false] (Forgery.Checks.sample v)
-      (some (Forgery.Checks.ones true)) = none := by
+    emit (fun _ => mu) [Forgery.Checks.ones .bytes320] (Forgery.Checks.sample v)
+      (some (Forgery.Checks.ones .bytes413)) = none := by
   simp [emit,matching]
 
 /-- Even a constant challenge expansion cannot make unequal seeds pass. -/

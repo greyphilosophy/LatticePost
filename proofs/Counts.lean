@@ -196,23 +196,27 @@ theorem averageClose (xs : List X) (ys : List Y) (n s q r : Nat)
   apply Nat.le_trans (Nat.mul_le_mul_right _ (source z))
   exact Nat.le_of_eq (by ac_rfl)
 
-/-- Two profiles may have different sample counts. Convert to the common
-    denominator N₁·N₂ before taking a worst-case choice for each matrix. -/
-theorem twoProfiles (ks : List X) (n m den num : Nat) (p q f : X → Nat)
+/-- A common denominator for a profile chosen after seeing the matrix.
+    Each unused profile contributes its number of draws. -/
+theorem threeProfiles (ks : List X) (n m l den num : Nat) (p q r f : X → Nat)
     (hp : total ks p * den ≤ n^2 * ks.length * num)
     (hq : total ks q * den ≤ m^2 * ks.length * num)
-    (hf : ∀ a, f a ^ 2 ≤ p a * m^2 + q a * n^2) :
-    (total ks f)^2 * den ≤ (ks.length * (n*m))^2 * (2*num) := by
+    (hr : total ks r * den ≤ l^2 * ks.length * num)
+    (hf : ∀ a, f a ^ 2 ≤ p a * (m*l)^2 + q a * (n*l)^2 + r a * (n*m)^2) :
+    (total ks f)^2 * den ≤ (ks.length * (n*(m*l)))^2 * (3*num) := by
   apply Nat.le_trans (Nat.mul_le_mul_right den (squareSum ks f))
   rw [Nat.mul_assoc]
   have h := Nat.mul_le_mul_right den (monotone ks hf)
-  rw [plus, ← scale, ← scale, Nat.add_mul, Nat.mul_right_comm _ (m^2) den,
-    Nat.mul_right_comm _ (n^2) den] at h
-  have both := Nat.le_trans h (Nat.add_le_add (Nat.mul_le_mul_right (m^2) hp)
-    (Nat.mul_le_mul_right (n^2) hq))
-  apply Nat.le_trans (Nat.mul_le_mul_left ks.length both)
+  rw [plus, plus, ← scale, ← scale, ← scale, Nat.add_mul, Nat.add_mul,
+    Nat.mul_right_comm _ ((m*l)^2) den, Nat.mul_right_comm _ ((n*l)^2) den,
+    Nat.mul_right_comm _ ((n*m)^2) den] at h
+  have all := Nat.le_trans h (Nat.add_le_add (Nat.add_le_add
+    (Nat.mul_le_mul_right ((m*l)^2) hp) (Nat.mul_le_mul_right ((n*l)^2) hq))
+    (Nat.mul_le_mul_right ((n*m)^2) hr))
+  apply Nat.le_trans (Nat.mul_le_mul_left ks.length all)
   apply Nat.le_of_eq
-  rw [Nat.mul_pow, Nat.mul_pow, Nat.pow_two ks.length, Nat.two_mul, Nat.mul_add, Nat.mul_add]
+  simp only [Nat.mul_pow, Nat.pow_two ks.length, show 3*num = num+num+num by omega,
+    Nat.mul_add]
   ac_rfl
 
 theorem strictAverage {hits denom a b t : Nat} (pos : 0 < denom)
