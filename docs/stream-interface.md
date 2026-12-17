@@ -2,7 +2,7 @@
 
 **What changed?** A strategy can ask for a long prefix of a setup stream, obtain a signature, then read the same stream again at a different length. It can even superpose these requests with a challenge query. The previous [seeded theorem](seeded-proof.md) gave the strategy sampled coefficients. This extension gives it the rejected words, ignored bits and unused bytes as well.
 
-[StreamComparison.comparison](../proofs/StreamComparison.lean) proves the following bound across all 33 profiles for one key and a fresh frame. Signing requests and the final submission are classical. Each attempted frame enters the history, even on a normal rejection. A fatal setup or signing error ends this experiment without a win.
+[StreamComparison.comparison](../proofs/StreamComparison.lean) proves the following bound across all 33 profiles for one key and a new pair of frame and reconstructed commitment. Signing requests and the final submission are classical. Only successful attempts add a pair to the history. A rejection still consumes one trial. See the [strong comparison](strong-comparison.md) for new signatures at previously issued pairs. A fatal setup or signing error ends this experiment without a win.
 
 $$
 P_{\rm finite} \le P_{\rm ordinary} + 2D + C + 2^{-133}.

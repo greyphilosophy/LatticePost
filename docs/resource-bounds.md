@@ -1,6 +1,6 @@
 # What do the two reductions cost?
 
-The [direct quantum proof](quantum-hardness.md) converts one fresh-frame forger into two alternative clients. Neither asks for signatures or rewinds the forger. The computation that each client adds can be large. **The two largest costs are answering coherent reads through a mutable private history and simulating every signing attempt, including failures.**
+The [direct quantum proof](quantum-hardness.md) converts one forger at a new verification point into two alternative clients. Neither asks for signatures or rewinds the forger. The computation that each client adds can be large. **The two largest costs are answering coherent reads through a mutable private history and simulating every signing attempt, including failures.**
 
 The [input-access bounds](input-queries.md) give concrete lower bounds for the two lattice tasks in a coefficient-query model and a two-wire circuit model. The read bounds are below the cost of reading an entire column. The budgets below go in the other direction. They tell us **how much work a hardness assumption must cover**, given prices for the operations in the proof. They supply no estimate of the optimal cost of solving either problem.
 
@@ -13,7 +13,7 @@ Let $W$ cover all of the forger's own work on the longest path, including state 
 - For $r\le2^{123}$ and $T\le2^{104}$, suppose the digest collision term is at most $1/32$. If the forger wins with probability at least $1/2$, then **one** client attains at least $7/32$ at its own budget. To rule this out, bound decision advantage strictly below $7/32$ through $B_D$ **and** seed-target success strictly below $7/32$ through $B_P$.
 - For $r\le2^{59}$ and the same trial cap, to bound forgery probability by $2^{-128}$, it suffices that $D(B_D)\le2^{-130}$, $P(B_P)\le2^{-129}$ and $C\le2^{-131}$. This statement concerns success at a specified workload. It is stronger than a constant-success work target when the workloads coincide.
 
-Here a bound on the two particular clients suffices. Worst-case envelopes over algorithms with the same oracle access, memory and work allowances also suffice. Include the adversary's memory, any oracle infrastructure and the additional storage described below. The collision premise has [separate accounting](quantum-hardness.md). The game covers one key, all 33 profiles and a fresh frame. Fatal failures stop without a win.
+Here a bound on the two particular clients suffices. Worst-case envelopes over algorithms with the same oracle access, memory and work allowances also suffice. Include the adversary's memory, any oracle infrastructure and the additional storage described below. The collision premise has [separate accounting](quantum-hardness.md). The game covers one key, all 33 profiles and a new pair of frame and commitment. See the [strong comparison](strong-comparison.md) for the additional client needed to cover all new valid packets. Fatal failures stop without a win.
 
 [ResourcePaths.perPath](../proofs/ResourcePaths.lean) verifies the charges on both actual client trees, branch by branch. The two setup probes ignore the private history. Only the third probe of a mixed read needs a lookup. A trial can add at most one override. Measurements do not consume a trial or a read. [ResourceBudget.transfer](../proofs/ResourceBudget.lean) joins this accounting to the half-success theorem at arbitrary prices. The Lean predicate tracks the schedule. A bound on $W$ and a realization within the chosen prices are external hypotheses. A strategy in the mathematical game may have arbitrary initial states and local operations.
 
@@ -21,12 +21,12 @@ Here a bound on the two particular clients suffices. Worst-case envelopes over a
 
 Use one unit for a 128-bit classical word operation, an X, CNOT or Toffoli gate, and initially one coherent read of a 128-bit word. This deliberately prices coherent memory optimistically. Each primitive can have a separate weight in [the Lean rate table](../proofs/ResourceBudget.lean). Ideal, consistent access to the independent auxiliary tables, original hash oracle and exact trial coins is part of this example. No physical implementation of those tables is assumed feasible.
 
-Let $L$ be the private lookup charge and $I$ the insertion surcharge. At the example prices the exact **budgets** are
+Let $L$ be the private lookup charge and $I$ the insertion surcharge. Set $J=32$ for the index and $J=256$ for the scan. At the example prices the exact **budgets** are
 
 $$
 \begin{aligned}
 B_D &= W + 2^{26} + r(2^{22}+L) + T(2^{26}+I) + 2^{26} + 1024T,\\
-B_P &= W + 2^{26} + r(2^{22}+L) + T(2^{26}+I) + 2^{27} + 32T.
+B_P &= W + 2^{26} + r(2^{22}+L) + T(2^{26}+I) + 2^{27} + JT.
 \end{aligned}
 $$
 
@@ -34,8 +34,8 @@ The initial $2^{26}$ covers setup including the public input. The $2^{22}$ per r
 
 The last two charges differ for a reason.
 
-- **Decision.** Keep each requested frame, including rejected requests. A tag and up to 1,440 payload bytes fit in 91 words. The final test checks exact frame freshness and the latest challenge override as well as verification. Reserve 1,024 word operations per attempt for these scans.
-- **Seed target.** Cache the 512-bit digest for every attempt. The output map excludes any matching digest before emitting the vector. Reserve 32 word operations per cached digest, and allow the larger fixed budget for the offer and judge. The original seed is visible. Replacing the oracle by a random challenge polynomial changes this game.
+- **Decision.** Keep each issued frame paired with its commitment. A tag and up to 1,440 payload bytes fit in 91 words. The scan already keeps the commitment in its address. With path copying, reserve 48 unused words in each newly allocated leaf for the packed commitment, even on a repeated address. The final test checks exact pair freshness and the latest challenge override as well as verification. Reserve 1,024 word operations per attempt for these scans.
+- **Seed target.** Exclude a match on the entire 832-byte challenge input. [IssuedIndex](../proofs/IssuedIndex.lean) proves that the existing index suffices. Its one terminal lookup fits in the fixed charge. Retain the conservative 32 words of work per trial and 512 bits of extra storage per trial in the indexed model. For the scan, reserve 256 word operations per trial for exact comparison of 52 words. The original seed is visible. Replacing the oracle by a random challenge polynomial changes this game.
 
 At $W=2^{128}$ and $T=2^{104}$ both clients lie in the following intervals. The example deliberately combines independent caps. It does not assume that a realistic forger reaches them all.
 

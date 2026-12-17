@@ -4,7 +4,9 @@ The verifier receives **3,309 signature bytes**, a trusted 1,952-byte public key
 
 [WirePacket.signedRound](../proofs/WirePacket.lean) proves that for every successful modeled signing attempt, the encoding is exactly 3,309 bytes and the correct tag recovers the original payload and signature fields. The theorem covers all 33 profiles, including 1,440 bytes. It makes no promise that the signer will find an acceptable attempt within a given budget.
 
-**Recovering a candidate does not authenticate it.** [WirePacket.packetScore](../proofs/WirePacket.lean) gives the exact win condition for a submission with just a tag and bytes in the forgery game. The verifier still checks the recovered frame against the public key. The game also requires freshness relative to every attempted signing request.
+**Recovering a candidate does not authenticate it.** [WirePacket.packetScore](../proofs/WirePacket.lean) gives the exact win condition for a submission with just a tag and bytes in the forgery game. The verifier still checks the recovered frame against the public key. Here the game requires a new pair of frame and reconstructed commitment relative to successful replies. Rejections spend a trial and leave that history unchanged.
+
+[HonestVerification](../proofs/HonestVerification.lean) proves that successful modeled signing passes the public packet checks and the separate ordinary byte verifier. [StrongPackets](../proofs/StrongPackets.lean) checks byte freshness in the [strong comparison](strong-comparison.md), where every new valid tag and signature pair counts, even with a previously issued frame and commitment.
 
 ## How the packet is decoded
 
@@ -41,7 +43,7 @@ The label is `Test only / ML-DSA-65 recovery / v1` followed by a zero byte. Lean
 
 [WireOracle](../proofs/WireOracle.lean) proves that setup, both digest calls, the challenge seed and the expansion tape agree with the corresponding raw lookups. The proof of the quantum read preserves the entire state even for a superposition of arbitrary inputs, primitives and lengths. No address measurement is needed.
 
-[WireGame](../proofs/WireGame.lean) supplies the rounded public key as bytes, interprets canonical payloads and records earlier attempts. Its strategy may operate on decoded signatures. The operations `attemptBytes` and `submitBytes` specialize this more general interface to byte replies and message-free submissions. Malformed submissions stop without a win. The game checks the ordinary verification equation and freshness after successful parsing.
+[WireGame](../proofs/WireGame.lean) supplies the rounded public key as bytes, interprets canonical payloads and records the verification points of successful attempts. Its strategy may operate on decoded signatures. The operations `attemptBytes` and `submitBytes` specialize this more general interface to byte replies and message-free submissions. Malformed submissions stop without a win. The game checks the ordinary verification equation and freshness after successful parsing.
 
 [WireComparison.comparison](../proofs/WireComparison.lean) transfers the [shared stream bound](stream-interface.md) without additional loss. For one key, at most $2^{59}$ outside raw calls and $2^{104}$ signing attempts on every path, the result is
 
@@ -61,4 +63,4 @@ Run `sh proofs/check.sh` for Lean alone or `sh proofs/check.sh --wire` from the 
 
 ## What remains open
 
-This is a proof about mathematical encoders, a decoder and an ideal-oracle game. The cross-language tests compare implementations on specific inputs. They do not prove that the C code or OpenSSL agrees with the specification for every input. The implementation of SHAKE, the distribution and lifetime of real mask randomness, timing, faults, memory safety and the computational bounds on the three remaining terms still need independent justification. Every profile remains [experimental](production.md).
+This is a proof about mathematical encoders, a decoder and an ideal-oracle game. The cross-language tests compare implementations on specific inputs. They do not prove that the C code or OpenSSL agrees with the specification for every input. The implementation of SHAKE, the distribution and lifetime of real mask randomness, timing, faults, memory safety and computational bounds on the remaining terms, including Module-SIS for strong unforgeability, still need independent justification. Every profile remains [experimental](production.md).

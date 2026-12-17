@@ -2,7 +2,7 @@
 
 **A 32-byte secret seed now starts the Lean game.** The earlier [expanded-key proof](quantum-forgery.md) starts with an independently sampled matrix and short coefficients. This proof derives the key from ideal functions and lets the strategy query those same functions throughout the game.
 
-[SeedComparison.lean](../proofs/SeedComparison.lean) proves the following one-key, fresh-frame bound for all 33 profiles. Signing requests and submissions are classical. Outside queries can be coherent.
+[SeedComparison.lean](../proofs/SeedComparison.lean) proves the following one-key bound for all 33 profiles at a new pair of frame and reconstructed commitment. The [strong comparison](strong-comparison.md) also covers new signatures at repeated pairs. Signing requests and submissions are classical. Outside queries can be coherent.
 
 $$
 P_{\rm seeded}\le P_{\rm ordinary}+2D+C+2^{-918}
