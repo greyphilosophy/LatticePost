@@ -34,6 +34,10 @@ This is an illustrative probability budget. In particular, it would suffice to s
 
 The result covers a new signed frame, even when the requester can adapt after seeing the generic result of each attempt. It excludes a second signature on an old frame, quantum signing queries, other protocols using the same key, and arbitrary leakage. The separate short-witness test addresses full key recovery. It cannot certify that every bit of the secret remains hidden.
 
+## Can we avoid assuming ordinary forgery hardness?
+
+Yes. The [direct quantum reduction](quantum-hardness.md) uses a different decision test and a seed-based SelfTargetMSIS term. For the same raw game with $2^{59}$ outside calls and $2^{104}$ trials, it suffices to bound target success by $2^{-129}$, the new decision gap by $2^{-130}$ and digest collision success by $2^{-131}$ to obtain a forgery probability at most $2^{-128}$. Lean verifies the conditional statement. The computational bounds remain open. Counting hash queries alone cannot settle Module-LWE hardness, even with rounded public keys.
+
 ## What blocks deployment today?
 
 | Question | Current evidence | Evidence needed to reconsider |

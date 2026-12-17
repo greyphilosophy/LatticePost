@@ -62,6 +62,8 @@ The [security proof draft](docs/security-proof.md) gives conditional bounds for 
 
 The [comparison with ordinary ML-DSA-65](docs/ordinary-comparison.md) is one-way. With no signing requests, a LatticePost forgery transfers exactly to the ordinary verifier on the recovered frame. With adaptive requests, Lean bounds [quantum](proofs/QuantumComparison.lean) and classical forgery success by ordinary key-only forgery success plus a Module-LWE term, digest collisions and a simulation error. This is a mathematical model with ideal challenge hashing. Equal practical security remains open.
 
+The [direct quantum reduction](docs/quantum-hardness.md) replaces the ordinary forgery premise with a seed-based SelfTargetMSIS problem and uses one different Module-LWE test. Lean proves that, under the stated query and collision limits, a 50% forgery rate implies at least $7/32$ target success or $7/32$ decision advantage. [The rounded-key count](proofs/PublicSupport.lean) explains why the proof still needs a limit on computation between queries.
+
 The [128-bit security assessment](docs/security-budget.md) checks what the classical bounds would require. Lean verifies a [direct classical reduction](proofs/README.md#direct-classical-forgery-bound) that avoids replay when both ideal functions are accessible only by queries. It requires a computational bound for polynomial SelfTargetMSIS. The [independent SelfTargetMSIS analysis](docs/self-target.md) shows why counting queries alone cannot give that bound. It limits success when possible response vectors are listed before each reply. The general solver can compute a response after seeing the reply. The available results do not establish 128-bit security.
 
 The [seeded-model appendix](docs/seeded-model.md) examines key generation and finite random buffers under additional idealizations. Neither document establishes a security level for the JavaScript implementation. The [earlier assessment](docs/ML-DSA-interval-security.pdf) records the original statistics and open questions.
@@ -82,6 +84,7 @@ python tests/rejection_limit.py
 python tests/wide_profiles.py
 python tests/quantum_budget.py
 python tests/quantum_forgery.py
+python tests/quantum_target.py
 python tests/seeded_setup.py
 python tests/stream_interface.py
 ```

@@ -16,6 +16,18 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 | [WireResponse](WireResponse.lean), [WireHint](WireHint.lean), [WireSignature](WireSignature.lean) | Response and sparse hint round trips, a canonical 3,309-byte parser and unique payload recovery for a fixed tag |
 | [WirePacket](WirePacket.lean) | Correct recovery after successful modeled attempts and the exact score of submitting only the tag and signature bytes |
 
+## Direct quantum forgery bound
+
+[QuantumTarget.comparison](WireTarget.lean) gives a second bound on the same raw game. It uses a seed-based SelfTargetMSIS term, one full-column Module-LWE test, digest collision success and the same setup and signing loss. Read the [hardness analysis](../docs/quantum-hardness.md) for the exact oracle and resource assumptions. Run `python3 tests/quantum_target.py` for independent numerical checks.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [QuantumTarget](QuantumTarget.lean), [PolynomialTarget](PolynomialTarget.lean) | Original seed, actual syndrome, response bound and a smaller error bound at every unmarked position |
+| [QuantumTargetReader](QuantumTargetReader.lean) | Exact transfer on the fresh-digest branch and preservation of the quantum client's query and trial limits |
+| [WireTarget](WireTarget.lean), [WireTargetBudget](WireTargetBudget.lean) | Decision gap after mixing, the raw comparison and two conditional security statements |
+| [PublicSupport](PublicSupport.lean) | For every matrix the rounded-key distributions have statistical distance greater than $1-2^{-6431}$ |
+| [QuantumTargetChecks](QuantumTargetChecks.lean) | Measured retry strategy, seed and mark failures, and endpoints |
+
 ## Shared ideal streams and finite buffers
 
 Start with [StreamComparison.comparison](StreamComparison.lean) and the [stream proof guide](../docs/stream-interface.md). A query can superpose typed inputs and output lengths. Count two setup probes and one challenge read per outside call. The $2^{-133}$ error allowance permits $2^{59}$ such calls and $2^{104}$ signing attempts per path. A fatal error stops the forgery experiment without a win.

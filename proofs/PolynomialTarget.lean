@@ -48,8 +48,11 @@ def syndrome (a : Matrix) (b : Relation) (v : Answer) : Relation :=
   fun j => residue (flatten (fun r i =>
     v.u r i + mat a v.z r i + action (Recovery.full b r) v.c.val i) j)
 
-theorem equation (a : Matrix) (b : Relation) (o : Offer) (ok : Admissible a b o) :
-    label o.1.input = (o.1.input.1,syndrome a b o.1) := by
+theorem syndromeEq (a : Matrix) (b : Relation) (v : Answer)
+    (ok : ∀ r i,
+      (v.u r i + mat a v.z r i + action (Recovery.full b r) v.c.val i) % 8380417 =
+        (523776 * ((v.input.2 (output r i)).val : Int)) % 8380417) :
+    label v.input = (v.input.1,syndrome a b v) := by
   refine Prod.ext rfl ?_
   funext j
   let r : Row := ⟨j.val/256,by omega⟩
@@ -58,10 +61,14 @@ theorem equation (a : Matrix) (b : Relation) (o : Offer) (ok : Admissible a b o)
     apply Fin.ext
     simp only [output,r,i]
     omega
-  have h := ok.2.2 r i
+  have h := ok r i
   rw [e] at h
   apply Fin.ext
   exact congrArg Int.toNat h.symm
+
+theorem equation (a : Matrix) (b : Relation) (o : Offer) (ok : Admissible a b o) :
+    label o.1.input = (o.1.input.1,syndrome a b o.1) :=
+  syndromeEq a b o.1 ok.2.2
 
 /-- The independent direct oracle is queried at the digest and the
     actual syndrome of the short vector, including its last component. -/
@@ -112,6 +119,7 @@ def game (r : Restricted q s f) (g : Map49) : Game q s :=
 
 #print axioms injective
 #print axioms oracleSpace
+#print axioms syndromeEq
 #print axioms equation
 #print axioms checked
 #print axioms within
