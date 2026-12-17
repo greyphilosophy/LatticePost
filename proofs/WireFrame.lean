@@ -58,7 +58,8 @@ def asFrame (p : Payload) : Frame :=
 def canonical (m : Frame) := value m.word < 256^(capacity m.idx)
 
 def recover (m : Frame) : Option Payload :=
-  if value m.word < 256^(capacity m.idx) then some ⟨m.idx,octets (capacity m.idx) m.word⟩
+  if value m.word < 256^(capacity m.idx) then
+    some ⟨m.idx,emit 256 (by decide) (capacity m.idx) (value m.word)⟩
   else none
 
 theorem frameValue (p : Payload) : value (asFrame p).word = value p.data :=
@@ -67,7 +68,7 @@ theorem frameValue (p : Payload) : value (asFrame p).word = value p.data :=
 theorem payloadRound (p : Payload) : recover (asFrame p) = some p := by
   rw [recover,frameValue]
   have ok : value p.data < 256^(capacity (asFrame p).idx) := valueBound _
-  rw [if_pos ok,octets,frameValue,emitRead]
+  rw [if_pos ok,emitRead]
   rfl
 
 theorem accepted (m : Frame) (p : Payload) : recover m = some p ↔ asFrame p = m := by
@@ -77,7 +78,7 @@ theorem accepted (m : Frame) (p : Payload) : recover m = some p ↔ asFrame p = 
     split at h
     · rename_i ok
       cases h
-      simp only [asFrame,octets,readEmit _ _ ok,emitRead]
+      simp only [asFrame,readEmit _ _ ok,emitRead]
     · cases h
   · intro h; rw [← h,payloadRound]
 

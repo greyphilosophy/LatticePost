@@ -12,11 +12,17 @@ variable {R I X Y V : Type} {n m l : Nat} [Field R] [LinearOrder R] [OrderedRing
 variable {b : Space I n}
 
 def packSig (s : Signature) : List Byte :=
-  List.ofFn s.1 ++ (List.ofFn (packZ s.2.1) ++ packHint s.2.2)
+  List.ofFn s.1 ++ (octetList 3200 (fields s.2.1) ++ packHint s.2.2)
 
 def unpackSig (xs : List Byte) : Signature :=
   let body := xs.drop 48
-  (front 48 xs,unpackZ (front 3200 body),unpackHint (body.drop 3200))
+  let v := value (front 3200 body)
+  let z := emit 1048576 (by decide) 1280 v
+  (front 48 xs,fun i => 524288 - (z i).val,unpackHint (body.drop 3200))
+
+theorem unpackFields (xs : List Byte) :
+    unpackSig xs = (front 48 xs,unpackZ (front 3200 (xs.drop 48)),unpackHint ((xs.drop 48).drop 3200)) :=
+  rfl
 
 def allowed (s : Signature) :=
   Forgery.ResponseBound s.2.1 ∧ (digits 1536).xs.countP s.2.2 ≤ 55
@@ -30,11 +36,13 @@ theorem rangeIff (s : Signature) : inRange s = true ↔ allowed s := by
 
 theorem sigSize (s : Signature) (ok : allowed s) : (packSig s).length = 3309 := by
   have h : (pool s.2.2 6).length ≤ 55 := by rw [weight]; exact ok.2
-  rw [packSig,List.length_append,List.length_append,List.length_ofFn,List.length_ofFn,hintSize _ h]
+  rw [packSig,octetListEq,List.length_append,List.length_append,List.length_ofFn,List.length_ofFn,hintSize _ h]
 
 theorem sigRound (s : Signature) (ok : allowed s) : unpackSig (packSig s) = s := by
   have h : (pool s.2.2 6).length ≤ 55 := by rw [weight]; exact ok.2
-  simp only [packSig,unpackSig,readPrefix,afterPrefix,zRound _ ok.1,hintRound _ h]
+  have hz := zRound _ ok.1
+  unfold packZ at hz
+  simp only [packSig,octetListEq,unpackFields,readPrefix,afterPrefix,hz,hintRound _ h]
 
 def parseSig (xs : List Byte) : Option Signature :=
   if xs.length = 3309 then

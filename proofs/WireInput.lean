@@ -37,9 +37,9 @@ def matrixBytes (rho : Seed) (i : Fin 30) :=
 def shortBytes (s : ShortSeed) (i : Fin 11) :=
   List.ofFn s ++ [⟨i.val,by omega⟩,0]
 
-def challengeBytes (x : Input) := List.ofFn x.1 ++ List.ofFn (octets 768 x.2)
+def challengeBytes (x : Input) := List.ofFn x.1 ++ octetList 768 x.2
 def publicBytes (rho : Seed) (p : Ordinary.Public) :=
-  List.ofFn rho ++ List.ofFn (octets 1920 p)
+  List.ofFn rho ++ octetList 1920 p
 
 def render : Role → Raw
   | .root xi => (false,List.ofFn xi ++ [6,5])
@@ -62,10 +62,10 @@ theorem commitmentRound (x : Digits) :
   packRound x _ (Nat.le_of_eq commitmentWidth)
 
 theorem publicSize (rho : Seed) (p : Ordinary.Public) : (publicBytes rho p).length = 1952 := by
-  simp only [publicBytes,List.length_append,List.length_ofFn]
+  simp only [publicBytes,octetListEq,List.length_append,List.length_ofFn]
 
 theorem challengeSize (x : Input) : (challengeBytes x).length = 832 := by
-  simp only [challengeBytes,List.length_append,List.length_ofFn]
+  simp only [challengeBytes,octetListEq,List.length_append,List.length_ofFn]
 
 /-- Candidates are only hints. The final parser re-encodes and checks
     every byte, including literal prefixes, suffixes and field lengths. -/
@@ -127,12 +127,12 @@ theorem candidateRound (a : Role) : candidate (render a) = some a := by
   | challenge x =>
     simp only [candidate,render,challengeSize,Bool.false_eq_true,if_false,
       show 832 ≠ 34 by decide,show 832 ≠ 48 by decide,show 832 ≠ 66 by decide,if_true]
-    simp only [challengeBytes,readPrefix,afterPrefix,wholePrefix,commitmentRound]
+    simp only [challengeBytes,octetListEq,readPrefix,afterPrefix,wholePrefix,commitmentRound]
   | keyHash rho p =>
     simp only [candidate,render,publicSize,Bool.false_eq_true,if_false,
       show 1952 ≠ 34 by decide,show 1952 ≠ 48 by decide,show 1952 ≠ 66 by decide,
       show 1952 ≠ 832 by decide,if_true]
-    simp only [publicBytes,readPrefix,afterPrefix,wholePrefix,publicRound]
+    simp only [publicBytes,octetListEq,readPrefix,afterPrefix,wholePrefix,publicRound]
   | message tr p =>
     have l := lengths p.idx
     have len := messageSize tr p

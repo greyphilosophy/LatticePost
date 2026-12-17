@@ -45,3 +45,8 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
         exit 1
     fi
 done
+
+# Optional executable comparisons use the clean build above.
+if [ "${1:-}" = "--wire" ]; then
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/wire_interface.py
+fi

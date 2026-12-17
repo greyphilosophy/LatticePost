@@ -1,0 +1,105 @@
+"""Run via sh proofs/check.sh --wire. Compare actual Lean, C and Python outputs."""
+from collections import defaultdict
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+from reference import LABEL, bits
+from wide_profiles import RADICES, capacity, tag, width
+
+HERE = Path(__file__).resolve().parent
+
+
+def pattern(n):
+    return bytes((13*j+7) % 256 for j in range(n))
+
+
+def records(cmd):
+    data = defaultdict(list)
+    for line in subprocess.check_output(cmd, text=True).splitlines():
+        kind, number, value = line.split()
+        data[kind].append((int(number), int(value) if kind == "tag" else bytes.fromhex(value)))
+    return dict(data)
+
+
+class WireInterface(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with TemporaryDirectory() as tmp:
+            def build(src):
+                binary = Path(tmp)/src
+                subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-Wall", "-Wextra",
+                                "-Werror", "-O2", HERE/(src+".c"), "-lcrypto",
+                                "-o", binary], check=True)
+                return binary
+
+            cls.c = records([build("wire_reference")])
+            raw = subprocess.check_output([build("reference"), "packets"])
+            if len(raw) != 4*3310:
+                raise ValueError("Expected four tagged public fixtures")
+            paths = []
+            for start in range(0, len(raw), 3310):
+                path = Path(tmp)/f"fixture-{start}.bin"
+                path.write_bytes(raw[start:start+3310])
+                paths.append(path)
+            cls.lean = records(["lean", "-s", "65536", "-DwarningAsError=true",
+                                "--run", HERE/"WireVectors.lean", *paths])
+
+    def test_primitive_and_suffix(self):
+        self.assertEqual(set(self.lean), {"root", "matrix", "short", "ball", "key",
+                                          "challenge", "message", "signature", "tag", "recovered"})
+        self.assertEqual(self.lean["root"], [(256, pattern(32)+bytes([6, 5]))])
+        self.assertEqual(self.lean["matrix"], [(128, pattern(32)+bytes([j, i]))
+                                               for i in range(6) for j in range(5)])
+        self.assertEqual(self.lean["short"], [(256, pattern(64)+bytes([j, 0]))
+                                              for j in range(11)])
+        self.assertEqual(self.lean["ball"], [(256, pattern(48))])
+
+    def test_packed_fields(self):
+        public = bits([(73*i+19) % 1024 for i in range(1536)], 10)
+        high = bits([(5*i+3) % 16 for i in range(1536)], 4)
+        self.assertEqual(self.lean["key"], [(256, pattern(32)+public)])
+        self.assertEqual(self.lean["challenge"], [(256, pattern(64)+high)])
+
+    def test_verified_signatures(self):
+        self.assertEqual(self.lean["recovered"], [
+            (tag(k), LABEL+bytes([tag(k)])+pattern(capacity(k))) for k in (2, 4, 6, 16)
+        ])
+
+    def test_all_tag_values(self):
+        sizes = {tag(k): capacity(k) for k in RADICES}
+        expected = [(i, sizes.get(i, 0)) for i in range(256)]
+        self.assertEqual(self.lean["tag"], expected)
+        self.assertEqual(self.c["tag"], expected)
+
+    def test_message_bytes(self):
+        expected = [(256, pattern(64)+bytes(2)+LABEL+bytes([tag(k)])+pattern(capacity(k)))
+                    for k in RADICES]
+        self.assertEqual(self.lean["message"], expected)
+        self.assertEqual(self.c["message"], expected)
+
+    def test_signature_and_recovery(self):
+        self.assertEqual(self.lean["signature"], self.c["signature"])
+        self.assertEqual([t for t, _ in self.lean["signature"]], [tag(k) for k in RADICES])
+        # Alternating lower and upper edges of every selected interval,
+        # plus one synthetic hint every 29 positions. No signatures are issued.
+        hints = list(range(0, 1536, 29))
+        suffix = (bytes(i % 256 for i in hints).ljust(55, bytes(1))
+                  + bytes(sum(i < end for i in hints) for end in range(256, 1537, 256)))
+        for (_, packet), k in zip(self.lean["signature"], RADICES, strict=True):
+            v = int.from_bytes(pattern(capacity(k)), "little")
+            fields = []
+            for i in range(1280):
+                v, d = divmod(v, k)
+                u = d-k//2
+                z = u*width(k) + (u >= 0) + (i % 2)*(width(k)-1)
+                fields.append(524288-z)
+            self.assertEqual(v, 0)
+            self.assertEqual(len(packet), 3309)
+            self.assertEqual(packet, pattern(48)+bits(fields, 20)+suffix)
+
+
+if __name__ == "__main__":
+    unittest.main()

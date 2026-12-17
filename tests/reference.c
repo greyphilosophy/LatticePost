@@ -184,7 +184,7 @@ static void end_to_end(void) {
 }
 
 /* Differential fixture. Use one hard-coded, publicly known seed and
- * deterministic words. Print SHA-256 checksums only in this mode. */
+ * deterministic words. The trace mode prints SHA-256 checksums only. */
 static void fixture(lp_signer *key) {
     uint8_t seed[32], raw[SK];
     for (unsigned i = 0; i < sizeof seed; ++i) seed[i] = (uint8_t)i;
@@ -217,7 +217,7 @@ static void trace_word(EVP_MD_CTX *h, uint32_t word) {
     assert(EVP_DigestUpdate(h, x, sizeof x) == 1);
 }
 
-static void vectors(void) {
+static void vectors(int packets) {
     lp_signer *key = OPENSSL_zalloc(sizeof *key);
     work *w = OPENSSL_zalloc(sizeof *w);
     assert(key && w);
@@ -247,6 +247,16 @@ static void vectors(void) {
                                   got, len) == LP_OK);
                 assert(memcmp(got, msg, len) == 0);
             } else zeroes(w->trial.sig + SEED, LP_SIGNATURE - SEED);
+            int last = tag > 6 ? (tag != 16 || i == 1) : (accepted && i > 0);
+            if (packets) {
+                /* Only the four public-fixture packets that passed lp_recover. */
+                if (accepted) {
+                    assert(putchar(tag) != EOF);
+                    assert(fwrite(w->trial.sig, 1, LP_SIGNATURE, stdout) == LP_SIGNATURE);
+                }
+                if (last) break;
+                continue;
+            }
             uint8_t digest[32];
             unsigned bytes = 0;
             EVP_MD_CTX *h = EVP_MD_CTX_new();
@@ -265,7 +275,7 @@ static void vectors(void) {
             printf("%u %zu %u %d ", t, len, index, accepted);
             for (unsigned j = 0; j < bytes; ++j) printf("%02x", digest[j]);
             puts("");
-            if (tag > 6 ? (tag != 16 || i == 1) : (accepted && i > 0)) break;
+            if (last) break;
         }
     }
     OPENSSL_clear_free(w, sizeof *w);
@@ -273,8 +283,8 @@ static void vectors(void) {
 }
 
 int main(int argc, char **argv) {
-    if (argc == 2 && strcmp(argv[1], "vectors") == 0) {
-        vectors();
+    if (argc == 2 && (strcmp(argv[1], "vectors") == 0 || strcmp(argv[1], "packets") == 0)) {
+        vectors(strcmp(argv[1], "packets") == 0);
         return 0;
     }
     assert(argc == 1);

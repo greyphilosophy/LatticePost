@@ -17,6 +17,18 @@ def value {d : Nat} : {n : Nat} → Tuple n d → Nat
   | 0, _ => 0
   | _+1, x => (x 0).val + d * value (fun i => x i.succ)
 
+/-- Avoid constructing one nested index translation per digit when running
+    the specification. The compiler uses this proved equality. -/
+def foldValue {d n : Nat} (x : Tuple n d) :=
+  (List.ofFn x).foldr (fun a v => a.val + d*v) 0
+
+theorem foldEq (x : Tuple n d) : value x = foldValue x := by
+  induction n with
+  | zero => rw [value,foldValue,List.ofFn_zero]; rfl
+  | succ n ih => rw [value,ih,foldValue,foldValue,List.ofFn_succ (n := n)]; rfl
+
+@[csimp] theorem useFold : @value = @foldValue := by funext d n x; exact foldEq _
+
 def emit (d : Nat) (pos : 0 < d) (n v : Nat) : Tuple n d :=
   fun i => ⟨(v / d^i.val) % d, Nat.mod_lt _ pos⟩
 
@@ -64,6 +76,13 @@ theorem emitRead (pos : 0 < d) (x : Tuple n d) : emit d pos n (value x) = x := b
 
 def octets (k : Nat) (x : Tuple n d) : Bytes k := emit 256 (by decide) k (value x)
 
+/-- Compute the integer once before materializing its bytes. -/
+def octetList (k : Nat) (x : Tuple n d) : List Byte :=
+  let v := value x
+  List.ofFn (emit 256 (by decide) k v)
+
+theorem octetListEq (k : Nat) (x : Tuple n d) : octetList k x = List.ofFn (octets k x) := rfl
+
 theorem octetValue (x : Tuple n d) (bound : d^n ≤ 256^w) :
     value (octets w x) = value x :=
   readEmit _ _ (Nat.lt_of_lt_of_le (valueBound x) bound)
@@ -72,13 +91,15 @@ theorem packRound (x : Tuple n d) (pos : 0 < d) (bound : d^n ≤ 256^w) :
     emit d pos n (value (octets w x)) = x := by
   rw [octetValue x bound,emitRead]
 
-def front (n : Nat) (xs : List Byte) : Bytes n := fun i => xs.getD i.val 0
+def front (n : Nat) (xs : List Byte) : Bytes n :=
+  let data := xs.toArray
+  fun i => data[i.val]?.getD 0
 
 theorem readPrefix (x : Bytes n) (ys : List Byte) :
     front n (List.ofFn x ++ ys) = x := by
   funext i
   have h : i.val < (List.ofFn x).length := by simp
-  simp only [front,List.getD,List.getElem?_append_left h,List.getElem?_eq_getElem h,
+  simp only [front,List.getElem?_toArray,List.getElem?_append_left h,List.getElem?_eq_getElem h,
     List.getElem_ofFn,Option.getD_some]
 
 theorem wholePrefix (x : Bytes n) : front n (List.ofFn x) = x := by
@@ -87,6 +108,7 @@ theorem wholePrefix (x : Bytes n) : front n (List.ofFn x) = x := by
 theorem afterPrefix (x : Bytes n) (ys : List Byte) :
     (List.ofFn x ++ ys).drop n = ys := List.drop_left' List.length_ofFn
 
+#print axioms useFold
 #print axioms valueBound
 #print axioms readEmit
 #print axioms emitRead
