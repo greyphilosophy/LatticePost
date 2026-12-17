@@ -26,10 +26,11 @@ def digest(frame):
 
 def terminal(base, view, past, frame, seed, box, norm, hints, index):
     """Return the full, ordinary, charged collision and plain pair verdicts."""
-    old = next((m for m in past if digest(m) == digest(frame)), None)
+    matching = [m for m, suffix in past if suffix == index % 2]
+    old = next((m for m in matching if digest(m) == digest(frame)), None)
     pair = old is not None and old != frame
     local = lookup(view, base, index)
-    full = frame not in past and box and norm and hints and seed == local
+    full = frame not in matching and box and norm and hints and seed == local
     passed = old is None and box and norm and hints and seed == base[index]
     return full, passed, full and pair, pair
 
@@ -42,12 +43,11 @@ def toy_scores(col):
             if not weight:
                 continue
             for coins in product(range(2), repeat=2):
-                requested = []
+                issued = []
                 current = list(base)
                 view = []
                 for i, coin in enumerate(coins):
                     m = (first+i) % 2
-                    requested.append(m)
                     # Force a retry in just one member of the middle cell.
                     # This makes the structured and resampled laws distinguishable.
                     if coin != (col+i) % 2 or (col == 1 and i == 0):
@@ -56,6 +56,7 @@ def toy_scores(col):
                     seed = (col+2*i) % 4
                     current[address] = seed
                     view.insert(0, (address, seed))
+                    issued.insert(0, (m, address % 2))
                     break
                 # Compare a materialized simulator with a read-only client.
                 measured = probe(current.__getitem__)
@@ -67,7 +68,7 @@ def toy_scores(col):
                     frame = 2 + j % 2
                     address = 2*digest(frame) + first % 2
                     candidate = (j + first) % 4
-                    checks = terminal(base, view, requested, frame, candidate,
+                    checks = terminal(base, view, issued, frame, candidate,
                                       True, True, True, address)
                     assert checks[0] == (candidate == current[address])
                     for k, verdict in enumerate(checks):
@@ -83,18 +84,33 @@ class QuantumForgery(TestCase):
         self.assertEqual(probe(lambda j: lookup(view, base, j)), (0, 1, 0, 0))
         self.assertNotEqual(probe(lambda j: lookup(view[::-1], base, j)), (0, 1, 0, 0))
 
-    def test_freshness_includes_generic_rejection(self):
+    def test_freshness_tracks_only_issued_frame_and_commitment(self):
         base = (0, 1, 2, 3)
-        for past, view in [([0], []), ([0], [(0, 2)]), ([1, 0], [(3, 2)])]:
-            for m, seed, box, norm, hints in product(range(4), range(4), range(2), range(2), range(2)):
+        for past, view in [([], []), ([(0, 0)], [(0, 2)]),
+                           ([(1, 1), (0, 0)], [(3, 2), (0, 2)]),
+                           ([(2, 0), (0, 0)], [(0, 1), (0, 2)])]:
+            for m, c, seed, box, norm, hints in product(
+                    range(4), range(2), range(4), range(2), range(2), range(2)):
+                addr = 2*digest(m) + c
                 full, ordinary, charged, pair = terminal(
-                    base, view, past, m, seed, box, norm, hints, 2*digest(m))
+                    base, view, past, m, seed, box, norm, hints, addr)
                 self.assertEqual(full, ordinary + charged)
                 self.assertLessEqual(charged, pair)
-                if m in past:
+                if (m, c) in past:
                     self.assertFalse(full)
-        self.assertEqual(terminal(base, [], [0], 2, 0, True, True, True, 0),
-                         (True, False, True, True))
+
+    def test_failed_request_and_new_commitment(self):
+        base = (0, 1, 2, 3)
+        def verdict(issued, view, m, address):
+            return terminal(base, view, issued, m, lookup(view, base, address),
+                            True, True, True, address)
+        # An earlier rejection leaves both lists empty.
+        self.assertEqual(verdict([], [], 0, 0), (True, True, False, False))
+        past, view = [(0, 0)], [(0, 2)]
+        self.assertEqual(verdict(past, view, 0, 0), (False, False, False, False))
+        self.assertEqual(verdict(past, view, 0, 1), (True, True, False, False))
+        self.assertEqual(verdict(past, view, 2, 0), (True, False, True, True))
+        self.assertEqual(verdict(past, view, 2, 1), (True, True, False, False))
 
     def test_whole_seed_and_box(self):
         # Equal low bits would give the same phase. The verifier compares both bits.

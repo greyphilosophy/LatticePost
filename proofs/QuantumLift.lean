@@ -14,7 +14,7 @@ variable {b : Space I n}
 variable {q nTrials : Nat} (g : Case b R q nTrials)
 
 def reader (a : Matrix) (p : Ordinary.Public) (v : Ordinary.Coins) : Client b R Submission :=
-  client a (Ordinary.liftKey p v) g.expand (g.digest a p) (forward (g.digest a p))
+  client a (Ordinary.liftKey p v) g.expand (g.digest a p) (forward a p g.expand (g.digest a p))
     (g.strategy a p) [] []
 
 theorem readerBound (a : Matrix) (p : Ordinary.Public) (v : Ordinary.Coins) :
@@ -45,7 +45,7 @@ def passScore (a : Matrix) (t : Relation) : R :=
   let p := Ordinary.compress t
   let d := g.digest a p
   avg tables.xs fun h =>
-    eval (ordinary a p g.expand d) h (client a t g.expand d (forward d)
+    eval (ordinary a p g.expand d) h (client a t g.expand d (forward a p g.expand d)
       (g.strategy a p) [] []) (g.start a p)
 
 theorem fullSplit (a : Matrix) (t : Relation) :
@@ -54,7 +54,7 @@ theorem fullSplit (a : Matrix) (t : Relation) :
   rw [← avgAdd]
   apply congrArg (avg tables.xs)
   funext h
-  exact splitScore _ _ _ _ _ _ [] [] h (fun _ _ => rfl) _
+  exact splitScore _ _ _ _ _ rfl _ [] [] h (fun _ _ => rfl) _
 
 theorem keyLift (a : Matrix) (p : Ordinary.Public) :
     keyOnly g a p = avg Ordinary.coins.xs fun v => passScore g a (Ordinary.liftKey p v) := by

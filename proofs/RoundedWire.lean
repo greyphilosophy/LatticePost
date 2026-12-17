@@ -32,10 +32,10 @@ theorem preserve {q k : Nat} (tree : Client b R Submission) (fit : Limited q k t
 
 theorem sameRun (e : Aux) (pad : Pads) (mat : PublicTable) (world : World)
     (rho : Seed) (a : Matrix) (col : Relation) (pub : Ordinary.Public)
-    (tree : Wire.Program b R) (past : List Frame) (w : View) (h : Oracle) (u : I → R) :
+    (tree : Wire.Program b R) (past : Issued Frame) (w : View) (h : Oracle) (u : I → R) :
     let d := digest e rho pub
     let inner := freeze world (lowerX e pad mat (Wire.lowerProgram tree))
-    let c := client a col (expansion e) d (QuantumForgery.forward d) inner past w
+    let c := client a col (expansion e) d (QuantumForgery.forward a pub (expansion e) d) inner past w
     let src := Wire.external e world.1 pad h
     eval (byteJudge src rho a pub) (Wire.rawH src) (sendBytes c) u =
       eval (ordinary a pub (expansion e) d) h c u := by

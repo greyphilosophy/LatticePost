@@ -46,6 +46,12 @@ def update (w : View) (v : Seeds) : Proposal → View
 theorem updateLength (w : View) (v : Seeds) (o : Proposal) :
     (update w v o).length ≤ w.length + 1 := by cases o <;> simp [update]
 
+theorem updateSubset (a : Matrix) (p : Ordinary.Public) (f : Expand)
+    (past : Issued Frame) (m : Frame) (w : View) (v : Seeds) (o : Proposal)
+    (le : w.length ≤ past.length) :
+    (update w v o).length ≤ (record a p f past m (o.map Prod.snd)).length := by
+  cases o <;> simp [update,record,le]
+
 theorem updateEq (w : View) (v : Seeds) (o : Proposal) (base : Oracle) :
     commit v (viewed w base) o = (o.map Prod.snd,viewed (update w v o) base) := by
   cases o <;> rfl
@@ -78,21 +84,22 @@ def eval (judge : O → Option Check) (base : Oracle) : Client b R O → (I → 
   | .sample next, u => avg Wide.bundles.xs fun z => avg seeds.xs fun v =>
       eval judge base (next z v) u
 
-abbrev Emit (O : Type) := List Frame → View → Frame → Signature → O
+abbrev Emit (O : Type) := Issued Frame → View → Frame → Signature → O
 
 variable (a : Matrix) (t : Relation) (f : Expand) (d : DigestFn)
 
-def client (emit : Emit O) : SearchQ b R → List Frame → View → Client b R O
+def client (emit : Emit O) : SearchQ b R → Issued Frame → View → Client b R O
   | .stop, _, _ => .abort
   | .submit m s, past, w => .send (emit past w m s)
   | .read r next, past, w => .read (route r w) (client emit next past w)
   | .see bs lab next, past, w => .see bs lab fun j => client emit (next j) past w
   | .attempt m next, past, w => .sample fun z v =>
       let o := propose a t f (request d m) z v
-      client emit (next (o.map Prod.snd)) (m::past) (update w v o)
+      client emit (next (o.map Prod.snd))
+        (record a (Ordinary.compress t) f past m (o.map Prod.snd)) (update w v o)
 
 theorem clientBound {q n : Nat} (emit : Emit O) (tree : SearchQ b R)
-    (fit : Within q n tree) (past : List Frame) (w : View) :
+    (fit : Within q n tree) (past : Issued Frame) (w : View) :
     Limited q n (client a t f d emit tree past w) := by
   induction tree generalizing q n past w with
   | stop => rw [client,Limited]; trivial
@@ -114,10 +121,11 @@ def localCheck (p : Ordinary.Public) : Emit Check := fun past w m s =>
   let c := lpCheck a p f d past m s
   ⟨c.input,fun z => c.accept (answer w c.input z)⟩
 
-theorem clientEq (p : Ordinary.Public) (tree : SearchQ b R) (past : List Frame)
+theorem clientEq (p : Ordinary.Public) (eq : p = Ordinary.compress t) (tree : SearchQ b R) (past : Issued Frame)
     (w : View) (base : Oracle) (u : I → R) :
     runQ a p f d (Wide.simulated a (Recovery.full t) f) tree past (viewed w base) u =
       eval some base (client a t f d (localCheck a f d p) tree past w) u := by
+  subst p
   induction tree generalizing past w u with
   | stop => rw [client,eval,runQ]
   | submit m s => rw [client,eval,runQ]; rfl
@@ -138,6 +146,7 @@ theorem clientEq (p : Ordinary.Public) (tree : SearchQ b R) (past : List Frame)
 
 #print axioms routeEq
 #print axioms updateLength
+#print axioms updateSubset
 #print axioms updateEq
 #print axioms clientBound
 #print axioms clientEq

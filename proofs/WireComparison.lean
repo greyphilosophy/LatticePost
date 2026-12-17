@@ -21,7 +21,7 @@ def success := sampleRaw fun z mat small root key =>
     playBytes (mat key.1) key.1 pub x (external e root z h) (g.search pk) [] (g.initial pk))
 
 theorem successEq : success e g = finiteSuccess e (compileWire g) := by
-  simp only [success,playEq,finiteSuccess,compileWire,List.map_nil]
+  simp only [success,playEq,finiteSuccess,compileWire,toFrames,List.map_nil]
 
 theorem comparison (coins : Space X m) (aux : X → Aux) (pos : 0 < coins.xs.length)
     (hr : r ≤ 2^59) (ht : t ≤ 2^104) :

@@ -50,7 +50,7 @@ theorem honestPacket (a : Matrix) (x : Witness) (rho : Seeded.Seed) (src : Wire.
   have wire := Wire.signedRound p a (Recovery.secrets x) (Wire.rawExpand src) m.mu d v s ok
   have rel := Wire.released p a (Recovery.secrets x) (Wire.rawExpand src) m.mu d v s ok
   have pair := acceptedPoint a x (Wire.rawExpand src) m d v s ok
-  exact ⟨wire.1,wire.2,by simp,rel.2,rel.1.1,rel.1.2,
+  exact ⟨wire.1,wire.2,by simp [atCommitment],rel.2,rel.1.1,rel.1.2,
     pair.1.trans (congrArg (Wire.rawH src) pair.2.symm)⟩
 
 /-- Feed exactly the signed frame and the packed signature into the

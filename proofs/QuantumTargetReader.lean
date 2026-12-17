@@ -13,24 +13,24 @@ variable {b : Space I n}
 variable (a : Matrix) (col : Relation) (f : Expand) (d : DigestFn)
 
 def emit : Emit (Option Offer) := fun past w m s =>
-  (QuantumForgery.forward d past w m s).map fun z => offer a col f (d z.1) z.2
+  (QuantumForgery.forward a (Ordinary.compress (Forgery.neg col)) f d past w m s).map fun z => offer a col f (d z.1) z.2
 
 omit [LinearOrder R] [OrderedRing R] in
-theorem finalValue (base : Oracle) (mass : R) (past : List Frame) (w : View)
+theorem finalValue (base : Oracle) (mass : R) (past : Issued Frame) (w : View)
     (m : Frame) (s : Signature) :
-    value base mass (ordinary a (Ordinary.compress (Forgery.neg col)) f d (QuantumForgery.forward d past w m s)) =
+    value base mass (ordinary a (Ordinary.compress (Forgery.neg col)) f d (QuantumForgery.forward a (Ordinary.compress (Forgery.neg col)) f d past w m s)) =
     value base mass (judge a col f (emit a col f d past w m s)) := by
   unfold emit
-  cases QuantumForgery.forward d past w m s with
+  cases QuantumForgery.forward a (Ordinary.compress (Forgery.neg col)) f d past w m s with
   | none => rfl
   | some z =>
     rcases z with ⟨msg,sig⟩
     simp only [ordinary,Option.map_some,judge,value,winValue,decide_eq_true_eq,iffPass]
 
-theorem scoreEq (tree : SearchQ b R) (past : List Frame) (w : View)
+theorem scoreEq (tree : SearchQ b R) (past : Issued Frame) (w : View)
     (base : Oracle) (u : I → R) :
     QuantumForgery.eval (ordinary a (Ordinary.compress (Forgery.neg col)) f d) base
-        (client a (Forgery.neg col) f d (QuantumForgery.forward d) tree past w) u =
+        (client a (Forgery.neg col) f d (QuantumForgery.forward a (Ordinary.compress (Forgery.neg col)) f d) tree past w) u =
     QuantumForgery.eval (judge a col f) base
         (client a (Forgery.neg col) f d (emit a col f d) tree past w) u := by
   induction tree generalizing past w u with

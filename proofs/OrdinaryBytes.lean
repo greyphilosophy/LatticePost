@@ -62,10 +62,10 @@ theorem byteValue (p : Wire.Payload) (s : Signature) (weight : R) :
     · rfl
 
 omit [LinearOrder R] [OrderedRing R] in
-theorem byteForward (past : List Frame) (w : View) (p : Wire.Payload) (s : Signature)
+theorem byteForward (past : Issued Frame) (w : View) (p : Wire.Payload) (s : Signature)
     (weight : R) :
     let d := digest e rho pub
-    let out := QuantumForgery.forward d past w (Wire.asFrame p) s
+    let out := QuantumForgery.forward a pub (expansion e) d past w (Wire.asFrame p) s
     value h weight (byteJudge (Wire.external e roots' pad h) rho a pub (encode out)) =
       value h weight (ordinary a pub (expansion e) d out) := by
   dsimp only [QuantumForgery.forward]

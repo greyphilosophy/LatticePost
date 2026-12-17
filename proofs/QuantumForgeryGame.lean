@@ -1,9 +1,10 @@
 import QuantumFlag
+import VerificationPoint
 import WideChecks
 import PublicReader
 
 /-! Mixed-profile quantum forgery game. The strategy and initial state
-    see the rounded public key. The history counts every attempted frame. -/
+    see the rounded public key. Only a successful reply spends a frame and commitment pair. -/
 namespace LatticePost.QuantumForgery
 open Lean.Grind PointMass Classical Hidden ClassicalGame Transform Bounds Adaptive
 open Wide.ForgeryGame
@@ -39,29 +40,58 @@ structure Case (b : Space I n) (R : Type) [Field R] [LinearOrder R] [OrderedRing
 
 variable (a : Matrix) (p : Ordinary.Public) (f : Expand) (d : DigestFn)
 
-def lpCheck (past : List Frame) (m : Frame) (s : Signature) : Check :=
-  ⟨Ordinary.checkPoint a p f (d m) s,fun v => decide (Win past m s v)⟩
+/-- The commitment digits form the suffix of the public challenge input.
+    They are determined by public data and the submitted signature. -/
+abbrev Issued (M : Type) := List (M × Digits)
+
+def atCommitment {M : Type} (past : Issued M) (digits : Digits) : List M :=
+  past.filterMap (fun entry => if entry.2 = digits then some entry.1 else none)
+
+theorem atCommitment_iff {M : Type} (past : Issued M) (digits : Digits) (m : M) :
+    m ∈ atCommitment past digits ↔ (m,digits) ∈ past := by
+  induction past with
+  | nil => simp [atCommitment]
+  | cons entry past ih =>
+    rcases entry with ⟨n,t⟩
+    unfold atCommitment at *
+    by_cases eq : t = digits
+    · subst t; simp [ih]
+    · simp [eq,Ne.symm eq,ih]
+
+def commitment (s : Signature) : Digits :=
+  (Ordinary.checkPoint a p f (fun _ => 0) s).2
+
+def record {M : Type} (past : Issued M) (m : M) : Option Signature → Issued M
+  | none => past
+  | some s => (m,commitment a p f s)::past
+
+theorem recordLength {M : Type} (past : Issued M) (m : M) (o : Option Signature) :
+    (record a p f past m o).length = past.length + (if o.isSome then 1 else 0) := by
+  cases o <;> simp [record]
+
+def lpCheck (past : Issued Frame) (m : Frame) (s : Signature) : Check :=
+  ⟨Ordinary.checkPoint a p f (d m) s,fun v => decide (Win (atCommitment past (commitment a p f s)) m s v)⟩
 
 def winValue (c : Check) (h : Oracle) (weight : R) : R :=
   if c.accept (h c.input) then weight else 0
 
-def runQ (act : Wide.Action) : SearchQ b R → List Frame → Oracle → (I → R) → R
+def runQ (act : Wide.Action) : SearchQ b R → Issued Frame → Oracle → (I → R) → R
   | .stop, _, _, _ => 0
   | .submit m s, past, h, u => winValue (lpCheck a p f d past m s) h (energy (coords b) u)
   | .read r next, past, h, u => runQ act next past h ((Adaptive.gate r h).act u)
   | .see bs lab next, past, h, u => sum bs.xs fun j => runQ act (next j) past h (part lab j u)
   | .attempt m next, past, h, u => avg Wide.bundles.xs fun z => avg seeds.xs fun v =>
       let out := act (request d m) z v h
-      runQ act (next out.1) (m::past) out.2 u
+      runQ act (next out.1) (record a p f past m out.1) out.2 u
 
-def compile : SearchQ b R → List Frame → PlayQ (extra b) R
+def compile : SearchQ b R → Issued Frame → PlayQ (extra b) R
   | .stop, _ => .stop (binary (extra b) (fun _ => False))
   | .submit m s, past => finish b (lpCheck a p f d past m s)
   | .read r next, past => .read (liftRead r) (compile next past)
   | .see bs lab next, past => .see bs (fun j => lab j.2) fun j => compile (next j) past
-  | .attempt m next, past => .sign (request d m) fun o => compile (next o) (m::past)
+  | .attempt m next, past => .sign (request d m) fun o => compile (next o) (record a p f past m o)
 
-theorem fitCompile {N q t c : Nat} (tree : SearchQ b R) (past : List Frame)
+theorem fitCompile {N q t c : Nat} (tree : SearchQ b R) (past : Issued Frame)
     (fit : Within q t tree) (cap : c + q + t ≤ N) :
     FitsQ N c t (compile a p f d tree past) := by
   induction tree generalizing q t c past with
@@ -80,7 +110,7 @@ theorem fitCompile {N q t c : Nat} (tree : SearchQ b R) (past : List Frame)
     rw [compile,FitsQ]
     exact ⟨by omega,fit.1,fun o => ih o _ (fit.2 o) (by omega)⟩
 
-theorem compileEq (act : Wide.Action) (tree : SearchQ b R) (past : List Frame)
+theorem compileEq (act : Wide.Action) (tree : SearchQ b R) (past : Issued Frame)
     (h : Oracle) (u : I → R) :
     Adaptive.play act (compile a p f d tree past) h (blank u) =
       runQ a p f d act tree past h u := by
@@ -104,6 +134,8 @@ theorem compileEq (act : Wide.Action) (tree : SearchQ b R) (past : List Frame)
     funext v
     exact ih _ _ _ _
 
+#print axioms atCommitment_iff
+#print axioms recordLength
 #print axioms fitCompile
 #print axioms compileEq
 end

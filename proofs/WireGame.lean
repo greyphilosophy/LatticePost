@@ -69,16 +69,32 @@ theorem freshIff (past : List Payload) (msg : Payload) :
   rw [List.mem_map]
   exact ⟨fun h mem => h ⟨msg,mem,rfl⟩,fun h ⟨_,mem,eq⟩ => h (frameInj eq ▸ mem)⟩
 
-def wins (past : List Payload) (msg : Payload) (s : Signature) : Prop :=
+def toFrames (past : Issued Payload) : Issued Frame :=
+  past.map (fun old => (asFrame old.1,old.2))
+
+theorem selectFrames (past : Issued Payload) (c : Digits) :
+    atCommitment (toFrames past) c = (atCommitment past c).map asFrame := by
+  induction past with
+  | nil => rfl
+  | cons e past ih =>
+    unfold atCommitment toFrames at *
+    by_cases eq : e.2 = c <;> simp [eq,ih]
+
+theorem recordFrames (expander : Expand) (past : Issued Payload) (msg : Payload) (o : Option Signature) :
+    toFrames (record a pub expander past msg o) =
+      record a pub expander (toFrames past) (asFrame msg) o := by
+  cases o <;> rfl
+
+def wins (past : Issued Payload) (msg : Payload) (s : Signature) : Prop :=
   let mu := rawDigest f (publicBytes rho pub) msg
   let x := Ordinary.checkPoint a pub (rawExpand f) mu s
-  msg ∉ past ∧ inBox (Wide.width msg.idx) (lo (asFrame msg)) s.2.1 ∧
+  msg ∉ atCommitment past x.2 ∧ inBox (Wide.width msg.idx) (lo (asFrame msg)) s.2.1 ∧
     Forgery.ResponseBound s.2.1 ∧ (digits 1536).xs.countP s.2.2 ≤ 55 ∧ s.1 = rawH f x
 
 def attemptInput (pk : List Byte) (msg : Payload) : Wide.Msg :=
   ⟨msg.idx,lo (asFrame msg),rawDigest f pk msg⟩
 
-def playBytes : Program b R → List Payload → (I → R) → R
+def playBytes : Program b R → Issued Payload → (I → R) → R
   | .stop, _, _ => 0
   | .submit msg s, past, u => killed (wins a rho pub f past msg s) (energy (coords b) u)
   | .read op next, past, u => playBytes next past (rawStep op f u)
@@ -89,16 +105,16 @@ def playBytes : Program b R → List Payload → (I → R) → R
       let v := rawH f (Wide.point a m d)
       let rule := Wide.honest a (Recovery.secrets sk) (rawExpand f)
       killed (enough (maskWord msg.idx) 1280 x ∧ rawBad f v = false)
-        (playBytes (next (rule.check m d v)) (msg::past) u)
+        (playBytes (next (rule.check m d v)) (record a pub (rawExpand f) past msg (rule.check m d v)) u)
 
 variable (e : Aux) (root : Roots) (pad : Pads) (h : Oracle)
 omit [LinearOrder R] [OrderedRing R] in
-theorem winEq (past : List Payload) (msg : Payload) (s : Signature) (mass : R) :
+theorem winEq (past : Issued Payload) (msg : Payload) (s : Signature) (mass : R) :
     killed (wins a rho pub (external e root pad h) past msg s) mass =
       winValue (lpCheck a pub (expansion e) (digest e rho pub)
-        (past.map asFrame) (asFrame msg) s) h mass := by
+        (toFrames past) (asFrame msg) s) h mass := by
   simp only [killed,wins,digestAgrees,hashAgrees,expansionAgrees,winValue,lpCheck,
-    decide_eq_true_eq,Wide.ForgeryGame.Win,freshIff]
+    decide_eq_true_eq,Wide.ForgeryGame.Win,selectFrames,freshIff]
   rfl
 
 theorem inputEq (msg : Payload) :
@@ -106,10 +122,10 @@ theorem inputEq (msg : Payload) :
       request (digest e rho pub) (asFrame msg) := by
   rw [attemptInput,digestAgrees]; rfl
 
-theorem playEq (mat : PublicTable) (tree : Program b R) (past : List Payload) (u : I → R) :
+theorem playEq (mat : PublicTable) (tree : Program b R) (past : Issued Payload) (u : I → R) :
     playBytes (mat rho) rho pub sk (external e root pad h) tree past u =
     limited e pad mat root rho pub (Wide.honest (mat rho) (Recovery.secrets sk) (expansion e))
-      (lowerProgram tree) (past.map asFrame) h u := by
+      (lowerProgram tree) (toFrames past) h u := by
   induction tree generalizing past u with
   | stop => rfl
   | submit msg s => exact winEq _ _ _ _ _ _ _ _ _ _ _
@@ -117,11 +133,13 @@ theorem playEq (mat : PublicTable) (tree : Program b R) (past : List Payload) (u
   | see bs lab next ih => simp only [playBytes,lowerProgram,limited,ih]
   | attempt msg next ih =>
     simp only [playBytes,lowerProgram,limited,inputEq,badAgrees,hashAgrees,expansionAgrees,ih,
-      List.map_cons,trial]
+      recordFrames,trial]
     rfl
 
 #print axioms fits
 #print axioms freshIff
+#print axioms selectFrames
+#print axioms recordFrames
 #print axioms winEq
 #print axioms inputEq
 #print axioms playEq

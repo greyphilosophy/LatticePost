@@ -64,7 +64,7 @@ def build (g : Plan b R q t k) : Strategy b R q t k where
   bound _ _ _ := lowerFits _ _ _ _ (g.cap _ _)
 
 def playX (r : Roots) (rho : Seed) (p : Ordinary.Public)
-    (act : Wide.Action) : Script b R → List Frame → Oracle → (I → R) → R
+    (act : Wide.Action) : Script b R → Issued Frame → Oracle → (I → R) → R
   | .stop, _, _, _ => 0
   | .submit m s, past, h, u =>
       winValue (lpCheck (a rho) p (expansion e) (digest e rho p) past m s) h (energy (coords b) u)
@@ -73,10 +73,10 @@ def playX (r : Roots) (rho : Seed) (p : Ordinary.Public)
       playX r rho p act (next j) past h (part lab j u)
   | .attempt m next, past, h, u => avg Wide.bundles.xs fun z => avg seeds.xs fun v =>
       let out := act (request (digest e rho p) m) z v h
-      playX r rho p act (next out.1) (m::past) out.2 u
+      playX r rho p act (next out.1) (record (a rho) p (expansion e) past m out.1) out.2 u
 
 theorem scoreEq (w : World) (rho : Seed) (p : Ordinary.Public) (act : Wide.Action)
-    (tree : Script b R) (past : List Frame) (h : Oracle) (u : I → R) :
+    (tree : Script b R) (past : Issued Frame) (h : Oracle) (u : I → R) :
     runQ (a rho) p (expansion e) (digest e rho p) act
       (freeze w (lowerX e pad a tree)) past h u =
     playX e (routed pad a w.2) a w.1 rho p act tree past h u := by

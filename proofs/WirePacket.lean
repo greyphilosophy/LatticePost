@@ -69,7 +69,7 @@ theorem submitCost (tag : Byte) (xs : List Byte) (r t : Nat) :
   unfold submitBytes; split <;> trivial
 
 variable (a : Matrix) (rho : Seed) (pub : Ordinary.Public) (sk : Witness)
-variable (f : Source) (past : List Payload) (tag : Byte) (xs : List Byte)
+variable (f : Source) (past : Issued Payload) (tag : Byte) (xs : List Byte)
 
 def packetWin :=
   ∃ p s, code p.idx = tag ∧ packSig s = xs ∧ wins a rho pub f past p s

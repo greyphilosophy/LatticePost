@@ -49,7 +49,7 @@ variable (p : Prices) (cap : Nat)
 
 theorem perPath (a : Matrix) (col : Relation) (f : Expand) (d : DigestFn) (emit : Emit O)
     (e : Aux) (pad : Pads) (mat : PublicTable) (world : World)
-    (tree : Wire.Program b R) (past : List Frame) (w : View)
+    (tree : Wire.Program b R) (past : Issued Frame) (w : View)
     (ok : Wire.WithinWire r t tree) (room : past.length + t ≤ cap)
     (subset : w.length ≤ past.length) :
     Funded p cap (allowance p r t)
@@ -76,9 +76,8 @@ theorem perPath (a : Matrix) (col : Relation) (f : Expand) (d : DigestFn) (emit 
         unfold allowance; rw [Nat.succ_mul]; omega
       simp only [step,Wire.lowerProgram,lowerX,freeze,client]
       refine .sample _ _ (fun z v => ih _ _ _ (ok.2 _) ?_ ?_)
-      · rw [List.length_cons]; omega
-      · rw [List.length_cons]
-        exact Nat.le_trans (updateLength _ _ _) (Nat.succ_le_succ subset)
+      · rw [recordLength]; split <;> omega
+      · exact updateSubset _ _ _ _ _ _ _ _ subset
 
 variable (aux : X → Aux) (g : Wire.Strategy b R r t)
 variable (z : X × Pads × Context) (a : Matrix) (col : Relation)

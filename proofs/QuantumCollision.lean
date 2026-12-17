@@ -15,8 +15,8 @@ abbrev FramePair := Option (Frame × Frame)
 
 variable (d : DigestFn)
 
-def publishPair : Emit FramePair := fun past _ m _ =>
-  (matchDigest d past m).map fun old => (old,m)
+def publishPair (a : Matrix) (p : Ordinary.Public) (f : Expand) : Emit FramePair := fun past _ m s =>
+  (matchDigest d (atCommitment past (commitment a p f s)) m).map fun old => (old,m)
 
 def validPair : FramePair → Prop
   | none => False
@@ -31,14 +31,14 @@ def countPairs (base : Oracle) : Client b R FramePair → (I → R) → R
       countPairs base (next z v) u
 
 theorem pairLe (a : Matrix) (p : Ordinary.Public) (t : Relation) (f : Expand)
-    (tree : SearchQ b R) (past : List Frame) (w : View) (h : Oracle) (u : I → R) :
+    (tree : SearchQ b R) (past : Issued Frame) (w : View) (h : Oracle) (u : I → R) :
     eval (collision d) h (client a t f d (witness a p f d) tree past w) u ≤
-    countPairs d h (client a t f d (publishPair d) tree past w) u := by
+    countPairs d h (client a t f d (publishPair d a p f) tree past w) u := by
   induction tree generalizing past w u with
   | stop => rw [client,client,eval,countPairs]; exact Preorder.le_refl _
   | submit m s =>
     simp only [client,eval,countPairs,witness,publishPair]
-    cases matchDigest d past m with
+    cases matchDigest d (atCommitment past (commitment a p f s)) m with
     | none => simp only [Option.map_none,collision,value,validPair,if_false]; exact Preorder.le_refl _
     | some old =>
       simp only [Option.map_some,collision,validPair]
@@ -62,7 +62,7 @@ def collisionScore (a : Matrix) (col : Relation) : R :=
   let p := Ordinary.compress col
   let dig := g.digest a p
   avg tables.xs fun h =>
-    countPairs dig h (client a col g.expand dig (publishPair dig)
+    countPairs dig h (client a col g.expand dig (publishPair dig a p g.expand)
       (g.strategy a p) [] []) (g.start a p)
 
 theorem collisionBound : uniform (pairScore g) ≤ uniform (collisionScore g) :=

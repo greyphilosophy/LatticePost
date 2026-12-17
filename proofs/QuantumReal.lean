@@ -46,7 +46,7 @@ theorem simEq (x : Witness) :
   funext a
   apply congrArg (avg tables.xs)
   funext h
-  exact clientEq a (Recovery.sampleRelation a x) g.expand _ _ _ [] [] h _
+  exact clientEq a (Recovery.sampleRelation a x) g.expand _ _ rfl _ [] [] h _
 
 theorem replacement (hq : q ≤ 2^125) (ht : t ≤ 2^104) :
     lp g ≤ structured (fullScore g) + (Nat.cast (2^918 : Nat) : R)⁻¹ := by

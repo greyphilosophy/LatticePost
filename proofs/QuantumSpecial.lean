@@ -19,13 +19,13 @@ theorem direct (a : Matrix) (p : Ordinary.Public) (f : Expand) (d : DigestFn)
     (act : Wide.Action) (col : Relation) (tree : SearchQ b R) (fit : Within q 0 tree)
     (h : Oracle) (u : I → R) :
     runQ a p f d act tree [] h u =
-      eval (ordinary a p f d) h (client a col f d (forward d) tree [] []) u := by
+      eval (ordinary a p f d) h (client a col f d (forward a p f d) tree [] []) u := by
   induction tree generalizing q u with
   | stop => rw [runQ,client,eval]
   | submit m s =>
     rw [runQ,client,eval]
     have eq := lastSplit a p f d [] [] m s h (fun _ _ => rfl) (energy (coords b) u)
-    simp only [witness,matchDigest,List.find?_nil,Option.map_none,collision,value,
+    simp only [witness,atCommitment,List.filterMap_nil,matchDigest,List.find?_nil,Option.map_none,collision,value,
       Semiring.add_zero] at eq
     exact eq
   | read r next ih =>

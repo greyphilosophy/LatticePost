@@ -40,7 +40,7 @@ def compile : Player b R X where
     let game := environment aux (Wire.compileWire g) z
     let pub := Ordinary.compress col
     let d := game.digest a pub
-    client a col game.expand d (QuantumForgery.forward d) (game.strategy a pub) [] []
+    client a col game.expand d (QuantumForgery.forward a pub game.expand d) (game.strategy a pub) [] []
 
 theorem limited (z : X × Pads × Context) (a : Matrix) (col : Relation) :
     Limited (3*r+1) t ((compile aux g).tree z a col) :=

@@ -13,11 +13,11 @@ variable {b : Space I n}
 
 variable (a : Matrix) (p : Ordinary.Public) (f : Expand) (d : DigestFn) (act : Wide.Action)
 
-def miss (w : World) (tree : Tree b R) (past : List Frame) (h : Oracle) (u : I → R) :=
+def miss (w : World) (tree : Tree b R) (past : Issued Frame) (h : Oracle) (u : I → R) :=
   energy (coords b) u - runQ a p f d act (freeze w tree) past h u
 
 theorem missSee (w : World) (ys : Space Y l) (lab : I → Y) (next : Y → Tree b R)
-    (past : List Frame) (h : Oracle) (u : I → R) :
+    (past : Issued Frame) (h : Oracle) (u : I → R) :
     miss a p f d act w (.see ys lab next) past h u =
       sum ys.xs fun y => miss a p f d act w (next y) past h (part lab y u) := by
   unfold miss
@@ -25,17 +25,17 @@ theorem missSee (w : World) (ys : Space Y l) (lab : I → Y) (next : Y → Tree 
   simp only [part,Hidden.partition]
 
 theorem missAttempt (w : World) (msg : Frame) (next : Option Signature → Tree b R)
-    (past : List Frame) (h : Oracle) (u : I → R) :
+    (past : Issued Frame) (h : Oracle) (u : I → R) :
     miss a p f d act w (.attempt msg next) past h u =
       avg Wide.bundles.xs fun z => avg seeds.xs fun v =>
         let out := act (request d msg) z v h
-        miss a p f d act w (next out.1) (msg::past) out.2 u := by
+        miss a p f d act w (next out.1) (record a p f past msg out.1) out.2 u := by
   simp only [miss,freeze,runQ,avgSub,avgConst _ seedCount,avgConst _ Wide.nonempty]
 
 variable (xs : Space X m) (w : World) (z : X → World)
 
 theorem adaptive {k j q t : Nat} (near : ∀ (r : Probe b R) h, Local w z r h)
-    (tree : Tree b R) (past : List Frame) (h : Oracle) (u : I → R) (v : X → I → R)
+    (tree : Tree b R) (past : Issued Frame) (h : Oracle) (u : I → R) (v : X → I → R)
     (fit : Fits q t (k-j) tree) (le : j ≤ k) (ok : j = 0 → ∀ x, v x = u) :
     (sum xs.xs fun x => miss a p f d act w tree past h u -
       miss a p f d act (z x) tree past h (v x)) ≤ reserve xs b k j u v := by
@@ -90,7 +90,7 @@ theorem adaptive {k j q t : Nat} (near : ∀ (r : Probe b R) h, Local w z r h)
     simp only [← avgSum]
     have each (bundle : Wide.Bundle) (seed : Seeds) :=
       let out := act (request d msg) bundle seed h
-      ih out.1 (msg::past) out.2 u v (fit.2 out.1) le ok
+      ih out.1 (record a p f past msg out.1) out.2 u v (fit.2 out.1) le ok
     have bound := avgLe Wide.bundles.xs fun bundle => avgLe seeds.xs (each bundle)
     rw [avgConst _ Wide.nonempty,avgConst _ seedCount] at bound
     exact bound
@@ -99,7 +99,7 @@ def loss (R : Type) [Field R] (k n : Nat) : R :=
   (Nat.cast n : R)⁻¹ * (4 * (Nat.cast k : R)^2)
 
 theorem shiftMean {k q t : Nat} (near : ∀ (r : Probe b R) h, Local w z r h)
-    (tree : Tree b R) (past : List Frame) (h : Oracle) (u : I → R)
+    (tree : Tree b R) (past : Issued Frame) (h : Oracle) (u : I → R)
     (fit : Fits q t k tree) (norm : energy (coords b) u = 1) (pos : 0 < m) :
     (avg xs.xs fun x => runQ a p f d act (freeze (z x) tree) past h u) ≤
       runQ a p f d act (freeze w tree) past h u + loss R k m := by
