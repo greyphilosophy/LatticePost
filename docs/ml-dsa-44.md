@@ -8,7 +8,11 @@ Use one fresh key across all 33 profiles. The goal is to keep the probability of
 
 Define the machine and prices before evaluating this claim. A classical instruction, a quantum gate and a coherent query to a whole ideal hash function have different costs. Classical and quantum work bounds each require their own justification. In a quantum experiment here, the signing interface and packet are still classical. Charge the whole run, including memory, oracle access, signing attempts and output conversion.
 
-[FIPS 204, Tables 1 and 2](https://doi.org/10.6028/NIST.FIPS.204) assigns the ordinary parameter set Category 2. [NIST's benchmark](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/security-%28evaluation-criteria%29) compares resources with finding a collision in a 256-bit hash. This provides neither a strict $2^{128}$ lower bound in the machine above nor an upper bound on the cost of forging a packet. A hash collision alone does not establish a valid new signature.
+[FIPS 204, Tables 1 and 2](https://doi.org/10.6028/NIST.FIPS.204) assigns the ordinary parameter set Category 2. [NIST's benchmark](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/security-%28evaluation-criteria%29) compares resources with finding a collision in a 256-bit hash.
+
+**Why the unit matters.** In its original evaluation criteria, NIST illustrates that benchmark with an estimate of $2^{146}$ classical logic gates for SHA3-256 collision search. A single hash evaluation takes many gates. This makes a goal above $2^{128}$ classical gates plausible in scale. It supplies no estimate for forging LatticePost, no quantum gate bound and no conversion into the project's weighted work units. A collision by itself is insufficient to establish a valid new packet.
+
+Even a hypothetical bound of exactly one half at the budget would leave the strict goal open. To support the claim, an external security result would need to cover the same success threshold, signing access, computational model and total resources after conversion.
 
 ## When does ordinary security carry over?
 
