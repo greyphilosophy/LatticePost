@@ -120,6 +120,10 @@ Lean checks the arithmetic in `parameterCheck` and `radiusLimit`. The external t
 
 The [independent SelfTargetMSIS assessment](self-target.md) compares the published cost models, rules out a proof from query counts alone and bounds success for lists of responses fixed before each fresh oracle reply. The direct reduction does not supply such a list bound.
 
+## Using an ordinary forgery bound instead
+
+The [ordinary comparison](ordinary-comparison.md) avoids a separate numerical assumption on SelfTargetMSIS if an ordinary key-only forgery bound is available at the reader's cost. At the larger query cap, success of at least one half and a digest collision probability at most 1/16 imply either ordinary forgery success of at least 1/4 or a paired MLWE distinguishing advantage of at least 1/16. The ordinary reader has no signing oracle. Both tests pay for the underlying adversary and a local signing simulation.
+
 ## Optional seeded and buffer losses
 
 For the additional idealizations of the [seeded-model appendix](seeded-model.md), add
@@ -131,4 +135,4 @@ $$
 
 The second simulation charge accounts for signing challenge overflow. Together the extras are below $2^{-191}$ for $Q,q_S,q_K\le2^{64}$ and below $2^{-127}$ for caps of $2^{128}$. They must fit in any remaining slack. At $q_K=2^{128}$ the seed term by itself already exceeds $2^{-128}$. The additional assumptions on oracle interfaces must also hold together. In particular, the public polynomial-only interface above does not automatically simulate the raw expansion stream or expose its rejection pattern.
 
-**Decision.** Keep the ordinary Module-SIS theorem as a conditional reduction. A 128-bit classical work claim still needs a bound on computing a response after the oracle reply, a Module-LWE bound and explicit costs for the reductions. A post-quantum claim would need a separate argument.
+**Decision.** Keep the ordinary Module-SIS theorem as a conditional reduction. For the two direct comparisons, a 128-bit classical work claim still needs either a polynomial self-target bound or an ordinary forgery bound, alongside Module-LWE, digest and reduction-cost estimates. A post-quantum claim would need a separate argument.

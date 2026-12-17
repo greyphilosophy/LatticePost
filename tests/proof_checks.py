@@ -229,6 +229,84 @@ class ProofChecks(unittest.TestCase):
             self.assertEqual(Fraction(work, 2**(132 + overhead)), Fraction(1, 16))
             self.assertEqual(Fraction(work, 2**(130 + overhead)), Fraction(1, 4))
 
+    def test_public_key_lift(self):
+        # Count every scalar input to Power2Round independently of the
+        # sampler. Both endpoint cells differ from an interior cell.
+        cell = Counter((x + 4095) // 8192 for x in range(Q))
+        self.assertEqual(set(cell), set(range(1024)))
+        self.assertEqual((cell[0], cell[1023]), (4097, 4096))
+        coins = 33562624
+        for k, size in cell.items():
+            first = max(0, 8192*k - 4095)
+            last = min(Q-1, 8192*k + 4096)
+            self.assertEqual(last - first + 1, size)
+            self.assertEqual(coins % size, 0)
+            for r in (0, size-1, size, coins-1):
+                self.assertEqual((first + r % size + 4095) // 8192, k)
+        # A fresh ideal full-width mask must already fall inside the
+        # enlarged box. This bounds a single trial, before conditioning.
+        for size, bits in [(524483, 1279), (262437, 2557)]:
+            self.assertLess(size**1280 * 2**bits, (2**20)**1280)
+            self.assertGreater(size**1280 * 2**(bits+1), (2**20)**1280)
+
+    def test_lift_preserves_uniform_only(self):
+        # Toy modulus 13 and step 4. Enumerate all scalar swaps, including
+        # the private coin, and all two-coordinate conditional outputs.
+        def bucket(t):
+            return (t+1)//4
+
+        def swap(t, r):
+            k = bucket(t)
+            lo = max(0, 4*k-1)
+            size = min(12, 4*k+2) - lo + 1
+            return lo + r % size, r - r % size + t - lo
+
+        coins = range(12)
+        for t, r in product(range(13), coins):
+            y, new = swap(t, r)
+            self.assertEqual(bucket(y), bucket(t))
+            self.assertIn(new, coins)
+            self.assertEqual(swap(y, new), (t, r))
+
+        def lift(t, v):
+            return tuple(swap(x, r)[0] for x, r in zip(t, v))
+
+        uniform = list(product(range(13), repeat=2))
+        tape = list(product(coins, repeat=2))
+        counts = Counter(lift(t, v) for t in uniform for v in tape)
+        self.assertEqual(counts, Counter({t: len(tape) for t in uniform}))
+        structured = [(x, x) for x in range(13)]
+        lifted = Counter(lift(t, v) for t in structured for v in tape)
+        self.assertGreater(lifted[0, 1], 0)
+        self.assertNotIn((0, 1), structured)
+        # One common lift for the whole run preserves repeated observations.
+        first = Counter(lift((0, 0), v) for v in tape)
+        self.assertEqual(sum(first.values()), len(tape))
+        equal_fresh = sum(weight**2 for weight in first.values())
+        self.assertEqual(Fraction(equal_fresh, len(tape)**2), Fraction(1, 9))
+
+    def test_paired_comparison(self):
+        # All small structured, uniform and public-only counts satisfying
+        # the exact noncollision identity. Complement the second branch.
+        n = 9
+        for first, second, uniform, coll in product(range(n+1), repeat=4):
+            if coll > uniform:
+                continue
+            relifted = uniform - coll
+            structured_accept = first + n - second
+            uniform_accept = uniform + n - relifted
+            self.assertEqual(uniform_accept, n + coll)
+            joint = abs(structured_accept - uniform_accept)
+            self.assertEqual(joint, abs(first - second - coll))
+            self.assertLessEqual(joint, abs(first-uniform) + abs(second-relifted))
+            self.assertLessEqual(first, second + joint + coll)
+        cap = 2**128
+        t = 512 * cap
+        sim = Fraction(t * (2*cap+t), 2**2303)
+        self.assertLess(sim, Fraction(1, 2**2028))
+        self.assertLess(Fraction(1, 4) + 2*Fraction(1, 16) + Fraction(1, 16) + sim,
+                        Fraction(1, 2))
+
     def test_self_target_counts(self):
         d = 2**49 * comb(256, 49)
         width = 2**19 - BETA

@@ -237,6 +237,10 @@ Here $P_{\rm poly}$ is the success of a single-run solver under an independent u
 
 [Lean verifies this substitution](../proofs/README.md#direct-classical-forgery-bound), including the strategy translation, the verifier's final base read and the full-table probability comparison. The [security assessment](security-budget.md#a-direct-alternative-with-visible-seeds) gives the argument, query budgets and remaining hardness assumptions. Section 8 is an alternative for bounding the same term in Theorem 3. Its replay loss does not add to this bound.
 
+### 7.2. Comparison with the ordinary verifier
+
+For a strategy and digest using only the public key, the noncollision score can instead be linked to ordinary verification on an explicit frame. [The comparison proof](ordinary-comparison.md) replaces the self-target term with success of a key-only ordinary reader and another MLWE comparison. It also combines both MLWE comparisons into one randomized decision experiment. The reader runs once with a fixed synthetic lift of the public column and retains the submitted signature. It does not call an ordinary signing service. Without signing requests the comparison is exact for fixed functions.
+
 ## 8. Classical alternative with an ordinary module kernel problem
 
 There is a second endpoint for **classical** algorithms with classical random-oracle access. Give the solver a uniform $B$ as above and ask for a nonzero vector in the kernel of $[I_6\mid B]$ with infinity norm at most $1{,}448{,}962$. Call its success probability $P_{\rm SIS}$. This defines precisely the systematic Module-SIS instance used here.

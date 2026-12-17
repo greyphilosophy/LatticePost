@@ -271,6 +271,16 @@ For the count normalization let $L$ count strategy, block and signing-tape combi
 
 The rightmost column depends on the preceding hypotheses. Lean proves the mathematical counts for the restricted classical model. The cost of implementing the clients and reductions, the computational advantage bounds, concrete SHAKE, byte encodings and quantum queries remain outside this result.
 
+## Comparison with ordinary ML-DSA-65
+
+The [comparison note](../docs/ordinary-comparison.md) states the assumptions and resource accounting. This route uses the ordinary public verifier as its endpoint. It does not need an independent SelfTargetMSIS estimate.
+
+1. [RoundLift.lean](RoundLift.lean) proves that replacing the column of a uniform input by a conditional draw from its public rounding cell preserves the joint distribution. The endpoint cells have different widths.
+2. [PublicReader.lean](PublicReader.lean) defines a verifier on an explicit frame and signature. Freezing the private signing tapes leaves an adaptive read tree. [PairTransfer.lean](PairTransfer.lean) proves the score identity even with retries, local hash overrides and failed requests. Dropping a submission whose digest was requested earlier leaves exactly the score already counted by the noncollision branch.
+3. [KeyOnly.lean](KeyOnly.lean) constructs the reader from the rounded public key and independent coins. It makes at most the original number of outside hash reads. The independent verifier uses the original table. `uniformEq` identifies the uniform-input test with the earlier noncollision score after accounting for the lift draws.
+4. [OrdinaryComparison.lean](OrdinaryComparison.lean) proves the bound with two MLWE gaps. [PairedTest.lean](PairedTest.lean) combines them using a fair coin. Divide `jointGap` by **twice** `denominator` for the distinguishing advantage. Divide the other counts by `denominator`. Theorem `half` gives a conditional constant-success comparison.
+5. [NoSigning.lean](NoSigning.lean) proves exact transfer with zero signing calls for each fixed key and hash. It also checks rounding boundaries, a digest collision and unequal seeds with the same expansion. [ExpandedComparison.lean](ExpandedComparison.lean) gives a separate bound if the true unrounded column is supplied. The compressed-key theorem makes no such assumption.
+
 ## Limits of the SelfTargetMSIS assumption
 
 The [parameter analysis](../docs/self-target.md) explains three results for the direct polynomial game.
