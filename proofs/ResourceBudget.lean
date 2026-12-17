@@ -52,7 +52,7 @@ def prices (c : Rates) (layout : Layout) (job : Job) (t : Nat) : Prices where
   attempt := c.trial + (if layout = .trie then 2^20 else 0) * c.word
   finish := match job with
     | .decision => c.decisionFinal + t*1024*c.word
-    | .target => c.targetFinal + t*32*c.word
+    | .target => c.targetFinal + t*(if layout = .trie then 32 else 256)*c.word
 
 def work (c : Rates) (layout : Layout) (job : Job) (w r t : Nat) :=
   w + c.startup + allowance (prices c layout job t) r t

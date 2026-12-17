@@ -33,7 +33,7 @@ def price(layout, job, work, reads, attempts, memory=1, raw=2**22, trial=2**26):
         finish = 2**26 + 1024*attempts
         history = attempts*91*128
     else:
-        finish = 2**27 + 32*attempts
+        finish = 2**27 + (32 if layout == "trie" else 256)*attempts
         history = attempts*512
     budget = work + 2**26 + reads*(raw+lookup) + attempts*trial + finish
     return budget, records+history, scratch
