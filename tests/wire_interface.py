@@ -36,6 +36,7 @@ class WireInterface(unittest.TestCase):
                 return binary
 
             cls.c = records([build("wire_reference")])
+            cls.c44 = records([build("wire_reference", 44)])
             paths = []
 
             def packets(level, size, count):
@@ -101,10 +102,22 @@ class WireInterface(unittest.TestCase):
             (t, LABEL44+bytes([t])+pattern(sizes[t])) for t in (1, 2, 6, 8, 10)
         ])
 
+    def test_mask_words44(self):
+        self.assertEqual(self.lean["mask44"], self.c44["mask44"])
+        self.assertEqual([(t, len(data), data[0]) for t, data in self.lean["mask44"]],
+                         [(tag(k), size, ok) for k in RADICES for size, ok in ((3073, 1), (1, 0))])
+
+    def test_challenge_expansion44(self):
+        self.assertEqual(self.lean["ball44"], self.c44["ball44"])
+        self.assertEqual([data[0] for _, data in self.lean["ball44"]], [1, 0, 1, 1])
+        for _, data in self.lean["ball44"]:
+            if data[0]:
+                self.assertEqual(sum(x != 0 for x in data[1:]), 39)
+
     def test_primitive_and_suffix(self):
         self.assertEqual(set(self.lean), {"root", "matrix", "short", "ball", "key",
                                           "challenge", "message", "signature", "tag", "recovered",
-                                          "tag44", "recovered44"})
+                                          "tag44", "recovered44", "mask44", "ball44"})
         self.assertEqual(self.lean["root"], [(256, pattern(32)+bytes([6, 5]))])
         self.assertEqual(self.lean["matrix"], [(128, pattern(32)+bytes([j, i]))
                                                for i in range(6) for j in range(5)])

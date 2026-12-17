@@ -11,6 +11,40 @@ static void record(const char *name, unsigned id, const uint8_t *bytes, size_t n
     puts("");
 }
 
+#if LP_ML_DSA == 44
+int main(void) {
+    uint8_t words[MASK_BYTES], packet[1+3*Z], stream[CHALLENGE_BYTES];
+    uint32_t out[Z];
+    for (unsigned t = 0; t < 256; ++t) {
+        if (!lp_bytes((uint8_t)t)) continue;
+        unsigned d = (unsigned)width((uint8_t)t) + 2*BETA;
+        uint64_t cut = (UINT64_C(1) << 32)/d*d;
+        assert(cut < (UINT64_C(1) << 32));
+        for (unsigned skips = 45; skips <= 46; ++skips) {
+            for (unsigned j = 0; j < WORDS; ++j) {
+                uint64_t n = j < skips ? cut : j == skips ? cut-1 : (UINT64_C(2654435761)*j)%cut;
+                for (unsigned k = 0; k < 4; ++k) words[4*j+k] = (uint8_t)(n >> (8*k));
+            }
+            packet[0] = (uint8_t)sample(words, d, out);
+            for (unsigned j = 0; j < Z; ++j)
+                for (unsigned k = 0; k < 3; ++k) packet[1+3*j+k] = (uint8_t)(out[j] >> (8*k));
+            record("mask44", t, packet, packet[0] ? 1+3*Z : 1);
+        }
+    }
+    for (unsigned n = 0; n < 4; ++n) {
+        poly c;
+        memset(stream, 165, 8);
+        for (unsigned j = 0; j < CHALLENGE_BYTES-8; ++j)
+            stream[j+8] = (uint8_t)(n == 0 ? 0 : n == 1 ? 255 :
+                n == 2 ? (j < 209 ? 255 : j+8) : 13*j+7);
+        packet[0] = (uint8_t)challenge(stream, &c);
+        for (unsigned j = 0; j < N; ++j)
+            packet[1+j] = (uint8_t)(c.x[j] == Q-1 ? 255 : c.x[j]);
+        record("ball44", n, packet, packet[0] ? 1+N : 1);
+    }
+    return 0;
+}
+#else
 int main(void) {
     uint8_t input[66 + HEAD + LP_MAX_MESSAGE], msg[LP_MAX_MESSAGE], got[LP_MAX_MESSAGE];
     uint8_t sig[LP_SIGNATURE];
@@ -43,3 +77,4 @@ int main(void) {
     }
     return 0;
 }
+#endif

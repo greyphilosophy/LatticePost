@@ -1,3 +1,4 @@
+import Challenge44
 import WirePacket
 import Recall44
 
@@ -36,7 +37,36 @@ def testSignature (i : ProfileId) : IO Unit := do
       if (parseSig broken).isSome then throw (IO.userError "Accepted a malformed packet")
     if (submission 4 bytes).isSome then throw (IO.userError "Accepted an unknown tag")
 
+/-- Execute the accepted-residue list from Sign44.used and the bounded
+    expansion directly on public boundary patterns. -/
+def sampling44 : IO Unit := do
+  for i in List.finRange 33 do
+    let d := Sign44.source i
+    let cut := 2^32 / d * d
+    for skips in [45,46] do
+      let x : Sign44.RandomMask := fun j =>
+        let n := if j.val < skips then cut else if j.val = skips then cut-1
+          else (2654435761*j.val) % cut
+        Fin.ofNat (2^32) n
+      let xs := ((List.ofFn x).filterMap (Sign44.maskWord i).read).take 1024
+      let bytes : List Byte := if xs.length < 1024 then [0] else
+        1 :: xs.flatMap fun a => (List.range 3).map fun k => Fin.ofNat 256 (a.val / 256^k)
+      IO.println s!"mask44 {code i} {hex bytes}"
+  for n in [0,1,2,3] do
+    let js : Sign44.Chunk := fun j =>
+      if n = 0 then 0 else if n = 1 then 255 else if n = 2 then
+        (if j.val < 209 then 255 else Fin.ofNat 256 (j.val+8)) else pattern j.val
+    match Sign44.expand (fun _ => 165) js with
+    | none => IO.println s!"ball44 {n} 00"
+    | some c =>
+      let coeffs : List Byte := (List.finRange 256).map fun j =>
+        match c.val.find? (fun t => t.1 == j) with
+        | none => 0
+        | some t => if t.2 then 255 else 1
+      IO.println s!"ball44 {n} {hex (1 :: coeffs)}"
+
 def main (packets : List String) : IO Unit := do
+  sampling44
   for path in packets do
     let raw := (← IO.FS.readBinFile path).toList.map UInt8.toFin
     let t :: sig := raw | throw (IO.userError "Empty packet")
