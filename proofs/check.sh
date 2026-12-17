@@ -31,7 +31,8 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     StreamMonitor StreamAlarm StreamOverflow \
     StreamMoment StreamBall StreamBuffers \
     StreamComparison \
-    WireRadix WireFrame; do
+    WireRadix WireFrame \
+    WireInput WireDispatch; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
