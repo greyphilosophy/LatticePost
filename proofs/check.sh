@@ -36,7 +36,8 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WireOracle WireGame WireComparison \
     WireResponse WireHint WireSignature WirePacket \
     PublicSupport QuantumTarget QuantumTargetReader WireTarget WireTargetBudget QuantumTargetChecks \
-    ResourcePaths ResourceViews ResourceBudget OddChallenge ColumnBound; do
+    ResourcePaths ResourceViews ResourceBudget ResourceSampling \
+    OddChallenge ColumnBound InputQueries; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
