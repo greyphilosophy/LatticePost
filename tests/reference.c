@@ -37,7 +37,7 @@ static void masks(unsigned s) {
         unsigned used = 0;
         for (unsigned i = 0; i < WORDS; ++i) {
             uint32_t word = i*2654435761u;
-            if (i%29 == 0 && i/29 < k) word = (uint32_t)cut;
+            if (i%22 == 0 && i/22 < k) word = (uint32_t)cut;
             else if (word >= cut || i == WORDS-1) word = (uint32_t)cut-1;
             store32(bytes + 4*i, word);
             assert(residue(word, s, reciprocal) == word % s);
@@ -50,7 +50,7 @@ static void masks(unsigned s) {
 }
 
 static void codecs(void) {
-    uint8_t msg[LP_MAX_MESSAGE], got[LP_MAX_MESSAGE], suffix[3261];
+    uint8_t msg[LP_MAX_MESSAGE], got[LP_MAX_MESSAGE], suffix[SUFFIX];
     int32_t lo[Z], z[Z], r[W] = {0}, v[W] = {0};
     uint32_t visits[3];
     unsigned profiles = 0;
@@ -76,10 +76,10 @@ static void codecs(void) {
         assert(finish_trial(z, lo, span, r, v, suffix, visits));
         /* The all-maximal digit word fits exactly for power-of-two bases. */
         assert(decode(tag, suffix, got) == ((k & (k-1)) == 0));
-        suffix[0] = suffix[1] = 0;
-        suffix[2] = (suffix[2] & 240u) | 8u; /* z[0] = 0 */
+        memset(suffix, 0, sizeof suffix);
+        put_field(suffix, 0, Z_BITS, GAMMA1); /* z[0] = 0 */
         assert(!decode(tag, suffix, got));
-        memset(suffix, 0, sizeof suffix); /* z[0] = 524288 */
+        memset(suffix, 0, sizeof suffix); /* z[0] = GAMMA1 */
         assert(!decode(tag, suffix, got));
     }
     assert(profiles == 33 && !lp_bytes(4) && !lp_bytes(0));
@@ -125,10 +125,10 @@ static void end_to_end(void) {
     lp_signer *other = lp_new(1, wrong, LP_PUBLIC);
     assert(key && other);
     lp_free(other);
-    assert(lp_sign(key, 1, msg, 159, 1, sig, sizeof sig) == LP_INVALID);
-    assert(lp_sign(key, 4, msg, 160, 1, sig, sizeof sig) == LP_INVALID);
-    assert(lp_sign(key, 1, msg, 160, 0, sig, sizeof sig) == LP_EXHAUSTED);
-    assert(lp_sign(key, 1, msg, 160, 1, sig, sizeof sig-1) == LP_INVALID);
+    assert(lp_sign(key, 1, msg, lp_bytes(1)-1, 1, sig, sizeof sig) == LP_INVALID);
+    assert(lp_sign(key, 4, msg, lp_bytes(1), 1, sig, sizeof sig) == LP_INVALID);
+    assert(lp_sign(key, 1, msg, lp_bytes(1), 0, sig, sizeof sig) == LP_EXHAUSTED);
+    assert(lp_sign(key, 1, msg, lp_bytes(1), 1, sig, sizeof sig-1) == LP_INVALID);
     assert(draws == 0 && key->left == 24000);
     const uint8_t tags[] = {1, 2, 6, 1, 2, 6};
     for (unsigned j = 0; j < sizeof tags; ++j) {
@@ -146,7 +146,7 @@ static void end_to_end(void) {
         assert(lp_recover(pk, sizeof pk, alt, sig, sizeof sig, out, lp_bytes(alt)) != LP_OK);
         assert(lp_recover(pk, sizeof pk, 4, sig, sizeof sig, out, len) == LP_INVALID);
         assert(lp_recover(pk, sizeof pk, tag, sig, sizeof sig, out, len-1) == LP_INVALID);
-        const unsigned positions[] = {0, 47, 48, 3247, 3248, 3308};
+        const unsigned positions[] = {0, SEED-1, SEED, SEED+Z_BYTES-1, SEED+Z_BYTES, LP_SIGNATURE-1};
         for (unsigned i = 0; i < sizeof positions/sizeof positions[0]; ++i) {
             sig[positions[i]] ^= 1;
             memset(out, 0xa5, len);
@@ -164,7 +164,7 @@ static void end_to_end(void) {
     assert(lp_sign(key, 255, stress, sizeof stress, 1, sig, sizeof sig) == LP_EXHAUSTED);
     assert(draws == 1 && key->left == 2);
     assert(lp_sign(key, 255, stress, sizeof stress, UINT64_MAX, sig, sizeof sig) == LP_EXHAUSTED);
-    assert(lp_sign(key, 1, msg, 160, 500, sig, sizeof sig) == LP_EXHAUSTED);
+    assert(lp_sign(key, 1, msg, lp_bytes(1), 500, sig, sizeof sig) == LP_EXHAUSTED);
     assert(draws == 3 && !key->left);
     zeroes(sig, sizeof sig);
     lp_free(key);
@@ -174,10 +174,10 @@ static void end_to_end(void) {
         rng_mode = mode;
         if (mode == 3) key->pk[0] ^= 1; /* Require final self-verification. */
         memset(sig, 0x55, sizeof sig);
-        assert(lp_sign(key, 1, msg, 160, 4096, sig, sizeof sig) == LP_ERROR);
+        assert(lp_sign(key, 1, msg, lp_bytes(1), 4096, sig, sizeof sig) == LP_ERROR);
         zeroes(sig, sizeof sig);
         assert(!key->left);
-        assert(lp_sign(key, 1, msg, 160, 1, sig, sizeof sig) == LP_EXHAUSTED);
+        assert(lp_sign(key, 1, msg, lp_bytes(1), 1, sig, sizeof sig) == LP_EXHAUSTED);
         lp_free(key);
     }
     rng_mode = 0;
@@ -192,7 +192,7 @@ static void fixture(lp_signer *key) {
         OSSL_PARAM_octet_string(OSSL_PKEY_PARAM_ML_DSA_SEED, seed, sizeof seed),
         OSSL_PARAM_END
     };
-    EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new_from_name(NULL, "ML-DSA-65", NULL);
+    EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new_from_name(NULL, LP_ALGORITHM, NULL);
     EVP_PKEY *pair = NULL;
     assert(ctx && EVP_PKEY_fromdata_init(ctx) == 1);
     assert(EVP_PKEY_fromdata(ctx, &pair, EVP_PKEY_KEYPAIR, params) == 1);
@@ -201,7 +201,7 @@ static void fixture(lp_signer *key) {
     assert(EVP_PKEY_get_raw_public_key(pair, key->pk, &m) == 1 && m == LP_PUBLIC);
     EVP_PKEY_free(pair);
     EVP_PKEY_CTX_free(ctx);
-    const unsigned at[] = {0, 64, 128, 1536};
+    const unsigned at[] = {0, 64, 128, T0_OFFSET};
     for (unsigned j = 0; j < sizeof at/sizeof at[0]; ++j) {
         raw[at[j]] ^= 1;
         assert(!expand_key(key, raw));
@@ -233,23 +233,32 @@ static void vectors(int packets) {
         assert(encode(tag, msg, w->lo));
         assert(xof(EVP_shake256(), w->prefix, 66+HEAD+len, w->hash, 64));
         for (unsigned i = 0; i < 4096; ++i) {
+#if LP_ML_DSA == 44
+            /* Two known successes for the larger deterministic profiles. */
+            unsigned index = i == 1 && tag == 8 ? 290 : i == 1 && tag == 10 ? 1039 : i;
+#else
             /* Include a preselected successful 640-byte fixture. */
             unsigned index = tag == 16 && i == 1 ? 2081 : i;
+#endif
             uint8_t block[5] = {tag};
             store32(block+1, index);
             assert(xof(EVP_shake256(), block, sizeof block, w->trial.random, MASK_BYTES));
             int accepted = attempt(key, width(tag), w);
             assert(accepted == 0 || accepted == 1);
             assert(w->trial.visits[0] == Z && w->trial.visits[1] == W &&
-                   w->trial.visits[2] == W*55);
+                   w->trial.visits[2] == W*OMEGA);
             if (accepted) {
                 assert(lp_recover(key->pk, LP_PUBLIC, tag, w->trial.sig, LP_SIGNATURE,
                                   got, len) == LP_OK);
                 assert(memcmp(got, msg, len) == 0);
             } else zeroes(w->trial.sig + SEED, LP_SIGNATURE - SEED);
+#if LP_ML_DSA == 44
+            int last = tag > 10 || accepted;
+#else
             int last = tag > 6 ? (tag != 16 || i == 1) : (accepted && i > 0);
+#endif
             if (packets) {
-                /* Only the four public-fixture packets that passed lp_recover. */
+                /* Only public-fixture packets that passed lp_recover. */
                 if (accepted) {
                     assert(putchar(tag) != EOF);
                     assert(fwrite(w->trial.sig, 1, LP_SIGNATURE, stdout) == LP_SIGNATURE);

@@ -6,7 +6,11 @@
 #include "../reference/latticepost.c"
 
 enum { SAMPLES = 32, CAP = 131072 };
+#if LP_ML_DSA == 44
+static const uint8_t tags[] = {1, 2, 6, 8, 10};
+#else
 static const uint8_t tags[] = {1, 2, 6, 8, 10, 12, 14, 16};
+#endif
 
 static int study(unsigned sample, lp_signer *key, const uint8_t *pk) {
     uint8_t input[LP_MAX_MESSAGE], output[LP_MAX_MESSAGE], sig[LP_SIGNATURE];

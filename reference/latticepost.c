@@ -8,11 +8,12 @@
 #include "checks.h"
 
 _Static_assert(CHAR_BIT == 8 && sizeof(int) >= 4, "requires 8-bit bytes and >=32-bit int");
-enum { N = 256, L = 5, K = 6, Z = L*N, W = K*N, SK = 4032, SEED = 48,
-       WORDS = 1325, MASK_BYTES = 4*WORDS, CHALLENGE_BYTES = 256, TAU = 49 };
-static const uint8_t label[] = "Test only / ML-DSA-65 recovery / v1";
+enum { WORDS = Z+45, MASK_BYTES = 4*WORDS, CHALLENGE_BYTES = 256 };
+/* The longer 44 label keeps the 729-byte profile's digest input distinct
+ * in length from the 832-byte commitment hash input. */
+static const uint8_t label[] = "Test only / " LP_ALGORITHM " recovery / " LP_VERSION;
 enum { HEAD = sizeof label + 1 }; /* Includes NUL and tag. */
-_Static_assert(HEAD == 37, "frame prefix");
+_Static_assert(HEAD == (LP_ML_DSA == 44 ? 39 : 37), "frame prefix");
 
 typedef struct { uint32_t x[N]; } poly;
 struct lp_signer {
@@ -23,7 +24,7 @@ struct lp_signer {
 
 /* All large private working arrays are owned by a clear-on-free allocation. */
 typedef struct {
-    uint8_t prefix[66 + HEAD + LP_MAX_MESSAGE], hash[64 + W/2];
+    uint8_t prefix[66 + HEAD + LP_MAX_MESSAGE], hash[64 + HIGH_BYTES];
     int32_t lo[Z];
     struct {
         uint8_t random[MASK_BYTES], stream[CHALLENGE_BYTES], sig[LP_SIGNATURE];
@@ -40,18 +41,24 @@ static unsigned radix(uint8_t tag) {
 }
 
 size_t lp_bytes(uint8_t tag) {
-    /* floor(log_256(k^1280)), checked by exact integer powers in tests. */
+    /* floor(log_256(k^Z)), checked by exact integer powers in tests. */
     static const uint16_t bytes[] = {
+#if LP_ML_DSA == 44
+        0, 128, 256, 330, 384, 425, 458, 487, 512, 533, 553, 570,
+        586, 601, 615, 628, 640, 651, 661, 671, 681, 690, 698, 707,
+        714, 722, 729, 736, 743, 749, 756, 762, 768, 1152
+#else
         0, 160, 320, 413, 480, 531, 573, 609, 640, 667, 691, 713,
         733, 752, 769, 785, 800, 813, 827, 839, 851, 862, 873, 883,
         893, 903, 912, 920, 929, 937, 945, 952, 960, 1440
+#endif
     };
     unsigned k = radix(tag);
     return bytes[k == 512 ? 33 : k/2];
 }
 
 static int32_t width(uint8_t tag) {
-    return 524091 / (int32_t)(radix(tag)/2);
+    return MAX_Z / (int32_t)(radix(tag)/2);
 }
 
 /* The message, length and tag are public. All digits, including leading
@@ -78,7 +85,7 @@ static int encode(uint8_t tag, const uint8_t *msg, int32_t lo[Z]) {
     return bad == 0;
 }
 
-/* Read 4, 10, 13 or 20 little-endian bits without an extra final byte. */
+/* Read 3, 4, 10, 13, 18 or 20 little-endian bits without an extra final byte. */
 static uint32_t field(const uint8_t *p, unsigned i, unsigned bits) {
     unsigned off = i * bits;
     p += off/8;
@@ -95,7 +102,7 @@ static int decode(uint8_t tag, const uint8_t *response, uint8_t *msg) {
     size_t len = lp_bytes(tag);
     memset(msg, 0, len);
     for (unsigned i = Z; i-- > 0;) {
-        int32_t z = 524288 - (int32_t)field(response, i, 20);
+        int32_t z = GAMMA1 - (int32_t)field(response, i, Z_BITS);
         unsigned mag = (unsigned)(z < 0 ? -z : z);
         if (!mag || mag > (k/2)*span) return 0;
         unsigned d = (mag-1)/span;
@@ -127,7 +134,7 @@ int lp_recover(const uint8_t *pk, size_t pk_len, uint8_t tag, const uint8_t *sig
     input[sizeof label] = tag;
     int status = LP_INVALID;
     if (decode(tag, sig + SEED, input + HEAD)) {
-        EVP_PKEY *pub = EVP_PKEY_new_raw_public_key_ex(NULL, "ML-DSA-65", NULL, pk, pk_len);
+        EVP_PKEY *pub = EVP_PKEY_new_raw_public_key_ex(NULL, LP_ALGORITHM, NULL, pk, pk_len);
         EVP_MD_CTX *ctx = EVP_MD_CTX_new();
         status = LP_ERROR;
         if (pub && ctx && EVP_DigestVerifyInit(ctx, NULL, NULL, NULL, pub) == 1) {
@@ -237,7 +244,7 @@ static int expand_matrix(lp_signer *key) {
     return 1;
 }
 
-/* Require the expanded ML-DSA-65 format. Check rho, tr, short-coefficient
+/* Require the expanded ML-DSA format. Check rho, tr, short-coefficient
  * ranges and both parts of A s1 + s2 against the provider output. */
 static int expand_key(lp_signer *key, const uint8_t raw[SK]) {
     roots(&key->root);
@@ -248,9 +255,9 @@ static int expand_key(lp_signer *key, const uint8_t raw[SK]) {
     for (unsigned i = 0; i < L+K; ++i) {
         poly *p = i < L ? &key->s1[i] : &key->s2[i-L];
         for (unsigned j = 0; j < N; ++j) {
-            uint32_t t = field(raw+128, i*N+j, 4);
-            bad |= t > 8;
-            p->x[j] = reduce(4 - (int32_t)t);
+            uint32_t t = field(raw+128, i*N+j, SHORT_BITS);
+            bad |= t > 2*ETA;
+            p->x[j] = reduce(ETA - (int32_t)t);
         }
         if (i < L) ntt(p, &key->root);
     }
@@ -260,7 +267,7 @@ static int expand_key(lp_signer *key, const uint8_t raw[SK]) {
         for (unsigned j = 0; j < N; ++j) {
             uint32_t x = subtract_q(tmp.x[j] + key->s2[i].x[j]);
             uint32_t top = field(key->pk+32, i*N+j, 10);
-            int32_t low = 4096 - (int32_t)field(raw+1536, i*N+j, 13);
+            int32_t low = 4096 - (int32_t)field(raw+T0_OFFSET, i*N+j, 13);
             bad |= ((x+4095) >> 13) != top;
             bad |= (int32_t)x - (int32_t)(8192*top) != low;
             key->t0[i].x[j] = reduce(low);
@@ -282,7 +289,7 @@ lp_signer *lp_new(uint64_t budget, uint8_t *pk, size_t len) {
     if (!budget || len != LP_PUBLIC) return NULL;
     lp_signer *key = OPENSSL_zalloc(sizeof *key);
     uint8_t *raw = OPENSSL_malloc(SK);
-    EVP_PKEY *pair = EVP_PKEY_Q_keygen(NULL, NULL, "ML-DSA-65");
+    EVP_PKEY *pair = EVP_PKEY_Q_keygen(NULL, NULL, LP_ALGORITHM);
     size_t n = SK;
     int ok = key && raw && pair &&
         EVP_PKEY_get_raw_public_key(pair, key->pk, &len) == 1 && len == LP_PUBLIC &&
@@ -365,12 +372,11 @@ static int attempt(const lp_signer *key, int32_t span, work *w) {
         }
         ntt(&w->trial.y[i], &key->root);
     }
+    memset(w->hash + 64, 0, HIGH_BYTES);
     for (unsigned i = 0; i < K; ++i) {
         dot(&w->trial.w[i], key->a[i], w->trial.y, &key->root);
-        for (unsigned j = 0; j < N; j += 2) {
-            const uint32_t *x = w->trial.w[i].x + j;
-            w->hash[64+(N*i+j)/2] = (uint8_t)(high(x[0]) | (high(x[1]) << 4));
-        }
+        for (unsigned j = 0; j < N; ++j)
+            put_field(w->hash + 64, N*i+j, HIGH_BITS, high(w->trial.w[i].x[j]));
     }
     if (!xof(EVP_shake256(), w->hash, sizeof w->hash, w->trial.sig, SEED) ||
         !xof(EVP_shake256(), w->trial.sig, SEED, w->trial.stream, CHALLENGE_BYTES))
@@ -435,7 +441,7 @@ int lp_sign(lp_signer *key, uint8_t tag, const uint8_t *msg, size_t len,
             break;
         }
         OPENSSL_cleanse(&w->trial, sizeof w->trial);
-        OPENSSL_cleanse(w->hash + 64, W/2);
+        OPENSSL_cleanse(w->hash + 64, HIGH_BYTES);
     }
 done:
     OPENSSL_clear_free(w, sizeof *w);

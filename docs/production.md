@@ -1,6 +1,6 @@
 # Can we use LatticePost in production?
 
-**No. Every profile is experimental.** This includes all 33 sizes in the integer reference, from 160 through 1,440 bytes. The standard verifier accepting a recovered frame establishes correctness for that signature. It cannot tell how the signer selected its masks or what happened during failed attempts.
+**No. Every profile is experimental.** This includes both builds of the integer reference. The [ML-DSA-44 experiment](ml-dsa-44.md) has a narrower proof scope. The numerical analysis below concerns the 33 ML-DSA-65 profiles from 160 through 1,440 bytes. The standard verifier accepting a recovered frame establishes correctness for that signature. It cannot tell how the signer selected its masks or what happened during failed attempts.
 
 The immediate decision is to keep real signing keys out of the experiment. A faster computer changes how many trials fit in a day. It gives no assurance about private-key leakage.
 

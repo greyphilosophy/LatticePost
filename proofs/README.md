@@ -6,6 +6,12 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 
 An axiom report lists foundational dependencies. A theorem can use only standard foundations and still require unproved hypotheses. For example, [the work comparison](../docs/assumption-coverage.md#what-the-work-theorem-takes-as-input) takes the implementation and hardness bounds as inputs.
 
+## ML-DSA-44 scope
+
+[Codec44](Codec44.lean) checks 33 capacities, input lengths and successful recovery from the 2,304-byte response when the coefficients are in their intended intervals. [Recall44](Recall44.lean) proves that the public conversion preserves the strong win event with no signing queries and with an ordinary signer followed by a deterministic release test. The signing-history premise matters. The C interval sampler changes the distribution of attempts. [The 44 analysis](../docs/ml-dsa-44.md) identifies the missing argument and numerical assumptions.
+
+The remaining sections concern ML-DSA-65. Their bounds do not transfer by changing constants.
+
 ## Coverage by published assumptions
 
 [The comparison with published games](../docs/assumption-coverage.md) identifies the precise problems and separates numerical hardness from access and cost assumptions. The proofs below also apply to the case where the ordinary reader receives a successfully generated key.

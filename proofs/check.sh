@@ -34,7 +34,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WireRadix WireFrame \
     WireInput WireDispatch \
     WireOracle WireGame WireComparison \
-    WireResponse WireHint WireSignature WirePacket \
+    WireResponse Codec44 Recall44 WireHint WireSignature WirePacket \
     PublicSupport QuantumTarget QuantumTargetReader WireTarget WireTargetBudget QuantumTargetChecks \
     ResourcePaths ResourceViews IssuedIndex ResourceBudget ResourceSampling \
     ColumnBound GateCone InputQueries \

@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
-from reference import LABEL, bits, fixture
+from reference import LABEL, LABEL44, DSA44, DSA65, bits, fixture, capacity as payload_size
 from wide_profiles import RADICES, capacity, tag, width
 
 HERE = Path(__file__).resolve().parent
@@ -20,7 +20,7 @@ def records(cmd):
     data = defaultdict(list)
     for line in subprocess.check_output(cmd, text=True).splitlines():
         kind, number, value = line.split()
-        data[kind].append((int(number), int(value) if kind == "tag" else bytes.fromhex(value)))
+        data[kind].append((int(number), int(value) if kind in ("tag", "tag44") else bytes.fromhex(value)))
     return dict(data)
 
 
@@ -28,31 +28,44 @@ class WireInterface(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with TemporaryDirectory() as tmp:
-            def build(src):
-                binary = Path(tmp)/src
+            def build(src, level=65):
+                binary = Path(tmp)/f"{src}-{level}"
                 subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-Wall", "-Wextra",
-                                "-Werror", "-O2", HERE/(src+".c"), "-lcrypto",
+                                "-Werror", "-O2", f"-DLP_ML_DSA={level}", HERE/(src+".c"), "-lcrypto",
                                 "-o", binary], check=True)
                 return binary
 
             cls.c = records([build("wire_reference")])
-            raw = subprocess.check_output([build("reference"), "packets"])
-            if len(raw) != 4*3310:
-                raise ValueError("Expected four tagged public fixtures")
-            cls.packets = [(raw[i], raw[i+1:i+3310]) for i in range(0, len(raw), 3310)]
             paths = []
-            for start in range(0, len(raw), 3310):
-                path = Path(tmp)/f"fixture-{start}.bin"
-                path.write_bytes(raw[start:start+3310])
-                paths.append(path)
+
+            def packets(level, size, count):
+                raw = subprocess.check_output([build("reference", level), "packets"])
+                if len(raw) != count*size:
+                    raise ValueError(f"Expected {count} tagged fixtures for ML-DSA-{level}")
+                for start in range(0, len(raw), size):
+                    path = Path(tmp)/f"fixture-{level}-{start}.bin"
+                    path.write_bytes(raw[start:start+size])
+                    paths.append(path)
+                return [(raw[i], raw[i+1:i+size]) for i in range(0, len(raw), size)]
+
+            cls.packets = packets(65, 3310, 4)
+            cls.packets44 = packets(44, 2421, 5)
             cls.lean = records(["lean", "-s", "65536", "-DwarningAsError=true",
                                 "--run", HERE/"WireVectors.lean", *paths])
 
     def test_ordinary_verification(self):
-        # DER SubjectPublicKeyInfo for id-ml-dsa-65, absent parameters.
-        header = bytes.fromhex("308207b2300b0609608648016503040312038207a100")
-        _, pk, _ = fixture()
-        self.assertEqual(len(pk), 1952)
+        self.check_ordinary(DSA65, LABEL, self.packets, (2, 4, 6, 16),
+                            "308207b2300b0609608648016503040312038207a100")
+
+    def test_ordinary_verification44(self):
+        self.check_ordinary(DSA44, LABEL44, self.packets44, (2, 4, 6, 8, 10),
+                            "30820532300b06096086480165030403110382052100")
+
+    def check_ordinary(self, layout, label, packets, radices, der):
+        # DER SubjectPublicKeyInfo for the selected ML-DSA OID, absent parameters.
+        header = bytes.fromhex(der)
+        _, pk, _ = fixture(layout)
+        self.assertEqual(len(pk), 32+320*layout.k)
         with TemporaryDirectory() as tmp:
             key, msg, sig = (Path(tmp)/name for name in ("public.der", "frame", "sig"))
 
@@ -67,23 +80,31 @@ class WireInterface(unittest.TestCase):
                 self.assertEqual(result.returncode, 0 if expected else 1,
                                  result.stdout+result.stderr)
 
-            for k, (t, signature) in zip((2, 4, 6, 16), self.packets, strict=True):
+            for k, (t, signature) in zip(radices, packets, strict=True):
                 with self.subTest(radix=k):
                     self.assertEqual(t, tag(k))
-                    self.assertEqual(len(signature), 3309)
+                    self.assertEqual(len(signature), layout.seed+layout.suffix)
                     # Supply the known message separately. No recovery or box check here.
-                    payload = pattern(capacity(k))
-                    framed = LABEL+bytes([t])+payload
+                    payload = pattern(payload_size(k, layout))
+                    framed = label+bytes([t])+payload
                     verify(pk, framed, signature, True)
                     verify(pk, payload, signature, False)
-                    verify(pk, LABEL+bytes([t ^ 3])+payload, signature, False)
+                    verify(pk, label+bytes([t ^ 3])+payload, signature, False)
                     verify(pk, framed[:-1]+bytes([framed[-1] ^ 1]), signature, False)
                     verify(pk, framed, bytes([signature[0] ^ 1])+signature[1:], False)
                     verify(bytes([pk[0] ^ 1])+pk[1:], framed, signature, False)
 
+    def test_recall44(self):
+        sizes = {tag(k): payload_size(k, DSA44) for k in RADICES}
+        self.assertEqual(self.lean["tag44"], [(i, sizes.get(i, 0)) for i in range(256)])
+        self.assertEqual(self.lean["recovered44"], [
+            (t, LABEL44+bytes([t])+pattern(sizes[t])) for t in (1, 2, 6, 8, 10)
+        ])
+
     def test_primitive_and_suffix(self):
         self.assertEqual(set(self.lean), {"root", "matrix", "short", "ball", "key",
-                                          "challenge", "message", "signature", "tag", "recovered"})
+                                          "challenge", "message", "signature", "tag", "recovered",
+                                          "tag44", "recovered44"})
         self.assertEqual(self.lean["root"], [(256, pattern(32)+bytes([6, 5]))])
         self.assertEqual(self.lean["matrix"], [(128, pattern(32)+bytes([j, i]))
                                                for i in range(6) for j in range(5)])

@@ -1,4 +1,5 @@
 import WirePacket
+import Recall44
 
 /-! Executable checks on public patterns. The optional files are public fixture packets. -/
 open LatticePost LatticePost.Stream LatticePost.Wire LatticePost.Wide.ForgeryGame
@@ -39,9 +40,17 @@ def main (packets : List String) : IO Unit := do
   for path in packets do
     let raw := (← IO.FS.readBinFile path).toList.map UInt8.toFin
     let t :: sig := raw | throw (IO.userError "Empty packet")
-    let some (got,_) := submission t sig
-      | throw (IO.userError "Rejected an OpenSSL-verified fixture")
-    IO.println s!"recovered {t} {hex (framed got)}"
+    if sig.length = 2420 then
+      let some (msg,original) := Recall44.convert (t,sig)
+        | throw (IO.userError "Rejected a verified ML-DSA-44 fixture")
+      if original != sig then throw (IO.userError "Signature changed during conversion")
+      if (Recall44.convert (t,sig.drop 1)).isSome || (Recall44.convert (4,sig)).isSome then
+        throw (IO.userError "Accepted malformed ML-DSA-44 input")
+      IO.println s!"recovered44 {t} {hex msg}"
+    else
+      let some (got,_) := submission t sig
+        | throw (IO.userError "Rejected an OpenSSL-verified fixture")
+      IO.println s!"recovered {t} {hex (framed got)}"
   showRole "root" (.root (data 32))
   for i in List.finRange 30 do showRole "matrix" (.matrix (data 32) i)
   for i in List.finRange 11 do showRole "short" (.short (data 64) i)
@@ -54,6 +63,7 @@ def main (packets : List String) : IO Unit := do
     testSignature i
   for t in List.finRange 256 do
     IO.println s!"tag {t} {((profile t).map capacity).getD 0}"
+    IO.println s!"tag44 {t} {((profile t).map Codec44.capacity).getD 0}"
   let p : Payload := ⟨0,data 160⟩
   let msg := messageBytes (data 64) p
   for x in [msg.set 64 1, msg.set 66 0, msg.set 101 1, msg.set 102 2, msg ++ [0],

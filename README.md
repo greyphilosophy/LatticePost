@@ -1,8 +1,18 @@
 # LatticePost
 
-**A 3,309-byte signature can carry a public message that an ordinary ML-DSA-65 verifier authenticates.** LatticePost changes how the signer samples its mask. A decoder reads the payload from the signature and rebuilds the signed frame for the verifier. The recipient needs a trusted public key and an agreed profile. Sending the profile tag costs one extra byte.
+**A signature can carry a public message that an ordinary ML-DSA verifier authenticates.** LatticePost changes how the signer samples its mask. A decoder reads the payload from the signature and rebuilds the signed frame for the verifier. The recipient needs a trusted public key and an agreed profile. Sending the profile tag costs one extra byte.
 
 > **Experimental.** Use disposable keys only. The payload is public. The modified signer has no established security level or FIPS conformance.
+
+## ML-DSA-44 experiment
+
+The [integer reference](reference/README.md#ml-dsa-44) generates a **2,420-byte signature**. Sending its tag takes the packet to **2,421 bytes**. The 413-byte demo uses a 425-byte profile with 12 zero bytes of application padding. OpenSSL checks the entire recovered frame before release.
+
+[Can recovery require more than $2^{128}$ work to forge?](docs/ml-dsa-44.md) This is open. Lean checks the 44-mode codec and exact transfer of the forgery event when a public filter receives ordinary signatures. With no signing calls the transfer also applies to the interval signer. With adaptive signing access the modified sampler needs its own security analysis.
+
+## ML-DSA-65 experiment
+
+The remainder of this page describes the original 3,309-byte format, its JavaScript demonstration and the ML-DSA-65 proof results.
 
 **[What does the space saving cost?](docs/research.md)** With the tag, a 413-byte payload saves 412 bytes over sending the payload and a standard signature separately. In [one C reference study](docs/research.md#what-signing-costs), all 32 requests at 413 bytes finished within 512 attempts. Only 2 of 32 did at 640 bytes. All 256 requests across eight sizes eventually verified within the larger budget. The 1,440-byte profile is a stress test with negligible modeled odds of completion.
 
