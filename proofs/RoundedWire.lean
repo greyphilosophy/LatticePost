@@ -30,6 +30,31 @@ theorem preserve {q k : Nat} (tree : Client b R Submission) (fit : Limited q k t
   | see _ _ _ ih => exact fun i => ih i (fit i)
   | sample _ ih => exact ⟨fit.1,fun z v => ih z v (fit.2 z v)⟩
 
+/-- The verifier may use its genuine setup tables independently of the
+    private references used to run the strategy. -/
+theorem sameRunWith (actualRoots : Roots) (actualPads : Pads)
+    (e : Aux) (pad : Pads) (mat : PublicTable) (world : World)
+    (rho : Seed) (a : Matrix) (col : Relation) (pub : Ordinary.Public)
+    (tree : Wire.Program b R) (past : Issued Frame) (w : View) (h : Oracle) (u : I → R) :
+    let d := digest e rho pub
+    let inner := freeze world (lowerX e pad mat (Wire.lowerProgram tree))
+    let c := client a col (expansion e) d (QuantumForgery.forward a pub (expansion e) d) inner past w
+    let src := Wire.external e actualRoots actualPads h
+    eval (byteJudge src rho a pub) (Wire.rawH src) (sendBytes c) u =
+      eval (ordinary a pub (expansion e) d) h c u := by
+  dsimp only
+  rw [Wire.hashAgrees]
+  induction tree generalizing past w u with
+  | stop => rfl
+  | submit m s => exact byteForward e actualRoots actualPads h rho a pub past w m s _
+  | read op next ih =>
+    simp only [Wire.lowerProgram,lowerX,freeze,client,sendBytes,QuantumForgery.eval]
+    exact ih _ _ _
+  | see bs lab next ih =>
+    simp only [Wire.lowerProgram,lowerX,freeze,client,sendBytes,QuantumForgery.eval,ih]
+  | attempt m next ih =>
+    simp only [Wire.lowerProgram,lowerX,freeze,client,sendBytes,QuantumForgery.eval,ih]
+
 theorem sameRun (e : Aux) (pad : Pads) (mat : PublicTable) (world : World)
     (rho : Seed) (a : Matrix) (col : Relation) (pub : Ordinary.Public)
     (tree : Wire.Program b R) (past : Issued Frame) (w : View) (h : Oracle) (u : I → R) :
@@ -38,19 +63,8 @@ theorem sameRun (e : Aux) (pad : Pads) (mat : PublicTable) (world : World)
     let c := client a col (expansion e) d (QuantumForgery.forward a pub (expansion e) d) inner past w
     let src := Wire.external e world.1 pad h
     eval (byteJudge src rho a pub) (Wire.rawH src) (sendBytes c) u =
-      eval (ordinary a pub (expansion e) d) h c u := by
-  dsimp only
-  rw [Wire.hashAgrees]
-  induction tree generalizing past w u with
-  | stop => rfl
-  | submit m s => exact byteForward e world.1 pad h rho a pub past w m s _
-  | read op next ih =>
-    simp only [Wire.lowerProgram,lowerX,freeze,client,sendBytes,QuantumForgery.eval]
-    exact ih _ _ _
-  | see bs lab next ih =>
-    simp only [Wire.lowerProgram,lowerX,freeze,client,sendBytes,QuantumForgery.eval,ih]
-  | attempt m next ih =>
-    simp only [Wire.lowerProgram,lowerX,freeze,client,sendBytes,QuantumForgery.eval,ih]
+      eval (ordinary a pub (expansion e) d) h c u :=
+  sameRunWith world.1 pad e pad mat world rho a col pub tree past w h u
 
 variable (coins : Space X m) (aux : X → Aux)
 
@@ -97,6 +111,7 @@ theorem ordinaryEq :
   simp only [ordinaryScore,seededScore,every]
 
 #print axioms preserve
+#print axioms sameRunWith
 #print axioms sameRun
 #print axioms byteEq
 #print axioms ordinaryEq
