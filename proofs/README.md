@@ -52,6 +52,18 @@ The [work theorem guide](../docs/conditional-128.md) distinguishes a constant-su
 | [Conditional128](Conditional128.lean) | Conditional work and probability implications for the ordinary full-column reader and a second read price |
 | [DirectPlayers](DirectPlayers.lean), [Direct128](Direct128.lean) | Identify the two direct clients with independent lattice games and prove the alternative conditional work theorem |
 
+### Ordinary verification with only the rounded key
+
+The [comparison guide](../docs/rounded-bridge.md) gives the exact difference for one reader, identifies the ordinary byte verifier, and states the two alternative work thresholds. Run `python3 tests/rounded_bridge.py` for rational checks. The `--wire` suite also checks separate messages and signatures with an OpenSSL CLI supporting ML-DSA-65.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [RoundedReader](RoundedReader.lean), [RoundedGap](RoundedGap.lean) | Pair a full-column reader with a randomized public-key reader and prove the exact difference in ordinary success |
+| [RoundedSeed](RoundedSeed.lean), [OrdinaryBytes](OrdinaryBytes.lean), [RoundedWire](RoundedWire.lean) | Read an ideal seeded public key and verify an explicit framed message and signature on every compiled path |
+| [RoundedWork](RoundedWork.lean), [Rounded128](Rounded128.lean) | Bound the added reservation, prove the one-run implication and eliminate the low-column difference at zero attempts |
+| [RoundedMoments](RoundedMoments.lean), [RoundedFilter](RoundedFilter.lean), [RoundedTradeoff](RoundedTradeoff.lean) | Bound the four-run test conditional on the same oracle and price four initializations |
+| [RoundedEndpoint](RoundedEndpoint.lean) | Connect the prior stream reader, prove the setup-only bound with zero attempts and state the separate small-probability result |
+
 ## Shared ideal streams and finite buffers
 
 Start with [StreamComparison.comparison](StreamComparison.lean) and the [stream proof guide](../docs/stream-interface.md). A query can superpose typed inputs and output lengths. Count two setup probes and one challenge read per outside call. The $2^{-133}$ error allowance permits $2^{59}$ such calls and $2^{104}$ signing attempts per path. A fatal error stops the forgery experiment without a win.
