@@ -21,7 +21,8 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     HiddenQuery HiddenWeights QuantumOracle QuantumRejection QuantumAnnouncement QuantumProgramming QuantumBudget \
     QuantumMean QuantumPotential QuantumLayers QuantumPlay QuantumTail QuantumSwitch \
     QuantumHistory QuantumAdaptive QuantumSimulation QuantumCertificate QuantumChecks \
-    QuantumFlag QuantumForgeryGame QuantumReader QuantumPartition QuantumLift; do
+    QuantumFlag QuantumForgeryGame QuantumReader QuantumPartition QuantumLift \
+    QuantumReal QuantumComparison; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
