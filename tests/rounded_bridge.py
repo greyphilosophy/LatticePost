@@ -79,6 +79,17 @@ class RoundedBridge(TestCase):
         self.assertLess(1536*F(2**128 % modulus, 2**128)**2, F(1, 2**195))
         self.assertLess(1536*256 + 30*262144 + 2**22, 2**24)
 
+    def test_small_probability_budget(self):
+        # The two terms share 31 units, leaving one for all other losses.
+        unit = F(1, 2**133)
+        loss = overhead(2**59, 2**104)
+        self.assertLess(loss, unit)
+        for k in range(16):
+            decision = k*unit
+            ordinary = (31-2*k)*unit
+            self.assertLess(ordinary+2*decision+loss, F(1, 2**128))
+        self.assertGreater(32*unit+loss, F(1, 2**128))
+
     def test_both_reservations(self):
         for r, t in ((0, 0), (2**106, 0), (0, 2**102), (2**104, 2**101)):
             w = BUDGET-2**22*r-2**26*t
