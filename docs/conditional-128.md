@@ -12,6 +12,8 @@ Two reductions reach that conclusion. The second can also be expressed using the
 
 All three rows use an ideal digest collision estimate and require an implementation within the prices. The direct route retains the two [original problems](quantum-hardness.md). The second row avoids both explicit lattice assumptions by granting the reader additional information. The third row removes that grant from the ordinary verification game. A bound on ordinary forgery alone would leave the decision term open.
 
+The [requirements for an unconditional lower bound](unconditional-hardness.md) spell out how to replace the hardness hypotheses with a proof for every algorithm in a defined machine model. They also distinguish a common work reservation from a limit on each path's total cost.
+
 ## What the reductions prove
 
 Write $P$ for fresh-frame success, $D$ for the decision advantage, $S$ for seed-target success and $F$ for success at the ordinary verification equation with the unrounded column supplied. Let $r$ be the cap on outside raw reads and $T$ the cap on signing attempts. For $3r+1\le2^{125}$ and $T\le2^{104}$, put
