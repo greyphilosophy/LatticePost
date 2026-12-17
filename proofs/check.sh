@@ -35,7 +35,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WireInput WireDispatch \
     WireOracle WireGame WireComparison \
     WireResponse Codec44 Recall44 Sign44 Attempt44 Adaptive44 Fixed44 \
-    Counts44 Rank44 Peak44 Simulation44 \
+    Counts44 Rank44 Peak44 Simulation44 QuantumGame44 Quantum44 \
     WireHint WireSignature WirePacket \
     PublicSupport QuantumTarget QuantumTargetReader WireTarget WireTargetBudget QuantumTargetChecks \
     ResourcePaths ResourceViews IssuedIndex ResourceBudget ResourceSampling \
@@ -49,7 +49,14 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     BaselineDecision BaselineInputs BaselineRelations \
     BaselineOrdinary BaselineSetup BaselineReady BaselineComparison BaselineMargin; do
     echo "Checking $module.lean"
-    lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
+    source_file="$module.lean"
+    root=.
+    if [ "$module" = QuantumGame44 ]; then
+        source_file="$build/$module.lean"
+        root="$build"
+        sh quantum44.sh > "$source_file"
+    fi
+    lean --root="$root" -DwarningAsError=true -o "$build/$module.olean" "$source_file" > "$build/log" 2>&1 || {
         cat "$build/log"
         exit 1
     }

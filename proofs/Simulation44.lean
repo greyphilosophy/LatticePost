@@ -51,14 +51,29 @@ theorem simulation (sk : Matrix → Secrets) (f : Matrix → Expand)
   have order (i j k l : Nat) : i*(j*(k*l)) = l*(i*j*k) := by ac_rfl
   exact Nat.le_of_eq (order tableCount (rolls t) (charge q t) (peak a))
 
-/-- At most 2^64 requests with at most 2^40 attempts each, or any
-    schedule respecting the same total, including exhausted requests. -/
-theorem exampleBudget {q t : Nat} (queries : q ≤ 2^64) (tries : t ≤ 2^104) :
-    charge q t * 2^2071 < 2^2280 := by
-  have h : charge q t ≤ charge (2^64) (2^104) :=
+/-- Example with separate budgets for classical reads and signing attempts.
+    Neither budget is a bound on the cost of forging. -/
+theorem exampleBudget {q t : Nat} (queries : q ≤ 2^128) (tries : t ≤ 2^128) :
+    charge q t * 2^2022 < 2^2280 := by
+  have h : charge q t ≤ charge (2^128) (2^128) :=
     Nat.mul_le_mul tries (Nat.add_le_add (Nat.mul_le_mul_left _ queries) tries)
   exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ h) (by decide +kernel)
 
+/-- Direct bound on the difference in binary event probabilities,
+    cross-multiplied by the common, positive population. -/
+theorem signingSimulation (sk : Matrix → Secrets) (f : Matrix → Expand)
+    (p : Matrix → Test) (q t : Nat) (fit : ∀ a, Fits (p a) q t)
+    (queries : q ≤ 2^128) (tries : t ≤ 2^128) :
+    gap (wins (fun a => real (honest a (sk a) (f a))) p t)
+      (wins (fun a => simulated a (relation a (sk a)) (f a)) p t) * 2^2022 <
+        population t := by
+  apply Nat.lt_of_mul_lt_mul_right (a := 2^2280)
+  rw [Nat.mul_right_comm]
+  apply Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ (simulation sk f p q t fit))
+  rw [Nat.mul_assoc]
+  exact Nat.mul_lt_mul_of_pos_left (exampleBudget queries tries) (positivePopulation t)
+
+#print axioms signingSimulation
 #print axioms positivePopulation
 #print axioms simulation
 #print axioms exampleBudget
