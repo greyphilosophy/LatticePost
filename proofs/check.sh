@@ -40,7 +40,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     OddChallenge ColumnBound GateCone InputQueries \
     FullColumnGame FullColumnKeys FullColumnLoss FullColumnWork Conditional128 \
     DirectPlayers Direct128 \
-    RoundedReader RoundedGap; do
+    RoundedReader RoundedGap RoundedSeed OrdinaryBytes RoundedWire; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
