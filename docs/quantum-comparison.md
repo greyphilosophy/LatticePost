@@ -1,6 +1,6 @@
 # What would a quantum forgery imply?
 
-**Scope of the result.** Lean verifies the [expanded-key comparison](quantum-forgery.md) and the [ideal seeded comparison](seeded-proof.md) with separate function roles, a combined read cap, explicit $C$ and $\delta\le2^{-918}$. The broader argument here also discusses a shared XOF, conditional streams and finite-buffer terms. With classical signing requests and quantum access to ideal functions, the proposed comparison for a single key is
+**Scope of the result.** Lean verifies the [expanded-key comparison](quantum-forgery.md) and the [ideal seeded comparison](seeded-proof.md) with separate function roles, a combined read cap, explicit $C$ and $\delta\le2^{-918}$. The [typed stream extension](stream-interface.md) additionally checks mixed queries, conditional prefixes, finite aborts and adaptive challenge overflow. Its counters differ from the broader argument below. With classical signing requests and quantum access to ideal functions, the proposed comparison for a single key is
 
 $$
 P_{\rm LP}\le P_{\rm ord}+2D+C+\delta+B+K.
@@ -58,7 +58,7 @@ At $k=2^{64}$ this changes the earlier upper bound of about $2^{-63}$ to slightl
 
 **Machine-checked result for the full signing game.** A [direct induction over finite adaptive trees](quantum-simulation.md) now proves a two-sided bound for all signing attempts in the expanded model, including intermediate measurements and oracle writes. With $N=1+Q+T$ the bound is $T(1/s+8sN^2e)$ for any $s>0$, where $e=2^{-2301}$. Under the caps of §5, $s=2^{1023}$ gives at most $2^{-918}$. The induction combines both outcomes of the table swap in the same step. It bypasses the need to compile each history to separate prefix and continuation circuits.
 
-The following earlier argument retains the tighter paper estimate and the separate one-step results. It also discusses a buffer-failure test that can see a private seed. The adaptive signing theorem only exposes the signature or generic rejection.
+The following earlier argument retains the tighter paper estimate and the separate one-step results. It also discusses a buffer-failure test that can see a private seed. The original adaptive signing theorem only exposes the signature or generic rejection. [StreamMonitor](../proofs/StreamMonitor.lean) separately encodes the event test and proves its correspondence to stopping on the first bad seed.
 
 Use $Q$ for outside challenge-seed oracle reads including final verification and $T$ for all trial slots across one key. Use $J=4(Q+T+1)$. The [joint peak result](../proofs/WideProfiles.lean) supplies $e=2^{-2301}$ as a strict upper bound on the setup-averaged peak, uniform in the choice of message and profile. Follow [§§5–6](security-proof.md#6-quantum-query-argument-for-theorem-1) in reverse attempt order.
 
@@ -104,7 +104,7 @@ The [buffer coupling](seeded-model.md#finite-random-buffers) applies with a seco
 
 ## 4. From simulated signatures to an ordinary forgery
 
-[QuantumComparison.lean](../proofs/QuantumComparison.lean) verifies the comparison in this section for a uniform expanded matrix and a single independent challenge table. [QuantumSpecial.lean](../proofs/QuantumSpecial.lean) also treats independent finite auxiliary settings and proves exact forwarding without signing attempts. [QuantumCollision.lean](../proofs/QuantumCollision.lean) bounds the charged event by the success of a client returning two frames. The [ideal seeded theorem](seeded-proof.md) supplies the table-level coupling. Raw XOF access, gate costs and the numerical collision estimate below remain separate obligations.
+[QuantumComparison.lean](../proofs/QuantumComparison.lean) verifies the comparison in this section for a uniform expanded matrix and a single independent challenge table. [QuantumSpecial.lean](../proofs/QuantumSpecial.lean) also treats independent finite auxiliary settings and proves exact forwarding without signing attempts. [QuantumCollision.lean](../proofs/QuantumCollision.lean) bounds the charged event by the success of a client returning two frames. The [ideal seeded theorem](seeded-proof.md) supplies the table-level coupling. The [stream comparison](../proofs/StreamComparison.lean) extends this to typed byte queries. Raw input classification, gate costs and the numerical collision estimate below remain separate obligations.
 
 Use the [two tests in the classical comparison](ordinary-comparison.md#the-comparison). The strategy and digest see only the rounded key. The first test runs the full-column simulator and scores a fresh forgery, with structured and uniform scores $S,U$. The second keeps the rounded column, samples one compatible lift, and submits the same signature and frame to the ordinary verifier only if the digest is fresh. Its scores are $P_{\rm ord},V$. It makes no signing calls to the ordinary challenger.
 

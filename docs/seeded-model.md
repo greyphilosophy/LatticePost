@@ -4,7 +4,7 @@ This appendix gives a limited transfer of [Theorems 2 and 3](security-proof.md) 
 
 ## Ideal key generation
 
-**Machine-checked forgery result.** The [seeded proof guide](seeded-proof.md) covers the exact joint distribution, a coherent adaptive hidden-query estimate, and the one-way comparison to ordinary public-key-only forgery. The main theorem uses separate ideal tables and a combined read cap. The key-recovery argument and the broader byte-stream and buffer claims in this appendix remain separate.
+**Machine-checked forgery result.** The [seeded proof guide](seeded-proof.md) covers the exact joint distribution, a coherent adaptive hidden-query estimate, and the one-way comparison to ordinary public-key-only forgery. The main theorem uses separate ideal tables and a combined read cap. The [typed stream extension](stream-interface.md) proves an additional comparison with coherent access to raw prefixes and explicit finite aborts. The key-recovery argument and the tighter paper estimates below remain separate.
 
 The [hidden-query argument](quantum-comparison.md#2-removing-the-hidden-setup-entries) gives a second quantum estimate under disjoint prefix access. Remove the root override before the short-vector override. The signer must use the sampled data directly and keep both hidden addresses private. The simpler hybrid below remains a valid alternative.
 
@@ -26,7 +26,7 @@ The reference is the expanded-key experiment wrapped in a public matrix lookup. 
 
 ### Relating the function interfaces to ideal byte streams
 
-[SeedBytes.lean](../proofs/SeedBytes.lean) verifies the distribution of the entire 128-byte root output table after parsing. [SeedWords.lean](../proofs/SeedWords.lean) checks the conditional swap for one finite polynomial prefix, preserving all rejected draws. If the prefix ends early, its formal completion uses independent digits. Explicit finite failures and a common stream interface across all roles still need a proof.
+[SeedBytes.lean](../proofs/SeedBytes.lean) verifies the distribution of the entire 128-byte root output table after parsing. [SeedWords.lean](../proofs/SeedWords.lean) checks the conditional swap for one finite polynomial prefix, preserving all rejected draws. If the prefix ends early, its formal completion uses independent digits. The [joint law](../proofs/StreamTable.lean) composes all these swaps. [StreamComparison](../proofs/StreamComparison.lean) applies the comparison to a shared typed interface and ends the game on a fatal buffer failure. Its conservative counters and buffer bounds are given in the [stream guide](stream-interface.md).
 
 For the matrix and short-polynomial expansions, one can also give access to the underlying independent ideal streams. At the public matrix entries simulate each named stream conditioned on the required uniform NTT coefficients. Draw ordinary 24-bit words. Keep the high bit and the accept/reject pattern of the low 23 bits, replacing the accepted low parts in order by the required coefficients until 256 have been used. Preserve rejected words and generate the rest normally. Given the pattern, each replaced value originally had the independent uniform law on $[0,q-1]$. Mixing over the uniform matrix therefore gives the original joint law. Store the conditional prefix once and reuse it for all queries.
 
@@ -34,7 +34,7 @@ At a hidden small-polynomial entry the analogous construction retains rejected n
 
 ## Finite random buffers
 
-The following are separate accounting checks under ideal draws. The main simulation models the 512-attempt cap directly.
+The following are tighter integer checks under ideal draws. [StreamBuffers](../proofs/StreamBuffers.lean) proves conservative per-buffer bounds in Lean. The 512-attempt cap in the original simulation limits normal retries.
 
 | Location | A sufficient bad event for one draw | Upper bound |
 | --- | --- | --- |
@@ -42,11 +42,13 @@ The following are separate accounting checks under ideal draws. The main simulat
 | Matrix polynomial | Fewer than 256 accepted low parts among 341 words | $2^{-586}$ per polynomial |
 | Small polynomial | Fewer than 256 accepted nibbles among 1,000 | $2^{-285}$ per polynomial |
 
-For a mask width $S$ the rejection probability per word is $(2^{32}\bmod S)/2^{32}$. Each accepted residue modulo $S$ is uniform and independent of the rejection pattern. The matrix rejection probability is $(2^{23}-q)/2^{23}$ and the nibble rejection probability is $7/16$. The [integer checks](../tests/proof_checks.py) evaluate the binomial tails without floating-point arithmetic. Coupling to unbounded draws costs at most $T 2^{-317}+30\cdot 2^{-586}+11\cdot 2^{-285}$ for these three buffers combined, including a bad setup as an event. This is an unconditional experiment, without postselecting successful setups.
+For a mask width $S$ the rejection probability per word is $(2^{32}\bmod S)/2^{32}$. Each accepted residue modulo $S$ is uniform and independent of the rejection pattern. The matrix rejection probability is $(2^{23}-q)/2^{23}$ and the nibble rejection probability is $7/16$. The [integer checks](../tests/stream_interface.py) evaluate the binomial tails for all 33 profiles without floating-point arithmetic. Coupling to unbounded draws costs at most $T 2^{-317}+30\cdot 2^{-586}+11\cdot 2^{-285}$ for these three buffers combined, including a bad setup as an event. This is an unconditional experiment, without postselecting successful setups.
 
 ### Signing challenge expansion
 
-For this paragraph take the public challenge-expansion function from an independent ideal XOF. Retain an unbounded, total verifier map $F$ almost surely. A public predicate $\mathrm{bad}(C)$ says whether the signer's 256-byte budget would run out. This auxiliary predicate may be correlated with $F$, and both are independent of $H$.
+For the checked version, [StreamBall.numericOverflow](../proofs/StreamBall.lean) bounds the first signing challenge overflow in the raw seeded game by $T2^{-321}+2^{-918}$, with a single shared table of independent index bytes. The following argument uses the tighter tail in the reference experiment.
+
+Take the public challenge-expansion function from an independent ideal XOF. Retain an unbounded, total verifier map $F$ almost surely. A public predicate $\mathrm{bad}(C)$ says whether the signer's 256-byte budget would run out. This auxiliary predicate may be correlated with $F$, and both are independent of $H$.
 
 At a uniform independent seed, after eight sign bytes there are 248 index bytes. Each next draw while incomplete rejects with probability at most $48/256$. Failing to fill 49 positions requires at least 200 rejections, hence has probability bounded by the corresponding binomial upper tail, below $2^{-325}$. This calculation alone would not cover adaptively influenced seed values in real signing.
 

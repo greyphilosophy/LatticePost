@@ -20,7 +20,9 @@ $$
 P_{\rm seeded}\le P_{\rm ordinary}+2D+C+2^{-133}.
 $$
 
-Here $C$ is still explicit. The [broader paper argument](quantum-comparison.md) also considers a shared ideal XOF interface, finite buffers and an independent numerical estimate for digest collisions. Its caps and accounting differ from the Lean theorem.
+The [shared stream theorem](stream-interface.md) proves the same form of bound when a fatal setup or signing error ends the experiment without a win. Each mixed query costs two setup probes and one challenge read. The resulting cap is $2^{59}$ mixed queries per path. Lean also checks individual buffer tails and an adaptive bound on the first signing challenge overflow. A byte-level dispatcher, concrete SHAKE, the provider and the C code still need separate justification.
+
+Here $C$ is still explicit. The [broader paper argument](quantum-comparison.md) uses different query accounting and an independent numerical estimate for digest collisions.
 
 For that paper argument, cap the number $T$ of signing trials at $2^{104}$ per key, outside challenge reads including verification at $2^{125}$, hidden setup queries at $2^{60}$ and digest calls below $2^{105}$. Write $P_{\rm ord}$ for ordinary key-only forgery success and $D$ for the specified decision advantage. With those additional assumptions the proposed bound including the collision charge is
 

@@ -4,6 +4,21 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
 
+## Shared ideal streams and finite buffers
+
+Start with [StreamComparison.comparison](StreamComparison.lean) and the [stream proof guide](../docs/stream-interface.md). A query can superpose typed inputs and output lengths. Count two setup probes and one challenge read per outside call. The $2^{-133}$ error allowance permits $2^{59}$ such calls and $2^{104}$ signing attempts per path. A fatal error stops the forgery experiment without a win.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [StreamTable](StreamTable.lean), [StreamView](StreamView.lean) | Joint conditional sampling at all seeds and indices, consistent prefixes, and the shared challenge expansion fold |
+| [StreamRoute](StreamRoute.lean), [StreamGame](StreamGame.lean) | State and score preservation, query budgets and the raw-table law |
+| [StreamMask](StreamMask.lean), [StreamFinite](StreamFinite.lean) | Residue sampling, exact selected offsets on success and the fail-closed bound |
+| [StreamMonitor](StreamMonitor.lean), [StreamAlarm](StreamAlarm.lean), [StreamOverflow](StreamOverflow.lean) | First challenge overflow, including adaptively chosen signing requests in the seeded game |
+| [StreamMoment](StreamMoment.lean), [StreamBall](StreamBall.lean), [StreamBuffers](StreamBuffers.lean) | Integer moment bounds for each finite buffer and the adaptive estimate $T2^{-321}+2^{-918}$ |
+| [StreamComparison](StreamComparison.lean) | One decision test over all auxiliary samples and explicit key-only and collision terms |
+
+Run `python3 tests/stream_interface.py` for independent numerical and encoding checks.
+
 ## Ideal seeded key generation
 
 The [seeded proof guide](../docs/seeded-proof.md) explains the game in `LatticePost.Seeded`. Start with [SeedChecks.byteBound](SeedChecks.lean). The root table gives a 128-byte answer for each 32-byte seed. Matrix and short-vector expansion use separate ideal tables. On every path count at most $2^{125}$ combined setup and challenge reads including verification, at most $2^{60}$ setup reads among them, and at most $2^{104}$ signing attempts. Signing and setup errors together cost at most $2^{-133}$. Ordinary forgery, the paired decision advantage and collision success remain explicit.
@@ -16,7 +31,7 @@ The [seeded proof guide](../docs/seeded-proof.md) explains the game in `LatticeP
 | [SeedComparison](SeedComparison.lean), [SeedBudget](SeedBudget.lean) | Prove the public reader's seeded score, combine the games, and verify the $2^{60}$ and $2^{125}$ setup budgets. |
 | [SeedBytes](SeedBytes.lean), [SeedWords](SeedWords.lean), [SeedChecks](SeedChecks.lean) | Parse the entire root table, verify conditional replacement for individual polynomial prefixes and instantiate an adaptive example with both hidden roles and retry. |
 
-The prefix results are separate from the main theorem. Combining all indices, roles and truncations in a shared XOF implementation remains open. Run `python3 tests/seeded_setup.py` for exact synthetic checks.
+The seeded result supplies the underlying game for the shared stream theorem above. Run `python3 tests/seeded_setup.py` for exact synthetic checks.
 
 ## Quantum forgery comparison
 
@@ -60,7 +75,7 @@ The [broader quantum comparison](../docs/quantum-comparison.md) discusses the fo
 - [QuantumProgramming](QuantumProgramming.lean) implements a read as a response controlled by one table entry. `relocate` swaps the selected entry with a fresh seed in the uniform sum for each fixed branch and draw. `programmingAverage` proves a one-sided bound $1/s+4sJ^2/2^{2301}$ for the first change at a single adaptive instruction with $s>0$. It uses the concrete uniform table, bundle space, message-dependent point and 33-profile peak. This is a separate, weaker bound than the cited adaptive reprogramming theorem.
 - [QuantumBudget](QuantumBudget.lean) verifies the paired-test algebra given its score relations, the success alternative and the cross-multiplied numerical allocations for both estimates. It also checks the source-size inequality for the [randomness discussion](../docs/production.md#why-the-random-generator-needs-its-own-analysis).
 
-The adaptive tree proof above handles composition directly. General circuit compilation, a shared raw XOF interface, the digest collision theorem, private buffer-failure events and concrete resource costs remain outside that result. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
+The adaptive tree proof above handles composition directly. General circuit compilation, untyped byte-string dispatch, the digest collision estimate and concrete resource costs remain open. The stream extension above treats private challenge-buffer failure separately. The [synthetic tests](../tests/quantum_budget.py) use exact fractions. The finite-query proof does not imply a computational estimate for a particular generator or hash.
 
 ## Larger payloads and global attempt budgets
 
