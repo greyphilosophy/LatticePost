@@ -4,6 +4,8 @@
 
 This is a comparison of mathematical games. The [Lean guide](../proofs/README.md#comparison-with-ordinary-ml-dsa-65) lists the checked theorems. No bit security, reverse reduction or equality of running times follows.
 
+A [second quantum comparison](conditional-128.md) avoids the decision term when the reader is given the genuine low column as well as the rounded key. It assumes a stronger key-only game. The comparison on this page keeps the standard rounded input.
+
 ## What is being compared?
 
 A [separate Lean proof](quantum-forgery.md) treats superposition queries with classical signing and submissions across all 33 profiles. The three-profile Lean game described here remains classical.

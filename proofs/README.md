@@ -41,6 +41,17 @@ The [resource schedules](../docs/resource-bounds.md) quantify simulation overhea
 | [GateCone](GateCone.lean) | At least 26,700 two-wire gates for a deterministic seed-target circuit reaching $7/32$ with separate outputs |
 | [InputQueries](InputQueries.lean) | Integer inequalities used by both coefficient-query arguments |
 
+## Conditional 128-bit work theorems
+
+The [work theorem guide](../docs/conditional-128.md) distinguishes a constant-success work threshold from a small forgery probability. The computational premises, implementation costs and external ideal digest bound are explicit. Run `python3 tests/conditional128.py` to check the numbers and a structured example independently.
+
+| Lean modules | What they establish |
+| --- | --- |
+| [FullColumnGame](FullColumnGame.lean), [FullColumnKeys](FullColumnKeys.lean) | Keep the structured key and forward to an ordinary verifier with the true high and low components supplied to the reader |
+| [FullColumnLoss](FullColumnLoss.lean), [FullColumnWork](FullColumnWork.lean) | Combine the digest estimate with both simulation errors and check the indexed work and space reservations |
+| [Conditional128](Conditional128.lean) | Conditional work and probability implications for the ordinary full-column reader and a second read price |
+| [DirectPlayers](DirectPlayers.lean), [Direct128](Direct128.lean) | Identify the two direct clients with independent lattice games and prove the alternative conditional work theorem |
+
 ## Shared ideal streams and finite buffers
 
 Start with [StreamComparison.comparison](StreamComparison.lean) and the [stream proof guide](../docs/stream-interface.md). A query can superpose typed inputs and output lengths. Count two setup probes and one challenge read per outside call. The $2^{-133}$ error allowance permits $2^{59}$ such calls and $2^{104}$ signing attempts per path. A fatal error stops the forgery experiment without a win.

@@ -40,6 +40,8 @@ Yes. The [direct quantum reduction](quantum-hardness.md) uses a different decisi
 
 The [resource analysis](resource-bounds.md) now specifies the work and storage the two assumptions must cover for each of two lookup methods. The [input-access bounds](input-queries.md) apply when each read reveals a single coefficient. Both reductions can afford to read the whole column. These bounds leave the production decision unchanged.
 
+The [conditional work theorem](conditional-128.md) connects those budgets to a success threshold for a $2^{128}$ reservation. A second route keeps the real column and relies on ordinary key-only verification security with its low part disclosed. Neither sufficient hardness premise has been established. The example prices also require an independent implementation argument.
+
 ## What blocks deployment today?
 
 | Question | Current evidence | Evidence needed to reconsider |

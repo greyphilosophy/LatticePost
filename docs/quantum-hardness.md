@@ -9,6 +9,8 @@ Suppose a quantum adversary forges a fresh LatticePost frame with probability at
 
 The [resource schedules](resource-bounds.md) give per-client work and storage budgets at explicit prices. The [coefficient-query bounds](input-queries.md) establish a minimum input cost for each task. They still permit a solver to load the entire column at modest cost.
 
+The [conditional 128-bit theorem](conditional-128.md) now applies those prices to the two clients and proves a second comparison that stays on structured keys. The second comparison assumes ordinary verification security with the actual unrounded column supplied.
+
 ## What changed in the reduction?
 
 The [ordinary comparison](wire-proof.md#what-the-quantum-theorem-covers) asks for an ordinary key-only forgery bound and the gap of a paired decision test. The new route uses a **seed-based SelfTargetMSIS problem** and a different decision test. It needs no independent ordinary forgery premise. The two results are alternatives. Comparing the coefficients of the two decision terms alone would ignore the change of test.

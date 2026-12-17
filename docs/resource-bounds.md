@@ -4,6 +4,8 @@ The [direct quantum proof](quantum-hardness.md) converts one fresh-frame forger 
 
 The [input-access bounds](input-queries.md) give concrete lower bounds for the two lattice tasks in a coefficient-query model and a two-wire circuit model. The read bounds are below the cost of reading an entire column. The budgets below go in the other direction. They tell us **how much work a hardness assumption must cover**, given prices for the operations in the proof. They supply no estimate of the optimal cost of solving either problem.
 
+The [conditional work theorem](conditional-128.md) also considers a shared reservation for local work, outside reads and trials. That workload differs from the independent maxima below. It gives the exact hardness thresholds for each of two alternative security arguments.
+
 ## What must be assumed?
 
 Let $W$ cover all of the forger's own work on the longest path, including state preparation, local gates, measurements, classical control and output computation. Let $r$ count outside raw stream calls, and $T$ count signing attempts, on every path. Let $B_D$ and $B_P$ include $W$ and the work charged below for the decision and target clients respectively.
