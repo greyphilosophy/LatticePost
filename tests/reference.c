@@ -1,0 +1,286 @@
+/* White-box tests built separately. No test hooks in the signer.
+ * The optional trace uses a public test seed. It never sees a real key. */
+#include <assert.h>
+#include <stdio.h>
+#include <openssl/core_names.h>
+#include <openssl/evp.h>
+#include <openssl/rand.h>
+#include <string.h>
+
+static int rng_mode;
+static unsigned draws;
+static int test_random(unsigned char *p, int n) {
+    ++draws;
+    if (rng_mode == 1) return 0;
+    if (rng_mode == 2) { memset(p, 255, (size_t)n); return 1; }
+    return RAND_priv_bytes(p, n);
+}
+#define RAND_priv_bytes test_random
+#include "../reference/latticepost.c"
+#undef RAND_priv_bytes
+
+static void zeroes(const uint8_t *buf, size_t len) {
+    for (size_t i = 0; i < len; ++i) assert(buf[i] == 0);
+}
+
+static void store32(uint8_t *p, uint32_t n) {
+    for (unsigned b = 0; b < 4; ++b) p[b] = (uint8_t)(n >> (8*b));
+}
+
+static void masks(unsigned s) {
+    uint8_t bytes[MASK_BYTES];
+    uint32_t out[Z], expected[Z];
+    uint32_t reciprocal = (uint32_t)((UINT64_C(1) << 32)/s);
+    uint64_t cut = (uint64_t)reciprocal*s;
+    assert(cut < (UINT64_C(1) << 32));
+    for (unsigned k = 0; k <= 46; ++k) {
+        unsigned used = 0;
+        for (unsigned i = 0; i < WORDS; ++i) {
+            uint32_t word = i*2654435761u;
+            if (i%29 == 0 && i/29 < k) word = (uint32_t)cut;
+            else if (word >= cut || i == WORDS-1) word = (uint32_t)cut-1;
+            store32(bytes + 4*i, word);
+            assert(residue(word, s, reciprocal) == word % s);
+            if (word < cut && used < Z) expected[used++] = word % s;
+        }
+        assert(sample(bytes, s, out) == (k <= 45));
+        if (used == Z) assert(memcmp(expected, out, sizeof out) == 0);
+    }
+    assert(residue(UINT32_MAX, s, reciprocal) == UINT32_MAX % s);
+}
+
+static void codecs(void) {
+    uint8_t msg[LP_MAX_MESSAGE], got[LP_MAX_MESSAGE], suffix[3261];
+    int32_t lo[Z], z[Z], r[W] = {0}, v[W] = {0};
+    uint32_t visits[3];
+    unsigned profiles = 0;
+    for (unsigned t = 0; t < 256; ++t) {
+        uint8_t tag = (uint8_t)t;
+        size_t len = lp_bytes(tag);
+        if (!len) continue;
+        ++profiles;
+        assert(len <= sizeof msg);
+        int32_t span = width(tag);
+        masks((unsigned)span + 2*BETA);
+        for (unsigned pattern = 0; pattern < 3; ++pattern) {
+            for (size_t i = 0; i < len; ++i)
+                msg[i] = (uint8_t)(pattern == 0 ? 0 : pattern == 1 ? 255 : 13*i + 7);
+            assert(encode(tag, msg, lo));
+            for (unsigned i = 0; i < Z; ++i) z[i] = lo[i] + (i%2 ? span-1 : 0);
+            assert(finish_trial(z, lo, span, r, v, suffix, visits));
+            assert(decode(tag, suffix, got));
+            assert(memcmp(got, msg, len) == 0);
+        }
+        unsigned k = radix(tag);
+        for (unsigned i = 0; i < Z; ++i) z[i] = lo[i] = (int32_t)(k/2-1)*span + 1;
+        assert(finish_trial(z, lo, span, r, v, suffix, visits));
+        /* The all-maximal digit word fits exactly for power-of-two bases. */
+        assert(decode(tag, suffix, got) == ((k & (k-1)) == 0));
+        suffix[0] = suffix[1] = 0;
+        suffix[2] = (suffix[2] & 240u) | 8u; /* z[0] = 0 */
+        assert(!decode(tag, suffix, got));
+        memset(suffix, 0, sizeof suffix); /* z[0] = 524288 */
+        assert(!decode(tag, suffix, got));
+    }
+    assert(profiles == 33 && !lp_bytes(4) && !lp_bytes(0));
+}
+
+static void challenges(void) {
+    uint8_t bytes[CHALLENGE_BYTES];
+    poly c, expected, a, b, root;
+    roots(&root);
+    for (unsigned i = 0; i < N; ++i) a.x[i] = (i*32749u) % Q;
+    b = a;
+    ntt(&b, &root);
+    inverse(&b, &root);
+    assert(memcmp(a.x, b.x, sizeof a.x) == 0);
+    for (unsigned trial = 0; trial < 80; ++trial) {
+        memset(&expected, 0, sizeof expected);
+        for (unsigned i = 0; i < sizeof bytes; ++i)
+            bytes[i] = (uint8_t)(trial < 2 ? 255u*trial : i*(trial+1) + trial*31);
+        if (trial == 2) {
+            memset(bytes, 255, sizeof bytes);
+            for (unsigned j = 0; j < TAU; ++j)
+                bytes[sizeof bytes - TAU + j] = (uint8_t)(N-TAU+j);
+        }
+        unsigned used = 0;
+        for (unsigned i = 8; used < TAU && i < sizeof bytes; ++i) {
+            unsigned j = bytes[i], pos = N-TAU+used;
+            if (j > pos) continue;
+            expected.x[pos] = expected.x[j];
+            expected.x[j] = ((bytes[used/8] >> (used%8)) & 1u) ? Q-1 : 1;
+            ++used;
+        }
+        assert(challenge(bytes, &c) == (used == TAU));
+        assert(memcmp(c.x, expected.x, sizeof c.x) == 0);
+    }
+}
+
+static void end_to_end(void) {
+    uint8_t pk[LP_PUBLIC], wrong[LP_PUBLIC], sig[LP_SIGNATURE], msg[413], out[413];
+    memset(msg, 0x53, sizeof msg);
+    assert(lp_new(0, pk, LP_PUBLIC) == NULL);
+    zeroes(pk, sizeof pk);
+    lp_signer *key = lp_new(24000, pk, LP_PUBLIC);
+    lp_signer *other = lp_new(1, wrong, LP_PUBLIC);
+    assert(key && other);
+    lp_free(other);
+    assert(lp_sign(key, 1, msg, 159, 1, sig, sizeof sig) == LP_INVALID);
+    assert(lp_sign(key, 4, msg, 160, 1, sig, sizeof sig) == LP_INVALID);
+    assert(lp_sign(key, 1, msg, 160, 0, sig, sizeof sig) == LP_EXHAUSTED);
+    assert(lp_sign(key, 1, msg, 160, 1, sig, sizeof sig-1) == LP_INVALID);
+    assert(draws == 0 && key->left == 24000);
+    const uint8_t tags[] = {1, 2, 6, 1, 2, 6};
+    for (unsigned j = 0; j < sizeof tags; ++j) {
+        uint8_t tag = tags[j], alt = tag == 1 ? 2 : 1;
+        size_t len = lp_bytes(tag);
+        msg[0] = (uint8_t)j;
+        assert(lp_sign(key, tag, msg, len, 4000, sig, sizeof sig) == LP_OK);
+        assert(key->left + draws == 24000);
+        assert(lp_recover(pk, sizeof pk, tag, sig, sizeof sig, out, len) == LP_OK);
+        assert(memcmp(out, msg, len) == 0);
+        assert(lp_recover(wrong, sizeof wrong, tag, sig, sizeof sig, out, len) != LP_OK);
+        zeroes(out, len);
+        assert(lp_recover(pk, sizeof pk-1, tag, sig, sizeof sig, out, len) == LP_INVALID);
+        assert(lp_recover(pk, sizeof pk, tag, sig, sizeof sig-1, out, len) == LP_INVALID);
+        assert(lp_recover(pk, sizeof pk, alt, sig, sizeof sig, out, lp_bytes(alt)) != LP_OK);
+        assert(lp_recover(pk, sizeof pk, 4, sig, sizeof sig, out, len) == LP_INVALID);
+        assert(lp_recover(pk, sizeof pk, tag, sig, sizeof sig, out, len-1) == LP_INVALID);
+        const unsigned positions[] = {0, 47, 48, 3247, 3248, 3308};
+        for (unsigned i = 0; i < sizeof positions/sizeof positions[0]; ++i) {
+            sig[positions[i]] ^= 1;
+            memset(out, 0xa5, len);
+            assert(lp_recover(pk, sizeof pk, tag, sig, sizeof sig, out, len) != LP_OK);
+            zeroes(out, len);
+            sig[positions[i]] ^= 1;
+        }
+    }
+    lp_free(key);
+    /* Cap a long request by both budgets, then check there is no new draw. */
+    uint8_t stress[LP_MAX_MESSAGE] = {0};
+    key = lp_new(3, pk, LP_PUBLIC);
+    assert(key);
+    draws = 0;
+    assert(lp_sign(key, 255, stress, sizeof stress, 1, sig, sizeof sig) == LP_EXHAUSTED);
+    assert(draws == 1 && key->left == 2);
+    assert(lp_sign(key, 255, stress, sizeof stress, UINT64_MAX, sig, sizeof sig) == LP_EXHAUSTED);
+    assert(lp_sign(key, 1, msg, 160, 500, sig, sizeof sig) == LP_EXHAUSTED);
+    assert(draws == 3 && !key->left);
+    zeroes(sig, sizeof sig);
+    lp_free(key);
+    for (int mode = 1; mode <= 3; ++mode) {
+        key = lp_new(4096, pk, LP_PUBLIC);
+        assert(key);
+        rng_mode = mode;
+        if (mode == 3) key->pk[0] ^= 1; /* Require final self-verification. */
+        memset(sig, 0x55, sizeof sig);
+        assert(lp_sign(key, 1, msg, 160, 4096, sig, sizeof sig) == LP_ERROR);
+        zeroes(sig, sizeof sig);
+        assert(!key->left);
+        assert(lp_sign(key, 1, msg, 160, 1, sig, sizeof sig) == LP_EXHAUSTED);
+        lp_free(key);
+    }
+    rng_mode = 0;
+}
+
+/* Differential fixture. Use one hard-coded, publicly known seed and
+ * deterministic words. Print SHA-256 checksums only in this mode. */
+static void fixture(lp_signer *key) {
+    uint8_t seed[32], raw[SK];
+    for (unsigned i = 0; i < sizeof seed; ++i) seed[i] = (uint8_t)i;
+    OSSL_PARAM params[] = {
+        OSSL_PARAM_octet_string(OSSL_PKEY_PARAM_ML_DSA_SEED, seed, sizeof seed),
+        OSSL_PARAM_END
+    };
+    EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new_from_name(NULL, "ML-DSA-65", NULL);
+    EVP_PKEY *pair = NULL;
+    assert(ctx && EVP_PKEY_fromdata_init(ctx) == 1);
+    assert(EVP_PKEY_fromdata(ctx, &pair, EVP_PKEY_KEYPAIR, params) == 1);
+    size_t n = SK, m = LP_PUBLIC;
+    assert(EVP_PKEY_get_raw_private_key(pair, raw, &n) == 1 && n == SK);
+    assert(EVP_PKEY_get_raw_public_key(pair, key->pk, &m) == 1 && m == LP_PUBLIC);
+    EVP_PKEY_free(pair);
+    EVP_PKEY_CTX_free(ctx);
+    const unsigned at[] = {0, 64, 128, 1536};
+    for (unsigned j = 0; j < sizeof at/sizeof at[0]; ++j) {
+        raw[at[j]] ^= 1;
+        assert(!expand_key(key, raw));
+        raw[at[j]] ^= 1;
+    }
+    assert(expand_key(key, raw));
+    OPENSSL_cleanse(raw, sizeof raw);
+}
+
+static void trace_word(EVP_MD_CTX *h, uint32_t word) {
+    uint8_t x[4];
+    store32(x, word);
+    assert(EVP_DigestUpdate(h, x, sizeof x) == 1);
+}
+
+static void vectors(void) {
+    lp_signer *key = OPENSSL_zalloc(sizeof *key);
+    work *w = OPENSSL_zalloc(sizeof *w);
+    assert(key && w);
+    fixture(key);
+    uint8_t msg[LP_MAX_MESSAGE], got[LP_MAX_MESSAGE];
+    for (size_t i = 0; i < sizeof msg; ++i) msg[i] = (uint8_t)(13*i+7);
+    for (unsigned t = 0; t < 256; ++t) {
+        uint8_t tag = (uint8_t)t;
+        size_t len = lp_bytes(tag);
+        if (!len) continue;
+        memcpy(w->prefix, key->tr, 64);
+        frame(w->prefix + 66, tag, msg, len);
+        assert(encode(tag, msg, w->lo));
+        assert(xof(EVP_shake256(), w->prefix, 66+HEAD+len, w->hash, 64));
+        for (unsigned i = 0; i < 4096; ++i) {
+            /* Include a preselected successful 640-byte fixture. */
+            unsigned index = tag == 16 && i == 1 ? 2081 : i;
+            uint8_t block[5] = {tag};
+            store32(block+1, index);
+            assert(xof(EVP_shake256(), block, sizeof block, w->trial.random, MASK_BYTES));
+            int accepted = attempt(key, width(tag), w);
+            assert(accepted == 0 || accepted == 1);
+            assert(w->trial.visits[0] == Z && w->trial.visits[1] == W &&
+                   w->trial.visits[2] == W*55);
+            if (accepted) {
+                assert(lp_recover(key->pk, LP_PUBLIC, tag, w->trial.sig, LP_SIGNATURE,
+                                  got, len) == LP_OK);
+                assert(memcmp(got, msg, len) == 0);
+            } else zeroes(w->trial.sig + SEED, LP_SIGNATURE - SEED);
+            uint8_t digest[32];
+            unsigned bytes = 0;
+            EVP_MD_CTX *h = EVP_MD_CTX_new();
+            assert(h && EVP_DigestInit_ex(h, EVP_sha256(), NULL) == 1);
+            assert(EVP_DigestUpdate(h, key->pk, LP_PUBLIC) == 1);
+            assert(EVP_DigestUpdate(h, w->hash, sizeof w->hash) == 1);
+            for (unsigned j = 0; j < Z; ++j) trace_word(h, (uint32_t)w->lo[j]);
+            for (unsigned j = 0; j < Z; ++j) trace_word(h, w->trial.offsets[j]);
+            for (unsigned j = 0; j < Z; ++j) trace_word(h, (uint32_t)w->trial.z[j]);
+            for (unsigned j = 0; j < W; ++j) trace_word(h, w->trial.w[j/N].x[j%N]);
+            for (unsigned j = 0; j < W; ++j) trace_word(h, (uint32_t)w->trial.r[j]);
+            for (unsigned j = 0; j < W; ++j) trace_word(h, (uint32_t)w->trial.v[j]);
+            assert(EVP_DigestUpdate(h, w->trial.sig, LP_SIGNATURE) == 1);
+            assert(EVP_DigestFinal_ex(h, digest, &bytes) == 1 && bytes == 32);
+            EVP_MD_CTX_free(h);
+            printf("%u %zu %u %d ", t, len, index, accepted);
+            for (unsigned j = 0; j < bytes; ++j) printf("%02x", digest[j]);
+            puts("");
+            if (tag > 6 ? (tag != 16 || i == 1) : (accepted && i > 0)) break;
+        }
+    }
+    OPENSSL_clear_free(w, sizeof *w);
+    lp_free(key);
+}
+
+int main(int argc, char **argv) {
+    if (argc == 2 && strcmp(argv[1], "vectors") == 0) {
+        vectors();
+        return 0;
+    }
+    assert(argc == 1);
+    codecs();
+    challenges();
+    end_to_end();
+    puts("33 codecs, fixed samplers, key budgets, public verification and failure paths passed.");
+    return 0;
+}

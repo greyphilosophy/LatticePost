@@ -2,7 +2,7 @@
 
 **Allowing more attempts preserves the conditional classical reductions under a hard total budget.** This holds even when the caller sees each generic rejection, switches profiles and stops early. The reductions still require computational hardness assumptions. They give no security rating for the JavaScript signer.
 
-For an experiment, 640 bytes is a useful first step. At 800–873 bytes the model permits long jobs, but their completion times are projections. At 1,440 bytes even a trillion attempts have negligible odds under this sampler. All these profiles use the 3,309-byte signature layout from [FIPS 204, Table 2](https://doi.org/10.6028/NIST.FIPS.204). The mask generation differs from Algorithm 7. The [driver](../ML-DSA-65-intervals.mjs) still supports 160, 320 and 413 bytes and stops after 512 attempts.
+For an experiment, 640 bytes is a useful first step. At 800–873 bytes the model permits long jobs, but their completion times are projections. At 1,440 bytes even a trillion attempts have negligible odds under this sampler. All these profiles use the 3,309-byte signature layout from [FIPS 204, Table 2](https://doi.org/10.6028/NIST.FIPS.204). The mask generation differs from Algorithm 7. The [C reference](../reference/README.md) implements all 33 sizes with explicit budgets. It has verified a 640-byte round trip. Its largest sizes exercise the codec and exhaustion behavior. The [JavaScript driver](../ML-DSA-65-intervals.mjs) still supports 160, 320 and 413 bytes and stops after 512 attempts.
 
 ## What changes with payload size?
 
