@@ -4,6 +4,8 @@ Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path,
 
 These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
 
+An axiom report lists foundational dependencies. A theorem can use only standard foundations and still require unproved hypotheses. For example, [the work comparison](../docs/assumption-coverage.md#what-the-work-theorem-takes-as-input) takes the implementation and hardness bounds as inputs.
+
 ## Coverage by published assumptions
 
 [The comparison with published games](../docs/assumption-coverage.md) identifies the precise problems and separates numerical hardness from access and cost assumptions. The proofs below also apply to the case where the ordinary reader receives a successfully generated key.

@@ -37,6 +37,20 @@ def gate(width, radius):
 
 
 class Limits(unittest.TestCase):
+    def test_interior_and_expanded_intervals(self):
+        # One independent shift. Count the rejects as well as every output.
+        target = range(1, 6)
+
+        def outcomes(masks, shift):
+            return Counter(z if z in target else None for z in
+                           (y + shift for y in masks))
+
+        for shift in (-1, 0, 1):
+            self.assertEqual(outcomes(range(2, 5), shift),
+                             Counter(range(2 + shift, 5 + shift)))
+            self.assertEqual(outcomes(range(7), shift),
+                             Counter(target) + Counter({None: 2}))
+
     def test_capacity(self):
         self.assertEqual(W, 2047)
         self.assertEqual(512 ** N, 256 ** 1440)

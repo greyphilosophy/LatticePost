@@ -1,6 +1,6 @@
 # Which ML-DSA security assumptions carry over?
 
-**The two extra lattice problems in the ordinary-verification comparison match published Dilithium problems at the ML-DSA-65 parameters.** The published estimates and NIST security category do not give the numerical bounds this reduction requires. We can now state the remaining question using three independent games, without asking any of their challengers to implement LatticePost.
+**The two extra lattice problems in the ordinary-verification comparison match published Dilithium problems at the ML-DSA-65 parameters.** The published estimates and NIST security category do not give the numerical bounds this reduction requires. Each underlying game can be stated separately. None of the three challengers needs to implement LatticePost.
 
 For a single key across all 33 profiles, a **50%** chance of producing any new valid packet implies that at least one of the following quantities reaches $1/8-2^{-41}$, just under **12.5%**.
 
@@ -63,7 +63,17 @@ M &= A_0 + K +3976r +(2^{20}+1024)T.
 \end{aligned}
 $$
 
-Each client fits separately under $B=2^{128}+2^{122}+2^{113}$. A model with different prices or memory restrictions needs its own calculation. The bounds on the schedules do not implement the large ideal tables.
+The scheduled charges $C$ and $M$ each fit under $B=2^{128}+2^{122}+2^{113}$. A model with different prices or memory restrictions needs its own calculation.
+
+### What the work theorem takes as input
+
+In [BaselineComparison](../proofs/BaselineComparison.lean), `comparison` bounds LatticePost forgery success in terms of the scores of three mathematical programs. The numerical cap on $W$ does not by itself say how many gates a program uses. To apply `covered` to actual computation one must supply all of the following.
+
+1. A machine model that charges for the strategy's work and the three programs' inputs, setup, memory and private random functions, including coherent access.
+2. Evidence that the programs can run in this model at the quoted costs (`realizable`).
+3. Upper bounds on the scores of **all** eligible programs through $B$ (`secure`), as well as the stated ideal digest estimate.
+
+For example, a program can draw a whole random table in the probability model. Showing how to answer a sequence of consistent queries within a particular space and time allowance is a separate obligation. The [input-read bounds](input-queries.md) leave local computation unrestricted once the entire column is known.
 
 ### A comparison using cost divided by success
 
@@ -80,7 +90,9 @@ The coefficient three counts ordinary success once and the decision advantage tw
 | $8B$, about $2^{131.0224}$ | $2^{128}$ |
 | $2^{128}$ | $63\cdot2^{119}$, about $2^{124.9773}$ |
 
-These are sufficient thresholds. The first includes a factor two for the half-success target and a factor four from the probability terms, plus the client overhead. The second row does not show that a forgery is achievable at the next power of two. Neither row measures practical security or assigns a bit strength to ML-DSA.
+**These are sufficient thresholds under the assumed rate law.** In the first row, the factor four is the sum of the weights in $O+2D+S$. A further factor two converts a cost-to-success ratio into a half-success target. Even for a single game satisfying $p\le c/L$, a half-success target alone requires $c<L/2$ to guarantee $p<1/2$ from that inequality. The small remaining factor $B/2^{128}$ comes from the chosen prices.
+
+Subtracting 128 from 131.0224 compares a hypothetical ratio with a work budget. It cannot tell us how many security bits separate LatticePost and ML-DSA-65. The second row gives no evidence of a successful forgery at a higher cost.
 
 ## Where the published results stop
 

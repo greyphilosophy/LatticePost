@@ -4,6 +4,8 @@
 
 Scope: [the three recovery profiles](../ML-DSA-65-intervals.mjs) with ideal randomness and an ideal challenge hash. This is a mathematical argument for review. The [Lean guide](../proofs/README.md) identifies the parts checked by machine. The full argument still needs independent review and formal verification.
 
+The original game below excludes every frame submitted to the signer, including failed requests. For the later game that counts new valid packets even on previously requested frames, see the [strong comparison](strong-comparison.md#what-counts-as-a-win). The [research summary](research.md) compares the two games and reports measured signing costs.
+
 ## Results at a glance
 
 See the [production assessment](production.md) for deployment limits. A [quantum follow-up](quantum-comparison.md) gives a separate comparison with the ordinary verifier for the 33-profile model. It tightens the hidden changes in the seeded setup and on rejected attempts. A [separate direct proof in Lean](quantum-simulation.md) covers the complete adaptive signing comparison for a finite expanded-key game. It uses a different bound from §6. Lean verifies the [ordinary-forgery comparison](quantum-forgery.md) for that expanded-key game and the [extension to ideal seeded keys](seeded-proof.md) with explicit setup reads.
