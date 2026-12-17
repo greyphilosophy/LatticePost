@@ -25,7 +25,8 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     QuantumReal QuantumComparison QuantumSpecial QuantumCollision QuantumForgeryChecks \
     SeedEnergy SeedMoment SeedLookup SeedStrategy SeedAdaptive SeedSetup SeedTransfer \
     SeedComparison SeedBudget SeedBytes SeedWords SeedChecks \
-    StreamTable StreamView; do
+    StreamTable StreamView \
+    StreamRoute StreamGame; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
         cat "$build/log"
