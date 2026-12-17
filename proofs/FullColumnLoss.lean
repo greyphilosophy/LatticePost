@@ -37,12 +37,13 @@ variable (coins : Space X m) (aux : X → Aux) (g : Wire.Strategy b R r t)
 def DigestEstimate :=
   (Nat.cast (2^918 : Nat) : R) * collisions coins aux g ≤ Nat.cast (digestUnits r t)
 
-theorem loss {e : Nat} (digestOK : DigestEstimate coins aux g)
+theorem loss {e : Nat} {c : R}
+    (digestOK : (Nat.cast (2^918 : Nat) : R) * c ≤ Nat.cast (digestUnits r t))
     (budget : units r t * 2^e ≤ 2^918) :
-    collisions coins aux g + (eps R 918 + setupLoss R (2*r)) ≤ eps R e := by
+    c + (eps R 918 + setupLoss R (2*r)) ≤ eps R e := by
   let D := (Nat.cast (2^918 : Nat) : R)
   have scaledLoss :
-      D * (collisions coins aux g + (eps R 918 + setupLoss R (2*r))) ≤
+      D * (c + (eps R 918 + setupLoss R (2*r))) ≤
         Nat.cast (units r t) := by
     unfold D eps units
     rw [Semiring.left_distrib,Seeded.scaled,Semiring.natCast_add]
@@ -67,7 +68,7 @@ theorem comparison {e a c : Nat} (pos : 0 < coins.xs.length)
   have step := FullColumn.raw coins aux g pos (by omega) (Nat.le_trans ht trials)
   rw [Semiring.add_assoc] at step
   exact Preorder.le_trans step (OrderedAdd.add_le_add (Preorder.le_refl _)
-    (loss coins aux g digestOK (Nat.le_trans
+    (loss (c := collisions coins aux g) digestOK (Nat.le_trans
       (Nat.mul_le_mul_right _ (monotoneUnits hr ht)) budget)))
 
 #print axioms monotoneUnits

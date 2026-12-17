@@ -17,10 +17,10 @@ variable {b : Space I n}
     instantiation must charge for access to their tables. No signing
     interface is present. The start and tree cannot depend on the sampled
     base challenge oracle or the short witness. -/
-structure Player (b : Space I n) (R X : Type) [Field R] [LinearOrder R] [OrderedRing R] where
+structure Player (b : Space I n) (R X : Type) (O : Type := Submission) [Field R] [LinearOrder R] [OrderedRing R] where
   start : X × Pads × Context → Matrix → Relation → I → R
   norm : ∀ z a col, energy (coords b) (start z a col) = 1
-  tree : X × Pads × Context → Matrix → Relation → Client b R Submission
+  tree : X × Pads × Context → Matrix → Relation → Client b R O
 
 variable (coins : Space X m) (aux : X → Aux)
 

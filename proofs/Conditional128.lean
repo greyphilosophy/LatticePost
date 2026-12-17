@@ -26,7 +26,7 @@ theorem witness128 (pos : 0 < coins.xs.length) (cost : original w r t ≤ 2^128)
   exact ⟨scheduled aux g hc, FullColumn.comparison coins aux g pos hr ht
     (by decide +kernel) (by decide +kernel) digestOK arithmetic.1⟩
 
-private theorem belowHalf {v f : R} {k : Nat} (size : 32 ≤ 2^k)
+theorem belowHalf {v f : R} {k : Nat} (size : 32 ≤ 2^k)
     (cmp : v ≤ f + eps R k) (bound : 16*f ≤ 7) : 2*v < 1 := by
   have le := natLe (R := R) size
   have p := OrderedRing.mul_le_mul_of_nonneg_left le (nonnegInv (2^k))

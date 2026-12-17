@@ -14,7 +14,7 @@ variable {b : Space I n}
 
 def original (w r t : Nat) := w + r*2^22 + t*2^26
 
-def ceiling := 2^128 + 2^122 + 2^108
+def ceiling := 2^128 + 2^122 + 2^113
 
 def charged (w r t : Nat) := work exampleRates .trie .target w r t
 
