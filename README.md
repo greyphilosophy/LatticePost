@@ -39,6 +39,10 @@ LatticePost uses the signed payload itself as the embedded data. Each symbol has
 
 **Research objective.** Determine whether earlier work already describes this combination of overlapping mask intervals and message-dependent rejection for public message recovery. Compare the sampling and acceptance rules, including mathematically equivalent formulations, and document any matches. Novelty remains an open question.
 
+### Can we fit a larger payload?
+
+The [rejection analysis](docs/rejection-limit.md) proves a limit for this proof strategy. If every bounded shift must give the same accepted distribution and pass rate, our sampler already maximizes the chance of passing the interval check. At 1,440 bytes that chance falls below $2^{-323}$ per attempt. A separate analysis considers the shifts produced by a random expanded secret and allows some statistical error. The limits leave open schemes with different security arguments.
+
 ## Security and evidence
 
 The [security proof draft](docs/security-proof.md) gives conditional bounds for recovering the signing vector and forging a signature on a fresh message. It allows an observer to choose messages and see retry counts and failures. The proof models the challenge hash as a programmable random oracle. Its quantum-query extension and its specific two-stage challenge assumption need independent review.
@@ -59,6 +63,7 @@ Run the exact arithmetic checks and the exhaustive small example with Python 3.1
 
 ```sh
 python tests/proof_checks.py
+python tests/rejection_limit.py
 ```
 
 ### Recorded experiments

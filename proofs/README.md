@@ -16,6 +16,15 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 | §3 limit | `BoundaryExample.maskDependent` | In a four-draw example, choosing the shift from the mask changes the gate count from two to three. The example rules out dropping independence without an argument. |
 | §5 | `ClassicalStep.freshRead`, `priorHit`, `rejectedWrite` | Local classical oracle changes, given a prefix determined by prior reads, a bound on input multiplicities and a continuation independent of a rejected draw's private data. |
 
+## Is the interval check optimal?
+
+The [rejection analysis](../docs/rejection-limit.md) separates two models of the interval check before the other signing tests.
+
+- [GateLimit.lean](GateLimit.lean) proves `exactLimit` for arbitrary count arrays under pointwise domination for every bounded shift. It checks the flat arrays and the strict numerical bound for nine bits per coefficient.
+- [OverlapLimit.lean](OverlapLimit.lean) proves `uniformLimit` from coverage counts and an upper bound on mean fractional overlap. The total variation interpretation, the application of Hölder to the actual shifts and the reduced-margin coupling are paper arguments. [The tests](../tests/rejection_limit.py) check the numerical inequalities and small examples.
+
+Neither theorem says every secure signer needs this check.
+
 ## How often can a commitment occur?
 
 For a fixed matrix, choose either profile, any message and any target commitment. Consider the fraction of masks that produce that target **before rejection**. Section 4 bounds the average of this fraction over a uniform matrix, even when all three choices depend on the matrix.
