@@ -1,4 +1,4 @@
-import QuantumTarget
+import PublicReader
 
 /-! Multiplication by an odd list of signed shifts is injective over
     integer vectors. Work modulo two first, then divide by two. -/

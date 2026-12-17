@@ -1,4 +1,5 @@
 import OddChallenge
+import QuantumTarget
 
 /-! An input-information lower bound for the actual seed target. -/
 namespace LatticePost.ColumnInformation

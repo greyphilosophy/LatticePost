@@ -21,7 +21,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     HiddenQuery HiddenWeights QuantumOracle QuantumRejection QuantumAnnouncement QuantumProgramming QuantumBudget \
     QuantumMean QuantumPotential QuantumLayers QuantumPlay QuantumTail QuantumSwitch \
     QuantumHistory QuantumAdaptive QuantumSimulation QuantumCertificate QuantumChecks \
-    QuantumFlag QuantumForgeryGame QuantumReader QuantumPartition QuantumLift \
+    QuantumFlag OddChallenge VerificationPoint QuantumForgeryGame QuantumReader QuantumPartition QuantumLift \
     QuantumReal QuantumComparison QuantumSpecial QuantumCollision QuantumForgeryChecks \
     SeedEnergy SeedMoment SeedLookup SeedStrategy SeedAdaptive SeedSetup SeedTransfer \
     SeedComparison SeedBudget SeedBytes SeedWords SeedChecks \
@@ -37,10 +37,10 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WireResponse WireHint WireSignature WirePacket \
     PublicSupport QuantumTarget QuantumTargetReader WireTarget WireTargetBudget QuantumTargetChecks \
     ResourcePaths ResourceViews ResourceBudget ResourceSampling \
-    OddChallenge ColumnBound GateCone InputQueries \
+    ColumnBound GateCone InputQueries \
     FullColumnGame FullColumnKeys FullColumnLoss FullColumnWork Conditional128 \
     DirectPlayers Direct128 \
-    RoundedReader RoundedGap RoundedSeed OrdinaryBytes RoundedWire \
+    RoundedReader RoundedGap RoundedSeed OrdinaryBytes HonestVerification RoundedWire \
     RoundedWork Rounded128 RoundedMoments RoundedFilter RoundedTradeoff RoundedEndpoint; do
     echo "Checking $module.lean"
     lean -DwarningAsError=true -o "$build/$module.olean" "$module.lean" > "$build/log" 2>&1 || {
