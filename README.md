@@ -44,9 +44,11 @@ for every reachable reference function in both modes. The
 to the Lean packet and verification specifications, conditional on provider
 agreement. The [candidate proof](verification/candidates.md) covers recovery
 before publication, including the case where verification fails after retries.
-The [trace proof](verification/flow.md)
-states which public inputs and released decisions must agree. Neither result
-establishes hardware constant time or full C-to-Lean equivalence.
+The [field writer proof](verification/writer.md) covers shared bits,
+readback and ordered byte accesses in both modes. The
+[trace proof](verification/flow.md) states which public inputs and released
+decisions must agree. Hardware constant time and full C-to-Lean equivalence
+remain open.
 
 ## Integer reference
 

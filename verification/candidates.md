@@ -62,12 +62,13 @@ also check byte preservation by the successful final mask and clearing of
 the rejected suffix. The finishing proof uses the byte identity in
 [WordFacts](../proofs/WordFacts.lean) as an imported ACSL arithmetic fact.
 
+The [writer proof](writer.md) connects the extracted byte updates to
+`packed` and the recovery guarantee. WP checks the byte equations and
+the zeroing loop. Lean proves that the transcribed equations determine
+the packed output, including shared bytes and the hint boundary.
 The translation, loop transcription, connection between ACSL and Lean and
-the external function contracts remain trusted. WP bounds the locations
-written by the C field writer. Lean proves the bit-level result of the modeled
-writer. A direct proof that the bytes in the C buffer realize that modeled
-writer, including shared bytes and the hint boundary, remains a useful next
-step toward whole-program equivalence.
+the external function contracts remain trusted. The exact contents of the
+hint area are still inputs to this candidate model.
 
 ## Reproduce the comparisons
 

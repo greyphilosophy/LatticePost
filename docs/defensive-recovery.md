@@ -53,7 +53,7 @@ session count is per mode. The compiler for these additional tests is `cc`.
 ## Correspondence with the Lean model
 
 Use the [source checks](source-correspondence.md) for the C scalar
-functions, field reader, sampler and [recovery wrapper](../verification/recovery.md). The [expanded-key proof](expanded-keys.md)
+functions, field reader, [field writer](../verification/writer.md), sampler and [recovery wrapper](../verification/recovery.md). The [expanded-key proof](expanded-keys.md)
 gives the successful-report result for each mode. The [held-key model](signer-accounting.md#reusing-one-handle)
 checks the charging schedule and describes the assumptions behind the
 corresponding count estimates.

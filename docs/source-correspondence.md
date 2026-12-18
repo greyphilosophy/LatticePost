@@ -8,6 +8,7 @@ python3 tests/source_scalars.py
 python3 tests/source_loops.py
 python3 tests/source_recovery.py
 python3 tests/source_candidate.py
+python3 tests/source_writer.py
 sh proofs/check.sh --wire
 ```
 
@@ -32,6 +33,7 @@ theorems specify where they represent defined C operations.
 | `subtract_q`, `reduce`, `center`, `mul`, `high` | [ScalarField](../proofs/ScalarField.lean) checks the conditional subtraction below 3Q, reduction on [−Q, 2Q), centering and both digit maps on canonical inputs. The product of two canonical inputs fits in 46 bits. |
 | `residue` | [ScalarResidue](../proofs/ScalarResidue.lean) proves equality to the remainder for every 32-bit word and every 32-bit divisor above one, using the specified reciprocal. |
 | `field` | [SourceField](../proofs/SourceField.lean) identifies the emitted digit for widths 3, 4, 6, 10, 13, 18 and 20. The field array must fit the buffer and its total bit length must fit a 32-bit offset. |
+| `put_field` | [WriterContract](../proofs/WriterContract.lean) characterizes the byte updates, including shared bytes. [Both callers](../verification/writer.md) preserve surrounding data and produce the specified bytes on cleared storage. |
 | `sample` | [SourceSample](../proofs/SourceSample.lean) proves exact equality to the mask sampler, including the failure result, for every 4,276-byte or 5,300-byte input and every supported profile. |
 | `decode` | [RecoveryLoops](../proofs/RecoveryLoops.lean) checks the descending scan and in-place byte updates. [RecoveryLayout](../proofs/RecoveryLayout.lean) proves both packet decoder results. |
 | `encode`, `finish_trial`, signing loop | [CandidateSource](../proofs/CandidateSource.lean) supplies encoder and guard expressions. The [candidate proof](../verification/candidates.md) covers checks before publication and the retry model. |

@@ -4,6 +4,8 @@ The [recovery guide](recovery.md) connects the extracted wrapper, decoder
 loops, provider boundary and release check to the Lean theorems.
 The [candidate guide](candidates.md) covers recovery before publication,
 failed verification and paired histories over retries.
+The [field writer guide](writer.md) connects the C byte equations to
+packed responses and commitments, including fields that share a byte.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
@@ -24,6 +26,7 @@ python3 tests/source_scalars.py
 python3 tests/source_loops.py
 python3 tests/source_recovery.py
 python3 tests/source_candidate.py
+python3 tests/source_writer.py
 sh proofs/check.sh --wire
 python3 verification/wp.py --out ../wp-results
 python3 verification/coverage_report.py ../wp-results
@@ -83,14 +86,18 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   bounds, loop variants, the final inverse coefficient range and the two
   polynomial product wrappers. The stage predicates enumerate each permitted
   stride. These contracts do not assert transform equivalence.
-- `packing` bounds the bytes touched by each output field. `finish` checks
-  finishing-loop safety under the coefficient ranges in the contract and
+- `packing` bounds the bytes touched by each output field and checks
+  their new values against the original bytes and shifted word.
+  `finish` checks initial suffix zeroing, finishing-loop safety under
+  the coefficient ranges in the contract and
   exactly Z response visits, W residual visits and W times OMEGA hint visits,
   including when the candidate is rejected. A successful finish requires
   every response to lie inside its assigned interval and the mode's absolute
   bound. The last masking loop preserves every byte on success and clears
   the entire suffix on rejection. The successful mask uses the separately
-  proved byte identity `255 & x = x` for unsigned bytes.
+  proved byte identity `255 & x = x` for unsigned bytes. The group also
+  enables the existing word reduction facts, including `neg_cast` for
+  the conversions of signed differences in the response guards.
 - `provider` proves frame layout including the exact label, tag and message,
   XOF wrapper safety, and bounds and variants in matrix expansion. Opaque
   handles, effects on provider state and the XOF content are external.
