@@ -47,7 +47,11 @@ before publication, including the case where verification fails after retries.
 The [field writer proof](verification/writer.md) covers shared bits,
 readback and ordered byte accesses in both modes. The
 [hint proof](verification/hints.md) connects the extracted finishing loops
-to the complete serialized suffix and rejection clearing. The
+to the complete serialized suffix and rejection clearing.
+The [polynomial proof](verification/polynomials.md) connects the modeled
+in-place transforms and matrix products to those bytes, starting with a
+payload, a random byte buffer and expanded inputs. It also checks the
+ordered transform accesses. The
 [trace proof](verification/flow.md) states which public inputs and released
 decisions must agree. Hardware constant time and full C-to-Lean equivalence
 remain open.

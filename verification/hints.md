@@ -77,9 +77,11 @@ extracted operations and the loop order checked by the translator.
 
 These are separate proof systems. The [source mapping](../docs/source-correspondence.md),
 loop interpretation, ACSL correspondence and external contracts require
-review. Theorems take the input vectors, width and seed as given. Establishing
-how the full C signer computes those inputs from its key and randomness,
-including the polynomial arithmetic, remains a separate task.
+review. The finishing theorems take the input vectors, width and seed as
+given. The [polynomial proof](polynomials.md) derives these inputs in the
+single-attempt model from expanded data, a payload, a supplied random
+byte buffer and a common hash source. The raw key and provider boundaries
+remain separate.
 
 ## Reproduce
 

@@ -8,6 +8,9 @@ The [field writer guide](writer.md) connects the C byte equations to
 packed responses and commitments, including fields that share a byte.
 The [hint proof](hints.md) completes the response and hint suffix for
 successful and rejected attempts in both modes.
+The [polynomial proof](polynomials.md) derives the finishing inputs from
+the transform loops and connects single attempts on random byte buffers
+to the existing signing and recovery models.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
@@ -30,6 +33,7 @@ python3 tests/source_recovery.py
 python3 tests/source_candidate.py
 python3 tests/source_writer.py
 python3 tests/source_hints.py
+python3 tests/source_poly.py
 sh proofs/check.sh --wire
 python3 verification/wp.py --out ../wp-results
 python3 verification/coverage_report.py ../wp-results
@@ -88,7 +92,10 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
 - `transforms` and `products` check bit-reversal, forward and inverse stage
   bounds, loop variants, the final inverse coefficient range and the two
   polynomial product wrappers. The stage predicates enumerate each permitted
-  stride. These contracts do not assert transform equivalence.
+  stride. WP also checks the running root and dot-product ranges, each
+  pointwise product before inversion and the changed and untouched index
+  ranges of the final scaling loop. The [Lean transform proof](polynomials.md)
+  establishes equivalence for the interpreted array operations.
 - `packing` bounds the bytes touched by each output field and checks
   their new values against the original bytes and shifted word.
   `finish` checks initial suffix zeroing, finishing-loop safety under
