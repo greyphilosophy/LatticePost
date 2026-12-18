@@ -1,6 +1,8 @@
 # What would prove an unconditional 128-bit work lower bound?
 
-**Open research question.** Can we prove that every algorithm in a specified computing model needs more than $2^{128}$ units of work to forge a fresh LatticePost frame with probability at least one half?
+**Open research question.** Can we prove that every algorithm in a specified computing model needs more than $2^{128}$ units of work to forge at a fresh LatticePost verification point with probability at least one half?
+
+The [findings and Lean proofs](hardness-findings.md) give a finite candidate model, the zero-call bound, a counterexample to one proof strategy and limits on what we can infer from proof costs. The target [`Fixed.Hard`](../proofs/Hardness/Claim.lean) is a proposition awaiting proof.
 
 The essential word is **every**. An algorithm that reaches half success in a trillion steps gives an upper bound on the work needed. A lower bound explains why all cheaper algorithms must fail to reach the target, including algorithms nobody has thought of yet.
 
@@ -33,9 +35,11 @@ Use [the byte-level game](wire-proof.md) and its [Lean definitions](../proofs/Wi
 | --- | --- |
 | Key and profiles | Generate one fresh key. Give the adversary the rounded public key. Allow adaptive use of all 33 profiles under the same key. |
 | Random functions | Specify the joint distribution of the ideal streams, including shared prefixes and repeated queries. Allow the modeled coherent queries. Preserve the relationships between setup, signing and verification. |
-| Signing access | Allow adaptive classical attempts, successful signatures and generic rejections. Count retries. Record every attempted frame, including rejected requests. A fatal error ends the experiment without a win. |
-| Win condition | A final submission must decode to a canonical frame, satisfy recovery and verification, and identify a frame never attempted under this key. [Packet verification](../proofs/WirePacket.lean) connects the tag and signature bytes to this condition. |
+| Signing access | Allow adaptive classical attempts, successful signatures and generic rejections. Charge each attempt. Record each successful issue by payload and reconstructed commitment. A rejection adds no issued pair. A fatal error ends the experiment without a win. |
+| Win condition | A final submission must decode to a canonical frame, satisfy recovery and verification, and identify a payload and commitment pair never issued under this key. [Packet verification](../proofs/WirePacket.lean) connects the tag and signature bytes to this condition. |
 | Outside the claim | Multi-key security, additional leakage, concrete SHAKE behavior and the correctness of a particular signer require their own coverage. |
+
+The [original fresh-message experiment](security-proof.md) excluded every attempted frame, even on failure. The [comparison proof](../proofs/Hardness/Marginal.lean) keeps that rule explicit and proves agreement for empty histories. The [strong comparison](strong-comparison.md) separately covers a different packet for an already issued pair.
 
 An adversary may succeed without recovering a private key. A proof about secret recovery alone would therefore need a separate implication covering **every** successful forgery.
 
@@ -108,4 +112,4 @@ There are only 1,536 coefficients in the column used in the input-access model. 
 - [ ] No unproved hardness premise, hidden implementation assumption or circular definition of an eligible program remains.
 - [ ] The published claim names the model and scope. Any remaining paper arguments are distinguished from machine-checked results.
 
-**First useful milestone.** Define a machine with an explicit cost for each operation in the current game and prove that its executions map to the existing strategy semantics with the same success probability and valid caps. This would make the quantifier “every algorithm within budget” precise. The lower bound on what those algorithms can achieve would still be open.
+**Status of the machine model.** [Board](../proofs/Hardness/Board.lean) now fixes a gate set, memory and program costs. [`asWire`](../proofs/Hardness/Bridge.lean) proves equality of success scores given the `Realizes` hypotheses. [PaidBlocks](../proofs/Hardness/PaidBlocks.lean) accounts for the translated program's extra read slots. A complete realization and distribution argument, coverage of the intended computations and the universal success bound remain open.
