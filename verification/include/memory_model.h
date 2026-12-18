@@ -2,6 +2,7 @@
  * complete word arrays and polynomials to keep the Typed memory model. */
 #ifndef LP_VERIFICATION_MEMORY
 #define LP_VERIFICATION_MEMORY
+#include "word_facts.h"
 
 /*@ requires \valid(d+(0 .. n-1));
     requires v == 0;

@@ -10,6 +10,10 @@ import tempfile
 from annotate import HERE, prepare
 
 GROUPS = {
+    "provider": ("frame", "xof", "expand_matrix"),
+    "recovery": ("lp_recover",),
+    "encode": ("encode",),
+    "decode": ("decode",),
     "scans": ("sample", "challenge"),
     "math": ("mul", "center", "subtract_q", "reduce", "high", "residue"),
     "layout": ("radix", "lp_bytes", "width", "field"),

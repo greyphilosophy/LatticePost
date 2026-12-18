@@ -25,9 +25,8 @@ body. A missing goal, solver timeout or unknown result fails the run.
 
 - `layout` covers tag classification, the public size table's index, upper
   bound and zero case, the width calculation for valid tags, and the
-  conditional byte reads and shifts in `field` under the stated readable
-  spans. It does not establish the bit-value postcondition or the caller's
-  spans. See also the separate [source correspondence](../docs/source-correspondence.md)
+  conditional reads, shifts and 20-bit upper bound in `field` under its
+  span and width assumptions. See also the separate [source correspondence](../docs/source-correspondence.md)
   and exact integer table checks.
 - `math` checks the product, centered representative and high-part formulas
   on their stated domains. For unsigned subtraction, signed reduction and
@@ -37,6 +36,26 @@ body. A missing goal, solver timeout or unknown result fails the run.
   boundaries, shift counts, frame conditions and Boolean returns. The
   preconditions require valid disjoint buffers and a bounded public sampler
   divisor. These checks do not prove the resulting probability law.
+
+- `provider` proves frame layout including the exact label, tag and message,
+  XOF wrapper safety, and bounds and variants in matrix expansion. Opaque
+  handles, effects on provider state and the XOF content are external.
+- `encode` and `decode` check buffers, integer safety under the selected
+  runtime checks, Boolean results and loop variants. Encoding currently
+  assumes a full-capacity readable message allocation. Decoding discharges
+  the conditional read contracts for the packed response.
+- `recovery` proves on the public C entry point that success is equivalent to
+  receiving 1 from the verifier in that call. A ghost variable starts at
+  zero and records the actual reply. Every other return leaves all supplied
+  output bytes zero. This relies on the provider and memory contracts and
+  does not prove cryptographic validity. Buffers must be disjoint, live and
+  sized as advertised. The model assumes separation from the static label.
+
+[WordFacts.lean](../proofs/WordFacts.lean) checks the mathematical statements
+in [word_facts.h](include/word_facts.h) separately. WP imports them as ACSL
+axioms. Review of the correspondence between nonnegative ACSL integers and
+Lean naturals, bit operations and shifts is manual. Run `sh proofs/check.sh`
+as well as the WP check. No solver result proves that correspondence.
 
 This is incremental verification. A passing group establishes its listed
 contracts and generated safety obligations only. No deployment, hardness or
