@@ -72,6 +72,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     SignerCount ScanBits ScanArray \
     SignBuffer BallWrites BallArray Call44 \
     Finish65 Machine65 \
+    Packed65 Call65 \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
