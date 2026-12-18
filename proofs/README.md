@@ -11,6 +11,7 @@ An axiom report lists foundational dependencies. A theorem can use only standard
 | Question | Lean entry points | Scope |
 | --- | --- | --- |
 | Does a successful call recover and verify? | [VerifiedPrefix44](VerifiedPrefix44.lean), [VerifiedPrefix65](VerifiedPrefix65.lean) | [Expanded keys and same-source verification](../docs/expanded-keys.md) |
+| What does the extracted recovery wrapper accept and reveal? | [RecoveryControl](RecoveryControl.lean), [RecoveryPath](RecoveryPath.lean) | [Acceptance, output and paired observations](../verification/recovery.md) |
 | Are charges and releases tracked across calls? | [SequenceReports](SequenceReports.lean), [PlanStudy](PlanStudy.lean) | [Budget and lifetime assumptions](../docs/signer-accounting.md) |
 | What is checked against C? | [ScalarField](ScalarField.lean), [SourceField](SourceField.lean), [SourceSample](SourceSample.lean) | [Source checks and trust boundary](../docs/source-correspondence.md) |
 | Can finite buffers run short? | [ExpansionBound](ExpansionBound.lean), [RetainedTables](RetainedTables.lean), [SetupRates](SetupRates.lean) | [Uniform finite sampling](../docs/finite-shortages.md) |

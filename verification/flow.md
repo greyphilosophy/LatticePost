@@ -121,8 +121,11 @@ that decode to the same bytes. [RecoveryLayout](../proofs/RecoveryLayout.lean)
 uses the field reader, tag tables and extracted expressions in both modes.
 Run the source checks in the C guide alongside Lean.
 
-This result concerns a successful decoder. Inside the signer, the intended
-payload is public. One must still prove that an actual candidate decodes to
-that payload before using the theorem. A failed decoder, an unissued result
+[The paired recovery theorem](recovery.md#what-an-observer-learns) applies
+this fact to two model candidates with the same intended public payload and
+matching provider outcomes. Its recovery guarantee follows for sent model
+reports. Applying it to every candidate reaching this point in the C signer
+still requires a proof connecting the attempt and packing code to that guarantee.
+A failed decoder, an unissued result
 with a different payload and the behavior of an external provider require
 separate reasoning. The general extraction policy remains conservative.

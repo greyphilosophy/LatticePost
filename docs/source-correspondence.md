@@ -1,11 +1,12 @@
 # From the C expressions to Lean
 
 Run these checks from the repository root with a C11 Clang on LP64,
-OpenSSL headers, Python 3.9 or later and the pinned Lean toolchain.
+OpenSSL headers, Python 3.10 or later and the pinned Lean toolchain.
 
 ```sh
 python3 tests/source_scalars.py
 python3 tests/source_loops.py
+python3 tests/source_recovery.py
 sh proofs/check.sh --wire
 ```
 
@@ -31,8 +32,10 @@ theorems specify where they represent defined C operations.
 | `residue` | [ScalarResidue](../proofs/ScalarResidue.lean) proves equality to the remainder for every 32-bit word and every 32-bit divisor above one, using the specified reciprocal. |
 | `field` | [SourceField](../proofs/SourceField.lean) identifies the emitted digit for widths 3, 4, 6, 10, 13, 18 and 20. The field array must fit the buffer and its total bit length must fit a 32-bit offset. |
 | `sample` | [SourceSample](../proofs/SourceSample.lean) proves exact equality to the mask sampler, including the failure result, for every 4,276-byte or 5,300-byte input and every supported profile. |
+| `decode` | [RecoveryLoops](../proofs/RecoveryLoops.lean) checks the descending scan and in-place byte updates. [RecoveryLayout](../proofs/RecoveryLayout.lean) proves both packet decoder results. |
+| `lp_recover` | [RecoveryControl](../proofs/RecoveryControl.lean) interprets the generated control tree. [RecoveryPath](../proofs/RecoveryPath.lean) proves conditional ordinary acceptance and paired observations. See the [recovery guide](../verification/recovery.md) for assumptions. |
 
-For the last two rows [LoopSource](../proofs/LoopSource.lean) contains
+For `field` and `sample`, [LoopSource](../proofs/LoopSource.lean) contains
 the field expression, load, guards, indices, update expressions and final
 test. The translator also requires the expected loop nesting, statement
 order, increments, clearing operation and array sizes. [SourceWords](../proofs/SourceWords.lean)
