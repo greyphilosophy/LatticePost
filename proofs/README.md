@@ -6,6 +6,20 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 
 An axiom report lists foundational dependencies. A theorem can use only standard foundations and still require unproved hypotheses. For example, [the work comparison](../docs/assumption-coverage.md#what-the-work-theorem-takes-as-input) takes the implementation and hardness bounds as inputs.
 
+## Honest signing and recovery
+
+| Question | Lean entry points | Scope |
+| --- | --- | --- |
+| Does a successful call recover and verify? | [VerifiedPrefix44](VerifiedPrefix44.lean), [VerifiedPrefix65](VerifiedPrefix65.lean) | [Expanded keys and same-source verification](../docs/expanded-keys.md) |
+| Are charges and releases tracked across calls? | [SequenceReports](SequenceReports.lean), [PlanStudy](PlanStudy.lean) | [Budget and lifetime assumptions](../docs/signer-accounting.md) |
+| What is checked against C? | [ScalarField](ScalarField.lean), [SourceField](SourceField.lean), [SourceSample](SourceSample.lean) | [Source checks and trust boundary](../docs/source-correspondence.md) |
+| Can finite buffers run short? | [ExpansionBound](ExpansionBound.lean), [RetainedTables](RetainedTables.lean), [SetupRates](SetupRates.lean) | [Uniform finite sampling](../docs/finite-shortages.md) |
+| How often can an honest job finish? | [FiniteSetup44](FiniteSetup44.lean), [FiniteSetup65](FiniteSetup65.lean), [LargestProfiles](LargestProfiles.lean) | [Averaged lower bounds](../docs/completion.md) and [largest-payload upper bounds](../docs/largest-profiles.md) |
+
+Use `sh proofs/check.sh --wire` for the Lean build plus executable
+comparisons. Run the two Python source checks separately to compare
+the generated Lean definitions with both C configurations.
+
 ## Hardness and proof costs
 
 The [findings and source guide](../docs/hardness-findings.md) covers the [Hardness](Hardness) modules. Start with [Claim](Hardness/Claim.lean) for the open proposition `LatticePost.Fixed.Hard`, [ZeroCall](Hardness/ZeroCall.lean) for a proved special case of the wire game and [Transcript](Hardness/Transcript.lean) for the counterexample to an implication from selected evidence.
@@ -33,7 +47,7 @@ The last two rows assume a uniform expanded matrix, an independent uniform chall
 5. [quantum44.sh](quantum44.sh) emits `QuantumGame44.lean` in the temporary build directory. It uses the shared proof bodies from QuantumPotential through QuantumSimulation with the Sign44 types, oracle space, transitions and exponent 2280. Lean elaborates and checks the result before compiling Quantum44. To inspect the generated source, run `(cd proofs && sh quantum44.sh)` from the repository root.
 6. [Wire44](Wire44.lean), [Verify44](Verify44.lean) and [Byte44](Byte44.lean) connect a successful finite attempt to the ordinary verifier. [Machine44](Machine44.lean) and [PackedLoops](PackedLoops.lean) prove the verdict in the [arithmetic and packing models](../docs/implementation-44.md). The wire tests include canonical packets for all profiles, malformed inputs, and the verified fixtures.
 7. [Binding44](Binding44.lean) and [Verdict44](Verdict44.lean) prove the strong event split. [Game44](Game44.lean) and [Client44](Client44.lean) include the final verification read and implement the simulated view with a private log. [Comparison44](Comparison44.lean) uses the exact uniform lift. [Finite44](Finite44.lean) adds fatal termination and [Cost44](Cost44.lean) checks path budgets. [WordComparison44](WordComparison44.lean) adds finite auxiliary coins. [ByteComparison44](ByteComparison44.lean) handles byte queries and raw submissions. Run `python3 tests/comparison44.py` for independent arithmetic and small examples.
-8. [SharedYield44](SharedYield44.lean) and [SharedYield65](SharedYield65.lean) prove first-attempt and capped [completion lower bounds](../docs/completion.md) over expanded setups. [Geometric44](Geometric44.lean) and [Geometric65](Geometric65.lean) preserve the full geometric term. [FiniteCompletion44](FiniteCompletion44.lean) includes finite mask and challenge buffers for mode 44. Run `python3 tests/completion.py` for independent calculations.
+8. [SharedYield44](SharedYield44.lean) and [SharedYield65](SharedYield65.lean) prove first-attempt and capped [completion lower bounds](../docs/completion.md) over expanded setups. [Geometric44](Geometric44.lean) and [Geometric65](Geometric65.lean) preserve the full geometric term. [FiniteCompletion44](FiniteCompletion44.lean) and [FiniteCompletion65](FiniteCompletion65.lean) include finite mask and challenge buffers in both modes. Run `python3 tests/completion.py` for independent calculations.
 
 The earlier [Recall44](Recall44.lean) strong-forgery transfer covers no signing calls or a public filter over ordinary replies. Its signing-history premise is separate from the interval signer's new comparison.
 

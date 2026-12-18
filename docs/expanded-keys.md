@@ -6,7 +6,8 @@ secret key, its supplied public bytes and a report from the request loop.
 For a successful report they give the signature length, recovery of the
 original payload, and acceptance by the ordinary verifier with those
 public bytes. Mode 65 explicitly reads the rounded public coefficients.
-Mode 44 requires agreement on successfully expanded challenges.
+These first results use an explicit agreement premise for mode 44.
+The stronger results below discharge it for the same source.
 
 | Field | Mode 44 | Mode 65 |
 | --- | ---: | ---: |
@@ -58,3 +59,22 @@ of the mathematical padding on both success and failure.
 500-byte prefix used in an ideal short-vector sampling experiment. This
 prefix is a modeling choice. The C importer reads the provider's expanded
 key and does not impose a 500-byte limit on the provider.
+
+## Verification without a fallback challenge
+
+[VerifiedPrefix44](../proofs/VerifiedPrefix44.lean) and
+[VerifiedPrefix65](../proofs/VerifiedPrefix65.lean) give the two
+`verifiedPrefix` theorems. Start with successful initialization and a
+report that actually released signature bytes for the modeled request.
+Parse those bytes again. The seed in that signature already produced
+39 or 49 signed positions within eight sign bytes and 248 index bytes.
+The ordinary verification equation holds with the supplied public key,
+the separately framed payload and the parsed signature.
+
+The [prefix lemma](../proofs/VerifierPrefix.lean) proves that any longer
+prefix of the same stream gives exactly the same challenge. In particular
+the strict verifier can require successful expansion and never substitute
+a default value. The mode 44 theorem no longer takes agreement with a
+separately supplied expansion function as a premise. Both modes still
+require consistent streams, correct profile selection and a successful
+release. The result makes no claim about a concrete provider.

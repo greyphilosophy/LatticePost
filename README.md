@@ -16,11 +16,26 @@ The [integer reference](reference/README.md#ml-dsa-44) generates a **2,420-byte 
 
 The remainder of this page describes the original 3,309-byte format, its JavaScript demonstration and the ML-DSA-65 proof results.
 
-**[What does the space saving cost?](docs/research.md)** With the tag, a 413-byte payload saves 412 bytes over sending the payload and a standard signature separately. In [one C reference study](docs/research.md#what-signing-costs), all 32 requests at 413 bytes finished within 512 attempts. Only 2 of 32 did at 640 bytes. All 256 requests across eight sizes eventually verified within the larger budget. The 1,440-byte profile is a stress test with negligible modeled odds of completion.
+**[What does the space saving cost?](docs/research.md)** With the tag, a 413-byte payload saves 412 bytes over sending the payload and a standard signature separately. In [one C reference study](docs/research.md#what-signing-costs), all 32 requests at 413 bytes finished within 512 attempts. Only 2 of 32 did at 640 bytes. All 256 requests across eight sizes eventually verified within the larger budget. The [largest payloads](docs/largest-profiles.md) have very small upper bounds on honest completion, even at the maximum attempt count.
 
 **[What does Lean prove?](docs/wire-proof.md)** Across all 33 profiles, **if** the modeled signer succeeds, the correct tag recovers the original payload and the signature passes a [separate ordinary verifier](proofs/HonestVerification.lean). This does not guarantee a successful attempt.
 
 **[How does security compare?](docs/strong-comparison.md)** We have a conditional reduction for one key with ideal hash functions. It counts any new valid packet, including a second signature on a signed message and a valid packet after a rejected request. With signing access, the bound depends on ordinary key-only forgery, Module-LWE, Module-SIS and explicit errors. [Matching the published problems](docs/assumption-coverage.md) leaves their concrete hardness and the cost of the simulations open. We cannot infer 128-bit security or parity with ML-DSA-65. See the [production assessment](docs/production.md).
+
+## Honest signing and recovery
+
+In both modes, the [expanded-key proofs](docs/expanded-keys.md) connect
+successful initialization and a released signature to the supplied public
+key. The [mode 44](docs/implementation-44.md) and [mode 65](docs/implementation-65.md)
+models recover the payload and verify its frame using the same hash
+source. The [request loop](docs/signer-accounting.md) distinguishes
+ordinary retries, fatal errors and exhausted budgets.
+
+[Completion estimates](docs/completion.md) include [finite sampling](docs/finite-shortages.md)
+in an ideal experiment. Actual provider and compiler behavior remain
+outside the proof. See the [proof guide](proofs/README.md#honest-signing-and-recovery),
+[checks against C](docs/source-correspondence.md) and
+[reproduction commands](docs/defensive-recovery.md).
 
 ## Integer reference
 

@@ -26,8 +26,10 @@ It does not prove that a valid call will succeed, that a concrete provider
 implements the source, or that a compiler preserves the modeled operations.
 
 [Call44](../proofs/Call44.lean) proves the corresponding 2,420-byte result with
-explicit agreement of challenge expansion on successful draws. Both proof
-chains are checked by `sh proofs/check.sh`. The executable wire checks are
+explicit agreement of challenge expansion on successful draws.
+The [strict verification results](expanded-keys.md#verification-without-a-fallback-challenge)
+derive the challenge from the parsed signature in both modes, including
+when the verifier reads a longer prefix. Both proof chains are checked by `sh proofs/check.sh`. The executable wire checks are
 available through `sh proofs/check.sh --wire`.
 
 ## Hint bytes and discarded responses

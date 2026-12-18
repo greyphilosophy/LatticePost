@@ -59,8 +59,9 @@ The arithmetic theorem above starts at decoded mask words and an
 expanded key. The [input and initialization proofs](expanded-keys.md)
 also cover byte decoding, expanded-key consistency and bounded matrix
 expansion from the public seed. [Selected expressions and loops](source-correspondence.md)
-are checked against both C configurations. The conditional verification
-result in mode 44 still needs agreement on successful challenge expansions.
+are checked against both C configurations. [VerifiedPrefix44](../proofs/VerifiedPrefix44.lean) proves the
+required agreement for every verifier reading at least 248 index bytes
+after the eight sign bytes from the same stream.
 
 Other operations, including disjoint butterfly updates and the packing
 and radix loops, use hand-written models. Pointers, all integer
