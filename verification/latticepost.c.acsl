@@ -1,0 +1,27 @@
+@37
+logic integer base_of(integer t) =
+    t == 1 || t == 2 ? 2*t :
+    t == 255 ? 512 :
+    6 <= t <= 64 && (t & 1) == 0 ? t : 0;
+@37
+assigns \nothing;
+ensures \result == base_of(tag);
+ensures \result == 0 || 2 <= \result <= 512;
+ensures \result <= 64 || \result == 512;
+@43
+assigns \nothing;
+ensures \result <= LP_MAX_MESSAGE;
+ensures \result == 0 <==> base_of(tag) == 0;
+@60
+requires base_of(tag) > 0;
+assigns \nothing;
+ensures 1 <= \result <= MAX_Z;
+ensures \result == MAX_Z / (base_of(tag)/2);
+@89
+requires i < 4096;
+requires 1 <= bits <= 20;
+requires bits + ((i*bits)&7) <= 24;
+requires \valid_read(p + (i*bits/8));
+requires bits + ((i*bits)&7) > 8 ==> \valid_read(p + (i*bits/8+1));
+requires bits + ((i*bits)&7) > 16 ==> \valid_read(p + (i*bits/8+2));
+assigns \nothing;
