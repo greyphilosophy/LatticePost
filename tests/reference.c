@@ -7,17 +7,40 @@
 #include <openssl/rand.h>
 #include <string.h>
 
+/* Restricted to the public fixture in publication_gate(). In that test
+ * the real provider must accept before we exercise the caller's error paths. */
+static const unsigned char *public_retry, *public_hit;
+static size_t public_size;
+static unsigned retry_count, public_draws, replies;
+static int reported;
+static int checked_verify(EVP_MD_CTX *ctx, const unsigned char *sig, size_t n,
+                          const unsigned char *data, size_t len) {
+    int actual = EVP_DigestVerify(ctx, sig, n, data, len);
+    if (!public_hit) return actual;
+    assert(actual == 1);
+    ++replies;
+    return reported;
+}
+
 static int rng_mode;
 static unsigned draws;
 static int test_random(unsigned char *p, int n) {
+    if (public_hit) {
+        ++public_draws;
+        assert(n > 0 && (size_t)n == public_size && public_draws <= retry_count+1);
+        memcpy(p, public_draws <= retry_count ? public_retry : public_hit, public_size);
+        return 1;
+    }
     ++draws;
     if (rng_mode == 1) return 0;
     if (rng_mode == 2) { memset(p, 255, (size_t)n); return 1; }
     return RAND_priv_bytes(p, n);
 }
+#define EVP_DigestVerify checked_verify
 #define RAND_priv_bytes test_random
 #include "../reference/latticepost.c"
 #undef RAND_priv_bytes
+#undef EVP_DigestVerify
 
 static void zeroes(const uint8_t *buf, size_t len) {
     for (size_t i = 0; i < len; ++i) assert(buf[i] == 0);
@@ -253,6 +276,77 @@ static void fixture(lp_signer *key) {
     OPENSSL_cleanse(raw, sizeof raw);
 }
 
+/* Exercise the actual retry, recovery, compare and release path with a
+ * disposable public fixture. The two test draws never leave this function. */
+static void publication_gate(void) {
+    const uint8_t tag = 1;
+    const size_t len = lp_bytes(tag);
+    uint8_t msg[LP_MAX_MESSAGE], invalid[MASK_BYTES], valid[MASK_BYTES];
+    uint8_t expected[LP_SIGNATURE], signature[LP_SIGNATURE];
+    lp_signer *key = OPENSSL_zalloc(sizeof *key);
+    work *w = OPENSSL_zalloc(sizeof *w);
+    assert(key && w);
+    fixture(key);
+    for (size_t j = 0; j < len; ++j) msg[j] = (uint8_t)(13*j+7);
+    memcpy(w->prefix, key->tr, 64);
+    frame(w->prefix+66, tag, msg, len);
+    assert(encode(tag, msg, w->lo));
+    assert(xof(EVP_shake256(), w->prefix, 66+HEAD+len, w->hash, 64));
+    int hit = 0, retry = 0;
+    for (unsigned i = 0; i < 4096 && !(hit && retry); ++i) {
+        uint8_t block[5] = {tag};
+        store32(block+1, i);
+        assert(xof(EVP_shake256(), block, sizeof block, w->trial.random, MASK_BYTES));
+        int code = attempt(key, width(tag), w);
+        assert(code == LP_INVALID || code == LP_OK);
+        if (code == LP_OK) {
+            hit = 1;
+            memcpy(valid, w->trial.random, MASK_BYTES);
+            memcpy(expected, w->trial.sig, LP_SIGNATURE);
+        } else {
+            retry = 1;
+            memcpy(invalid, w->trial.random, MASK_BYTES);
+            zeroes(w->trial.sig+SEED, SUFFIX);
+        }
+        OPENSSL_cleanse(&w->trial, sizeof w->trial);
+    }
+    assert(hit && retry);
+    OPENSSL_clear_free(w, sizeof *w);
+    lp_free(key);
+
+    const int answers[] = {1, 0, -1, 2};
+    const unsigned counts[] = {0, 1, 3};
+    for (size_t i = 0; i < sizeof counts/sizeof counts[0]; ++i) {
+        for (size_t j = 0; j < sizeof answers/sizeof answers[0]; ++j) {
+            key = OPENSSL_zalloc(sizeof *key);
+            assert(key);
+            fixture(key);
+            key->left = 8;
+            retry_count = counts[i];
+            public_retry = invalid;
+            public_hit = valid;
+            public_size = MASK_BYTES;
+            reported = answers[j];
+            public_draws = replies = 0;
+            memset(signature, 0xa5, sizeof signature);
+            int status = lp_sign(key, tag, msg, len, 6, signature, sizeof signature);
+            assert(public_draws == retry_count+1 && replies == 1);
+            if (reported == 1) {
+                assert(status == LP_OK && key->left == 8-public_draws);
+                assert(memcmp(signature, expected, LP_SIGNATURE) == 0);
+            } else {
+                assert(status == LP_ERROR && !key->left);
+                zeroes(signature, LP_SIGNATURE);
+                assert(lp_sign(key, tag, msg, len, 6, signature, sizeof signature) == LP_EXHAUSTED);
+                assert(public_draws == retry_count+1 && replies == 1);
+                zeroes(signature, LP_SIGNATURE);
+            }
+            public_hit = public_retry = NULL;
+            lp_free(key);
+        }
+    }
+}
+
 static void trace_word(EVP_MD_CTX *h, uint32_t word) {
     uint8_t x[4];
     store32(x, word);
@@ -342,6 +436,7 @@ int main(int argc, char **argv) {
     codecs();
     transform_basis();
     challenges();
+    publication_gate();
     end_to_end();
     puts("33 codecs, 256 bases, 65536 products, fixed samplers, key budgets, public verification and failure paths passed.");
     return 0;
