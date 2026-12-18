@@ -114,6 +114,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     ReadVariance \
     Overlap ActionSpread RowVariance \
     HintNoise JointSpread OneSided \
+    HintTail HintMargin StrongerPost \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
