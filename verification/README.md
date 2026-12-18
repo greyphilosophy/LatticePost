@@ -16,12 +16,17 @@ The offline runner depends on this version's export and log formats.
 ```sh
 python3 verification/test_verification.py
 python3 verification/flow.py
+python3 tests/source_scalars.py
+python3 tests/source_loops.py
+python3 tests/source_recovery.py
 sh proofs/check.sh --wire
 python3 verification/wp.py --out ../wp-results
 python3 verification/coverage_report.py ../wp-results
 ```
 
-The WP output directory must be new. It retains the annotated C copies,
+The WP output directory must be new. Both public request functions use
+path splitting. A change in the number of goals can reflect splitting a
+single property over more paths. It retains the annotated C copies,
 external headers, commands, raw WP reports, solver inputs and transcripts.
 Omitting `--out` uses temporary storage. For a quick partial run use
 `python3 verification/wp.py --group layout --mode 44`. The coverage report
@@ -86,7 +91,16 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   the conditional read contracts for the packed response.
 - `recovery` proves on the public C entry point that success is equivalent to
   receiving 1 from the verifier in that call. A ghost variable starts at
-  zero and records the actual reply. Every other return leaves all supplied
+  zero and records the actual reply. The proof distinguishes a failed
+  decoder, setup failure, a zero verifier reply and any other error reply.
+  At the calls, the public key and signature agree with the original buffers,
+  the frame has the label and input tag, and the caller output is still zero.
+  A ghost observer records an arbitrary in-range frame body byte immediately
+  before verification. On success the corresponding output byte must match.
+  The complete output equals the frame body before the workspace is cleared.
+  The internal decoder preserves the preceding frame header. Its only caller
+  provides that readable header in the same array.
+  Every other return leaves all supplied
   output bytes zero. This relies on the provider and memory contracts and
   does not prove cryptographic validity. Buffers must be disjoint, live and
   sized as advertised. The model assumes separation from the static label.
@@ -108,7 +122,10 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   after both recovery and equality checks. Charges stay within both initial
   limits. On a non-error return the charges plus remaining key budget equal
   the initial budget. An internal error sets the budget to zero. Success
-  requires a positive charge and verifier reply 1. Every non-success return
+  requires a positive charge and verifier reply 1. At release the recovered
+  bytes equal the requested message, the observer matches it and the entire
+  copied signature equals the candidate passed through recovery.
+  Every non-success return
   leaves the advertised writable signature range zero. As for key creation,
   there is no general frame postcondition on this public entry point.
 

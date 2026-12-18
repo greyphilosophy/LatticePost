@@ -163,8 +163,10 @@ loop variant 1024-k;
 requires base_of(tag) > 0;
 requires \valid_read(response+(0 .. Z_BYTES-1));
 requires \valid(msg+(0 .. LP_MAX_MESSAGE-1));
+requires \valid_read(msg+(-HEAD .. -1));
 requires \separated(response+(0 .. Z_BYTES-1),msg+(0 .. LP_MAX_MESSAGE-1));
 assigns msg[0 .. LP_MAX_MESSAGE-1];
+ensures \forall integer i; 0 <= i < HEAD ==> msg[i-HEAD] == \old(msg[i-HEAD]);
 ensures \result == 0 || \result == 1;
 @104
 loop invariant 0 <= i <= Z;
@@ -177,11 +179,26 @@ loop variant len-j;
 @126
 ghost int verify_reply;
 @126
+ghost int decoded;
+@126
+ghost int called;
+@126
+ghost size_t observe_byte;
+@126
+ghost uint8_t verified_byte;
+@126
 requires msg != \null ==> \valid(msg+(0 .. len-1));
 requires pk != \null ==> \valid_read(pk+(0 .. pk_len-1));
 requires sig != \null ==> \valid_read(sig+(0 .. sig_len-1));
 requires \separated(msg+(0 .. len-1),pk+(0 .. pk_len-1),sig+(0 .. sig_len-1));
-assigns msg[0 .. len-1], verify_reply;
+assigns msg[0 .. len-1], verify_reply, decoded, called, verified_byte;
+ensures called == 1 ==> decoded == 1;
+ensures decoded == 0 ==> \result == LP_INVALID;
+ensures decoded == 1 && called == 0 ==> \result == LP_ERROR;
+ensures called == 1 && verify_reply == 0 ==> \result == LP_INVALID;
+ensures called == 1 && verify_reply != 0 && verify_reply != 1 ==> \result == LP_ERROR;
+ensures \result == LP_OK ==> called == 1 && decoded == 1 && len == capacity(base_of(tag));
+ensures \result == LP_OK && observe_byte < len ==> msg[observe_byte] == verified_byte;
 ensures \result == LP_OK || \result == LP_INVALID || \result == LP_ERROR;
 ensures \result == LP_OK <==> verify_reply == 1;
 ensures \result == LP_OK ==> msg != \null && pk != \null && sig != \null &&
@@ -190,6 +207,34 @@ ensures \result != LP_OK && msg != \null ==>
     (\forall integer i; 0 <= i < len ==> msg[i] == 0);
 @129
 ghost verify_reply = 0;
+@129
+ghost decoded = 0;
+@129
+ghost called = 0;
+@136
+assert input[HEAD-1] == tag;
+@136
+assert \forall integer i; 0 <= i < HEAD-1 ==> input[i] == label[i];
+@137
+ghost decoded = 1;
+@137
+assert \forall integer i; 0 <= i < pk_len ==> pk[i] == \at(pk[i],Pre);
+@141
+assert input[HEAD-1] == tag;
+@141
+assert \forall integer i; 0 <= i < HEAD-1 ==> input[i] == label[i];
+@141
+assert \forall integer i; 0 <= i < sig_len ==> sig[i] == \at(sig[i],Pre);
+@141
+assert \forall integer i; 0 <= i < len ==> msg[i] == 0;
+@141
+ghost called = 1;
+@141
+ghost if (observe_byte < len) verified_byte = input[HEAD+observe_byte];
+@144
+assert \forall integer i; 0 <= i < len ==> msg[i] == input[HEAD+i];
+@150
+assert status == LP_OK ==> (\forall integer i; 0 <= i < len ==> msg[i] == input[HEAD+i]);
 @142
 ghost verify_reply = ok;
 @66
@@ -423,6 +468,8 @@ requires msg != \null ==> \valid_read(msg+(0 .. len-1));
 requires \separated(key,sig+(0 .. sig_len-1),msg+(0 .. len-1));
 ensures \result == LP_OK || \result == LP_INVALID || \result == LP_EXHAUSTED || \result == LP_ERROR;
 ensures \result == LP_OK <==> released == 1;
+ensures \result == LP_OK ==> called == 1 && decoded == 1;
+ensures \result == LP_OK && observe_byte < len ==> msg[observe_byte] == verified_byte;
 ensures \result == LP_OK ==> charged > 0 && verify_reply == 1 && sig_len == LP_SIGNATURE;
 ensures \result != LP_OK && sig != \null ==>
     (\forall integer i; 0 <= i < sig_len ==> sig[i] == 0);
@@ -441,7 +488,8 @@ loop invariant status == LP_EXHAUSTED;
 loop invariant released == 0;
 loop invariant \forall integer i; 0 <= i < sig_len ==> sig[i] == 0;
 loop assigns limit, charged, key->left, status, w->trial, w->hash[64 .. 63+HIGH_BYTES],
-    w->prefix[0 .. len-1], verify_reply, sig[0 .. sig_len-1], released;
+    w->prefix[0 .. len-1], verify_reply, decoded, called, verified_byte,
+    sig[0 .. sig_len-1], released;
 loop variant limit;
 @423
 ghost charged++;
@@ -471,3 +519,9 @@ assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
 assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
 @444
 assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@434
+assert \forall integer i; 0 <= i < len ==> w->prefix[i] == msg[i];
+@435
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == w->trial.sig[i];
+@435
+assert observe_byte < len ==> msg[observe_byte] == verified_byte;

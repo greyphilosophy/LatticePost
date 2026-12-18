@@ -107,7 +107,7 @@ def verify(out, mode, names, timeout, jobs, conversions=False):
     if conversions:
         cmd += ["-warn-invalid-pointer", "-warn-signed-downcast",
                 "-wp-prop", "pointer_value,signed_downcast"]
-    elif any(n.endswith("_sign") for n in names):
+    elif any(n.endswith(("_sign", "_recover")) for n in names):
         cmd += ["-wp-split"]
     (out / "command.json").write_text(json.dumps(cmd, indent=2) + "\n")
     with (out / "wp.log").open("w") as log:

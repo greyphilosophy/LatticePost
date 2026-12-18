@@ -108,3 +108,21 @@ chosen terminal classes of positive mass. These classes can select a particular
 released value or a fatal return. Exhaustion uses the full available budget.
 This concerns the charged loop only. It establishes neither equal per-key retry
 rates nor equal error causes, decoding decisions, or physical timings.
+
+## Successful decoding
+
+[RecoveryDecisions](../proofs/RecoveryDecisions.lean) reconstructs the five
+decoder decisions from a successful result. A nonzero coefficient in the
+lower half of the digit range is negative, and the upper half gives the
+positive coefficients. Magnitude rejection and final carry rejection do not
+occur on success. The theorem derives each sign from the **returned bytes**
+by uniqueness of the bounded radix expansion. It covers different responses
+that decode to the same bytes. [RecoveryLayout](../proofs/RecoveryLayout.lean)
+uses the field reader, tag tables and extracted expressions in both modes.
+Run the source checks in the C guide alongside Lean.
+
+This result concerns a successful decoder. Inside the signer, the intended
+payload is public. One must still prove that an actual candidate decodes to
+that payload before using the theorem. A failed decoder, an unissued result
+with a different payload and the behavior of an external provider require
+separate reasoning. The general extraction policy remains conservative.
