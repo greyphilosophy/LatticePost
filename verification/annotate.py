@@ -1,7 +1,8 @@
-"""Attach proof comments to the pinned C inputs in a build directory."""
+"""Prepare pinned C copies, proof comments and typed external bindings."""
 from hashlib import sha256
 from pathlib import Path
 import re
+import shutil
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -56,6 +57,7 @@ def attach(source, sidecar):
 
 def prepare(out):
     out.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(HERE / "include", out / "include")
     for name, pin in PINS.items():
         raw = (ROOT / "reference" / name).read_bytes()
         if sha256(raw).hexdigest() != pin:

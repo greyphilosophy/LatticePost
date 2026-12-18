@@ -74,6 +74,18 @@ emissions are outside this model. Defined behavior and the API's disjoint,
 live buffers and exclusive ownership are prerequisites. WP covers the
 separate obligations listed in [the C guide](README.md).
 
+## A single attempt
+
+The extractor computes all 16 library functions reachable from `attempt`.
+It requires that their only explicit decision release be the buffer-complete
+selector, then checks its form in the final C return. Both successful and
+ordinarily rejected trials take the same arm. The candidate acceptance bit
+is private inside this group. The caller consumes it as a status. Under the
+model's assumptions about inputs, addresses and provider events, the local
+trace comparison for two nonfatal trials therefore needs no equality of
+acceptance bits. The C contract also proves the same exact scan totals on
+both nonfatal outcomes.
+
 ## Calls and retry counts
 
 [CallTraces.lean](../proofs/CallTraces.lean) extends the single-procedure

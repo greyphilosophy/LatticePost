@@ -1,12 +1,40 @@
 # Defensive verification of the C reference
 
-Run `python3 verification/wp.py` at the repository root. The tested toolchain is
-Debian 12 Frama-C 25.0-beta Manganese, Why3 1.5.1 with the Z3 driver configured,
-Z3 4.8.12 and CVC4 1.8. Run `why3 config detect` on a fresh installation. Use
-`--out DIR` for a new directory containing the annotated copies, WP logs,
-per-function JSON, solver input and responses. Each build uses C11, x86-64,
-the WP Typed memory model and the default `-wp-rte` checks.
+The [coverage report](coverage.md) lists both builds by function. The
+[trace argument](flow.md) describes the conditional side-channel result.
+The proofs concern the reference library. Production builds do not include
+any verification header.
 
+## Reproduce
+
+From a clean checkout, use the pinned Lean version and the ordinary C
+development headers for Clang. The proof run used Lean 4.22.0, Clang 19,
+Debian 12 Frama-C 25.0-beta Manganese, Why3 1.5.1 with its Z3 driver,
+Z3 4.8.12 and CVC4 1.8. Run `why3 config detect` on a fresh installation.
+The offline runner depends on this version's export and log formats.
+
+```sh
+python3 verification/test_verification.py
+python3 verification/flow.py
+sh proofs/check.sh --wire
+python3 verification/wp.py --out ../wp-results
+python3 verification/coverage_report.py ../wp-results
+```
+
+The WP output directory must be new. It retains the annotated C copies,
+external headers, commands, raw WP reports, solver inputs and transcripts.
+Omitting `--out` uses temporary storage. For a quick partial run use
+`python3 verification/wp.py --group layout --mode 44`. The coverage report
+requires all groups in both modes. Its default action compares the report
+with the tracked table. Use `--write` only to record reviewed changes.
+
+Each build uses C11, x86-64, the WP Typed memory model and the default
+`-wp-rte` checks. The additional `conversions` group selects all functions
+and checks the 115 generated pointer formation and 15 signed narrowing
+obligations with `-warn-invalid-pointer` and `-warn-signed-downcast`.
+It reports the 17 functions with such obligations. Counts are per build.
+
+## What the tools check
 The sidecars use one-based source line numbers. The overlay checks the existing
 SHA-256 pins, adds specification comments and explicit external function bindings
 in temporary copies, then checks that removing these insertions reproduces the
@@ -108,5 +136,3 @@ possible C property, such as initialization, absence of unsigned wrap, object
 lifetime or constant instruction latency. The provider contracts do not cover
 randomness quality, hash or signature algorithms, handle state, internal
 memory effects or side channels. No deployment or hardness claim follows.
-
-See [the conditional trace proof](flow.md) for source-level side-channel coverage.

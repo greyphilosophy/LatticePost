@@ -278,7 +278,7 @@ class Extract:
         return "\n".join(text)
 
 
-def generate(clang, mode):
+def extract(clang, mode):
     unit = ast(clang, mode)
     local = {canonical(f["name"]): f for f in unit if kind(f) == "FunctionDecl"
              and any(kind(n) == "CompoundStmt" for n in children(f))}
@@ -295,6 +295,31 @@ def generate(clang, mode):
     selected = [item for names in GROUPS.values() for item in names]
     require(len(selected) == len(fns) and set(selected) == set(fns), "WP selection differs from C")
     modules = [Extract(name, fns) for name in sorted(fns)]
+    by_name = {e.name: e for e in modules}
+    reachable, todo = set(), ["attempt"]
+    while todo:
+        name = todo.pop()
+        if name in by_name and name not in reachable:
+            reachable.add(name)
+            todo.extend(direct(n) for n in walk(by_name[name].tree) if kind(n) == "CallExpr")
+    inside = sum((by_name[name].releases for name in reachable), Counter())
+    require(inside == Counter({"attempt.buffers_complete": 1}), "Changed trial event policy")
+    # Only the final return selects on full. Both possible nonfatal
+    # outcomes take its true arm. The selected status remains private here.
+    ret = children(by_name["attempt"].tree)[-1]
+    require(kind(ret) == "ReturnStmt", "Trial exit")
+    choice, = children(ret)
+    require(kind(choice) == "ConditionalOperator", "Trial selector")
+    selector, good, error = children(choice)
+    require(root(selector)["referencedDecl"]["name"] == "full"
+            and kind(good) == "CStyleCastExpr"
+            and root(children(good)[0])["referencedDecl"]["name"] == "ok"
+            and root(error)["referencedDecl"]["name"] == "LP_ERROR", "Trial result")
+    return modules, reachable
+
+
+def generate(clang, mode):
+    modules, reachable = extract(clang, mode)
     stats = sum((e.stats for e in modules), Counter())
     events = sum((e.releases for e in modules), Counter())
     expected = Counter({
@@ -324,9 +349,10 @@ def generate(clang, mode):
                  "  equalTraces c (allChecked c hc) p cover fuel pc events a b x y same",
                  "", "#print axioms allChecked", "#print axioms sourcePrefixes",
                  "end LatticePost.SourceFlow", ""])
-    print(mode, len(fns), "functions", len(external), "externals",
+    print(mode, len(modules), "functions", len(EXTERNAL), "externals",
           sum(len(m.rules) for m in modules), "rules", dict(stats))
     print("Conditional decisions", dict(events))
+    print("Within one attempt", len(reachable), "functions including the final selector")
     return "\n".join(text)
 
 

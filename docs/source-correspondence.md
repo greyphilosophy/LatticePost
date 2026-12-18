@@ -57,7 +57,10 @@ Lean array lookup or division alone would give no evidence that the C
 access or division is defined.
 
 The proofs cover the displayed expressions and explicit loop models.
-The translation itself has no formal correctness proof. Whole-program
-control flow, callers, external providers, compilation, timing and erasure
-remain outside this result. The [defensive test suite](defensive-recovery.md)
+The translation itself has no formal correctness proof. A separate
+[WP suite](../verification/README.md) checks selected control, buffer and
+arithmetic properties in the C bodies and their callers. The
+[trace model](../verification/flow.md) fixes an observation policy.
+Provider internals, compilation, physical timing and erasure remain outside
+these results. The [defensive test suite](defensive-recovery.md)
 provides separate executable and solver checks.

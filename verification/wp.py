@@ -7,7 +7,7 @@ import re
 import subprocess
 import tempfile
 
-from annotate import HERE, prepare
+from annotate import prepare
 
 GROUPS = {
     "provider": ("frame", "xof", "expand_matrix"),
@@ -26,6 +26,11 @@ GROUPS = {
     "math": ("mul", "center", "subtract_q", "reduce", "high", "residue"),
     "layout": ("radix", "lp_bytes", "width", "field"),
 }
+
+
+CONVERSIONS = {"put_field", "finish_trial", "width", "encode", "field", "decode",
+               "frame", "lp_recover", "center", "dot", "expand_matrix", "expand_key",
+               "lp_new", "sample", "challenge", "attempt", "lp_sign"}
 
 
 def check_task(args):
@@ -79,7 +84,7 @@ def check_coverage(transcript, names):
             raise RuntimeError("Unreviewed WP warning " + warning.strip())
 
 
-def verify(out, mode, names, timeout, jobs):
+def verify(out, mode, names, timeout, jobs, conversions=False):
     out.mkdir()
     prepare(out)
     names = {s.replace("lp_", "lp44_") if mode == 44 else s for s in names}
@@ -94,13 +99,17 @@ def verify(out, mode, names, timeout, jobs):
     if "attempt" not in names and not any(n.endswith("_sign") for n in names):
         flags += " -DLP_LOW_BITS"
     cmd = ["frama-c", "-c11", "-machdep", "x86_64",
-           f"-cpp-extra-args=-I{HERE / 'include'} -DLP_ML_DSA={mode}{flags}",
+           f"-cpp-extra-args=-I{out / 'include'} -DLP_ML_DSA={mode}{flags}",
            "-wp", "-wp-rte", "-wp-model", "Typed", "-wp-cache", "offline",
            "-wp-cache-dir", str(cache), "-wp-out", str(dest), "-wp-prover", "z3",
            "-wp-fct", ",".join(sorted(names)), "-wp-report-json", str(report),
            str(out / "latticepost.c")]
-    if any(n.endswith("_sign") for n in names):
+    if conversions:
+        cmd += ["-warn-invalid-pointer", "-warn-signed-downcast",
+                "-wp-prop", "pointer_value,signed_downcast"]
+    elif any(n.endswith("_sign") for n in names):
         cmd += ["-wp-split"]
+    (out / "command.json").write_text(json.dumps(cmd, indent=2) + "\n")
     with (out / "wp.log").open("w") as log:
         run = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT)
     transcript = (out / "wp.log").read_text()
@@ -108,13 +117,23 @@ def verify(out, mode, names, timeout, jobs):
         raise RuntimeError(transcript[-1600:])
     check_coverage(transcript, names)
     counts = json.loads(report.read_text())
+    if conversions:
+        names = {n for n in names if n.replace("lp44_", "lp_") in CONVERSIONS}
     if set(counts["wp:functions"]) != names:
         raise RuntimeError(f"WP coverage differs from {sorted(names)}")
     main = counts["wp:global"]["wp:main"]
+    if conversions:
+        props = [p for section in counts["wp:functions"].values()
+                 for p in section if p != "wp:section"]
+        pointer = sum("_assert_rte_pointer_value" in p for p in props)
+        signed = sum("_assert_rte_signed_downcast" in p for p in props)
+        if (main["total"], pointer, signed) != (130, 115, 15):
+            raise RuntimeError(f"Changed pointer or conversion coverage {main}")
     qed = counts["wp:global"].get("qed", {}).get("valid", 0)
     pending = re.findall(r"^\[wp\] \[Failed\] Goal typed_(\w+)(?: \(Stronger\))?$", transcript, re.M)
-    files = {p.name.split("_Why3_Z3_")[0]: p for p in dest.rglob("*.why")}
-    if (set(files) != set(pending) or len(files) != len(pending)
+    exports = list(dest.rglob("*.why"))
+    files = {p.name.split("_Why3_Z3_")[0]: p for p in exports}
+    if (len(exports) != len(files) or set(files) != set(pending) or len(files) != len(pending)
             or main["total"] == 0 or main.get("valid", 0) != qed
             or main["total"] != qed + len(files)):
         raise RuntimeError(f"Incomplete WP export, {main}, {len(files)} task files, "
@@ -136,7 +155,9 @@ def verify(out, mode, names, timeout, jobs):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--group", choices=sorted(GROUPS), action="append")
+    suites = dict(GROUPS)
+    suites["conversions"] = [name for group in GROUPS.values() for name in group]
+    ap.add_argument("--group", choices=sorted(suites), action="append")
     ap.add_argument("--mode", type=int, choices=(44, 65), action="append")
     ap.add_argument("--out", type=Path, help="keep reports in a new directory")
     ap.add_argument("--timeout", type=int, default=20)
@@ -150,11 +171,11 @@ def main():
             root = args.out.resolve()
             root.mkdir()
         results = []
-        for group in args.group or GROUPS:
+        for group in args.group or suites:
             for mode in args.mode or [44, 65]:
                 print(group, end="  ", flush=True)
-                results.append(verify(root / f"{group}-{mode}", mode, GROUPS[group],
-                                      args.timeout, args.jobs))
+                results.append(verify(root / f"{group}-{mode}", mode, suites[group],
+                                      args.timeout, args.jobs, group == "conversions"))
         return int(not all(results))
 
 
