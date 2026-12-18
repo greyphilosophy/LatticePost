@@ -72,12 +72,13 @@ theorem rankLoss (a : Space X n) (b : Space Y m) (x : X → Evaluations C)
   change 999*(A*B*ps.length) ≤ 1000*(A*B*total ps (fun p => bit (good p)))
   omega
 
-theorem jointPost (ps : Space X n) (a : Space Y m)
+theorem jointPost {floor rate : Nat} (ps : Space X n) (a : Space Y m)
     (ok : X → Prop) [DecidablePred ok] (hit : X → Y → Prop)
     (many : 999*ps.xs.length ≤ 1000*total ps.xs (fun x => bit (ok x)))
-    (each : ∀ x, ok x → 92*m ≤ 1000*total a.xs (fun y => bit (hit x y))) :
-    9 * n * m ≤ 100 * total ps.xs (fun x => total a.xs (fun y => bit (hit x y))) := by
-  have cost (x) : bit (ok x) * (92*m) ≤ 1000*total a.xs (fun y => bit (hit x y)) := by
+    (margin : rate*1000 ≤ 999*floor)
+    (each : ∀ x, ok x → floor*m ≤ 1000*total a.xs (fun y => bit (hit x y))) :
+    rate * n * m ≤ 1000 * total ps.xs (fun x => total a.xs (fun y => bit (hit x y))) := by
+  have cost (x) : bit (ok x) * (floor*m) ≤ 1000*total a.xs (fun y => bit (hit x y)) := by
     by_cases h : ok x
     · rw [bit,if_pos h,Nat.one_mul]
       exact each x h
@@ -85,12 +86,13 @@ theorem jointPost (ps : Space X n) (a : Space Y m)
   have sum := monotone ps.xs cost
   rw [← scale,← scaleL] at sum
   rw [ps.size] at many
-  have h := Nat.mul_le_mul_right (92*m) many
+  have h := Nat.mul_le_mul_right (floor*m) many
   rw [Nat.mul_assoc 1000] at h
   have combined := Nat.le_trans h (Nat.mul_le_mul_left 1000 sum)
-  rw [show 999*n*(92*m) = (999*92)*(n*m) by ac_rfl] at combined
-  rw [Nat.mul_assoc 9]
-  omega
+  rw [show 999*n*(floor*m) = (999*floor)*(n*m) by ac_rfl] at combined
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < 1000 by decide)
+  refine Nat.le_trans ?_ combined
+  exact Nat.le_trans (Nat.le_of_eq (by ac_rfl)) (Nat.mul_le_mul_right (n*m) margin)
 
 #print axioms perRoot
 #print axioms rankLoss

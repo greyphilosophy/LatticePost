@@ -3,6 +3,7 @@ import JobRates
 /-! Average the shared-table correction over expanded setup. There are
     no outside queries. The digest can vary with the setup. -/
 namespace LatticePost.Completion.Job
+variable {num den : Nat}
 open PointMass
 open ClassicalGame (Table Rules Atom score scaleL gap ways)
 variable {K X V A M O : Type} {n m : Nat}
@@ -19,9 +20,9 @@ variable [DecidableEq X] [DecidableEq V]
 
 omit [DecidableEq V] in
 theorem sharedFirst (D G : Nat)
-    (rates : Rate keys (ds.length*vs.xs.length) D G
+    (rates : Rate num den keys (ds.length*vs.xs.length) D G
       (fun k => events ds vs.xs (r k) (msg k))) :
-    9*G*population keys ds vs hs 1 ≤ 100*D*successes keys ds vs hs r msg 1 := by
+    num*G*population keys ds vs hs 1 ≤ den*D*successes keys ds vs hs r msg 1 := by
   unfold population ways successes
   simp only [firstExact,← scaleL,Nat.pow_one]
   exact Nat.le_trans (Nat.le_of_eq (by ac_rfl))
@@ -66,14 +67,14 @@ theorem sharedBatch (t D G : Nat) (peak : K → Nat) (E : Nat)
     (pos : 0 < ds.length) (vpos : 0 < vs.xs.length)
     (atoms : ∀ k u, Atom ds ((r k).point u) (peak k))
     (avg : total keys peak * E ≤ keys.length*ds.length)
-    (rates : Rate keys (ds.length*vs.xs.length) D G
+    (rates : Rate num den keys (ds.length*vs.xs.length) D G
       (fun k => events ds vs.xs (r k) (msg k))) :
-    E*(9*(t*G)*population keys ds vs hs t) ≤
-      100*(D+t*G)*(E*successes keys ds vs hs r msg t + t*t*population keys ds vs hs t) := by
+    E*(num*(t*G)*population keys ds vs hs t) ≤
+      den*(D+t*G)*(E*successes keys ds vs hs r msg t + t*t*population keys ds vs hs t) := by
   have h := averageGeometric keys _ _ _ _ (Nat.mul_pos pos vpos) rates
     (fun k => eventCap ds vs.xs (r k) (msg k)) t
   have lower := Nat.mul_le_mul_left (E*n) h
-  have upper := Nat.mul_le_mul_left (100*(D+t*G)) (tableLoss keys ds vs hs r msg t peak E pos atoms avg)
+  have upper := Nat.mul_le_mul_left (den*(D+t*G)) (tableLoss keys ds vs hs r msg t peak E pos atoms avg)
   refine Nat.le_trans ?_ upper
   unfold population ways
   exact Nat.le_trans (Nat.le_of_eq (by ac_rfl))

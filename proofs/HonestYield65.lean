@@ -91,9 +91,9 @@ theorem gateCap (m : Job) (s : Draw) (k : Key) : successes m s k ≤ G m := by
     · contradiction
 
 /-- The denominator is the number of setups times D. The factor G/D is the gate
-    probability, and the inequality supplies at least 9 percent of it. -/
+    probability, and the inequality supplies at least 256 per thousand of it. -/
 theorem singleAttempt (m : Job) (s : Draw) :
-    (product keySet matrices).xs.length * 9 * G m ≤ total (product keySet matrices).xs (successes m s) * 100 := by
+    (product keySet matrices).xs.length * 256 * G m ≤ total (product keySet matrices).xs (successes m s) * 1000 := by
   unfold G
   refine gateLower keySet (tuples 1280 (W m)) matrices (survives (lo m) s.c)
     (successes m s) (boxRate (w := W m) (lo m) (range m).1 (range m).2 s.c s.distinct) ?_
@@ -106,14 +106,14 @@ theorem singleAttempt (m : Job) (s : Draw) :
   exact h
 
 theorem repeated (m : Job) (cs : List Draw) :
-    (product keySet matrices).xs.length * 9 * wins (D m) (G m) (D m-G m) cs.length ≤
-      total (product keySet matrices).xs (fun k => firstHit (D m) (successes m) k cs) * 100 :=
+    (product keySet matrices).xs.length * 256 * wins (D m) (G m) (D m-G m) cs.length ≤
+      total (product keySet matrices).xs (fun k => firstHit (D m) (successes m) k cs) * 1000 :=
   sequenceBound (product keySet matrices).xs (D m) (G m) (successes m) (gateCap m) (singleAttempt m) cs
 
 theorem rational (m : Job) (cs : List Draw) :
-    (product keySet matrices).xs.length * 9 * (cs.length*G m*(D m)^cs.length) ≤
+    (product keySet matrices).xs.length * 256 * (cs.length*G m*(D m)^cs.length) ≤
       (D m+cs.length*G m) *
-        (total (product keySet matrices).xs (fun k => firstHit (D m) (successes m) k cs) * 100) :=
+        (total (product keySet matrices).xs (fun k => firstHit (D m) (successes m) k cs) * 1000) :=
   rationalBatch (product keySet matrices).xs (D m) (G m) (successes m)
     (Nat.pow_le_pow_left (Nat.le_add_right _ _) _) (gateCap m) (singleAttempt m) cs
 

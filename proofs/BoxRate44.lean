@@ -74,10 +74,11 @@ def survives {w : Nat} (lo : Vector) (c : Challenge) (p : Tape × Mask w) (a : M
 
 theorem boxRate {w : Nat} (lo : Vector) (floor : 511 ≤ w) (top : w ≤ 8380417)
     (c : Challenge) (nd : (c.val.map Prod.fst).Nodup) :
-    9*(5^2048*w^1024)*8380417^4096 ≤
-      100*total (product keySet (tuples 1024 w)).xs (fun p =>
+    286*(5^2048*w^1024)*8380417^4096 ≤
+      1000*total (product keySet (tuples 1024 w)).xs (fun p =>
         total matrices.xs (fun a => bit (survives lo c p a))) := by
-  refine jointPost _ matrices (eligible lo) (survives lo c) (enoughRank lo floor top) ?_
+  refine jointPost _ matrices (eligible lo) (survives lo c) (enoughRank lo floor top)
+    (by decide : 286*1000 ≤ 999*287) ?_
   intro p ok
   exact matrixPost (secret p.1) (box lo p.2) c nd ok
 

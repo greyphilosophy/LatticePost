@@ -4,6 +4,7 @@ import SharedJob
     shared table. Clearing both denominators before applying the
     mixture lemma avoids division and any rounding of the gate. -/
 namespace LatticePost.Completion.Job
+variable {num den : Nat}
 open PointMass
 open ClassicalGame (Table Rules Atom ways scaleL)
 
@@ -18,10 +19,10 @@ theorem rescale (a d s r t : Nat) :
 variable {K X V A M O : Type} {n m : Nat}
 
 theorem chord (keys : List K) (C D G : Nat) (s : K → Nat)
-    (pos : 0 < C) (gp : 0 < G) (rates : Rate keys C D G s) (t : Nat) :
-    9 * wins D G (D-G) t * (keys.length * C^t) ≤
-      100 * D^t * complete keys C s t := by
-  have avg : keys.length*9*(C*G) ≤ total keys (fun k => D*s k)*100 := by
+    (pos : 0 < C) (gp : 0 < G) (rates : Rate num den keys C D G s) (t : Nat) :
+    num * wins D G (D-G) t * (keys.length * C^t) ≤
+      den * D^t * complete keys C s t := by
+  have avg : keys.length*num*(C*G) ≤ total keys (fun k => D*s k)*den := by
     rw [← scaleL]
     exact Nat.le_trans (Nat.le_of_eq (by ac_rfl))
       (Nat.le_trans rates.average (Nat.le_of_eq (by ac_rfl)))
@@ -42,13 +43,13 @@ theorem geometricTable (keys : List K) (ds : List A) (vs : Space V m)
     (pos : 0 < ds.length) (vpos : 0 < vs.xs.length) (gp : 0 < G)
     (atoms : ∀ k u, Atom ds ((r k).point u) (peak k))
     (avg : total keys peak * E ≤ keys.length*ds.length)
-    (rates : Rate keys (ds.length*vs.xs.length) D G
+    (rates : Rate num den keys (ds.length*vs.xs.length) D G
       (fun k => events ds vs.xs (r k) (msg k))) :
-    E*(9*wins D G (D-G) t*population keys ds vs hs t) ≤
-      100*D^t*(E*successes keys ds vs hs r msg t + t*t*population keys ds vs hs t) := by
+    E*(num*wins D G (D-G) t*population keys ds vs hs t) ≤
+      den*D^t*(E*successes keys ds vs hs r msg t + t*t*population keys ds vs hs t) := by
   have h := chord keys _ _ _ _ (Nat.mul_pos pos vpos) gp rates t
   have lower := Nat.mul_le_mul_left (E*n) h
-  have upper := Nat.mul_le_mul_left (100*D^t) (tableLoss keys ds vs hs r msg t peak E pos atoms avg)
+  have upper := Nat.mul_le_mul_left (den*D^t) (tableLoss keys ds vs hs r msg t peak E pos atoms avg)
   refine Nat.le_trans ?_ upper
   unfold population ways
   exact Nat.le_trans (Nat.le_of_eq (by ac_rfl))

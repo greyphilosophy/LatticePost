@@ -86,37 +86,37 @@ private theorem sumSchedules {X : Type} (xs : List X) (valid : X → Prop) [Deci
 /-- The fraction of the full sample space charged on the left is
     usableTables/es.length times (kept/maskTapes.length)^t. -/
 theorem finiteBound (m : Job) (mu : Key → Digest) (t : Nat) :
-    (usableTables es aux * kept m.idx^t) * (2^2301*(9*(t*G m)*population t)) ≤
-      (100*(D m+t*G m)*2^2301*coins^t) * finiteWins es aux m mu t +
-      (usableTables es aux * kept m.idx^t) * (100*(D m+t*G m)*(t*t*population t)) := by
+    (usableTables es aux * kept m.idx^t) * (2^2301*(256*(t*G m)*population t)) ≤
+      (1000*(D m+t*G m)*2^2301*coins^t) * finiteWins es aux m mu t +
+      (usableTables es aux * kept m.idx^t) * (1000*(D m+t*G m)*(t*t*population t)) := by
   refine sumSchedules es.xs (completeTable aux) _ _ _ _ _
     (fun e => wordCount m mu (Stream.putIndices aux e) t)
     (fun e => completed m mu (Stream.expansion (Stream.putIndices aux e)) t) ?_ ?_
   · intro e ok
     have h := sharedTable m mu _ (distinct aux e ok) t
-    rw [Nat.mul_add (100*(D m+t*G m)),← Nat.mul_assoc _ (2^2301)] at h
+    rw [Nat.mul_add (1000*(D m+t*G m)),← Nat.mul_assoc _ (2^2301)] at h
     exact h
   · intro e ok; exact counted m mu _ ok t
 
 /-- Retain the exact geometric factor also in the finite-tape estimate. -/
 theorem finiteGeometric (m : Job) (mu : Key → Digest) (t : Nat) :
-    (usableTables es aux * kept m.idx^t) * (2^2301*(9*wins (D m) (G m) (D m-G m) t*population t)) ≤
-      (100*D m^t*2^2301*coins^t) * finiteWins es aux m mu t +
-      (usableTables es aux * kept m.idx^t) * (100*D m^t*(t*t*population t)) := by
+    (usableTables es aux * kept m.idx^t) * (2^2301*(256*wins (D m) (G m) (D m-G m) t*population t)) ≤
+      (1000*D m^t*2^2301*coins^t) * finiteWins es aux m mu t +
+      (usableTables es aux * kept m.idx^t) * (1000*D m^t*(t*t*population t)) := by
   refine sumSchedules es.xs (completeTable aux) _ _ _ _ _
     (fun e => wordCount m mu (Stream.putIndices aux e) t)
     (fun e => completed m mu (Stream.expansion (Stream.putIndices aux e)) t) ?_ ?_
   · intro e ok
     have h := geometricTable m mu _ (distinct aux e ok) t
-    rw [Nat.mul_add (100*D m^t),← Nat.mul_assoc _ (2^2301)] at h
+    rw [Nat.mul_add (1000*D m^t),← Nat.mul_assoc _ (2^2301)] at h
     exact h
   · intro e ok; exact counted m mu _ ok t
 
 theorem finiteFirst (m : Job) (mu : Key → Digest) :
-    (usableTables es aux * kept m.idx^1) * (9*G m*population 1) ≤
-      (100*D m*coins^1) * finiteWins es aux m mu 1 := by
-  have h := sumSchedules es.xs (completeTable aux) (9*G m*population 1)
-    0 (100*D m) (kept m.idx^1) (coins^1)
+    (usableTables es aux * kept m.idx^1) * (256*G m*population 1) ≤
+      (1000*D m*coins^1) * finiteWins es aux m mu 1 := by
+  have h := sumSchedules es.xs (completeTable aux) (256*G m*population 1)
+    0 (1000*D m) (kept m.idx^1) (coins^1)
     (fun e => wordCount m mu (Stream.putIndices aux e) 1)
     (fun e => completed m mu (Stream.expansion (Stream.putIndices aux e)) 1)
     (fun e ok => by rw [Nat.add_zero]; exact singleTable m mu _ (distinct aux e ok))

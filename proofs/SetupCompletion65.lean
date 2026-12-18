@@ -39,11 +39,11 @@ theorem exactTrials (m : Job) (mu : Key → Digest) (f : Expand) (t : Nat) :
 
 theorem completion (m : Job) (mu : Key → Digest) (f : Expand)
     (nd : ∀ v, ((f v).val.map Prod.fst).Nodup) (t : Nat) :
-    2^2301 * (9*wins (D m) (G m) (D m-G m) t*population t) * mass s mat ≤
-      100*D m^t * (2^2301*(trials s mat m mu f t * keyCount) +
+    2^2301 * (256*wins (D m) (G m) (D m-G m) t*population t) * mass s mat ≤
+      1000*D m^t * (2^2301*(trials s mat m mu f t * keyCount) +
         t*t*population t * mass s mat) := by
   have h := Nat.mul_le_mul_right (mass s mat) (geometricTable m mu f nd t)
-  rw [Nat.mul_assoc (100*D m^t),Nat.add_mul,Nat.mul_assoc (2^2301) (completed m mu f t),
+  rw [Nat.mul_assoc (1000*D m^t),Nat.add_mul,Nat.mul_assoc (2^2301) (completed m mu f t),
       Nat.mul_comm (completed _ _ _ t),← exactTrials s mat] at h
   exact h
 

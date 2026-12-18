@@ -15,12 +15,12 @@ def firstHit (d : Nat) (s : C → K → Nat) (k : K) : List C → Nat
   | [] => 0
   | c::cs => s c k * d^cs.length + (d - s c k) * firstHit d s k cs
 
-theorem sequenceBound (keys : List K) (d g : Nat) (s : C → K → Nat)
+theorem sequenceBound {num den : Nat} (keys : List K) (d g : Nat) (s : C → K → Nat)
     (cap : ∀ c k, s c k ≤ g)
-    (mean : ∀ c, keys.length * 9 * g ≤ total keys (s c) * 100)
+    (mean : ∀ c, keys.length * num * g ≤ total keys (s c) * den)
     (cs : List C) :
-    keys.length * 9 * wins d g (d-g) cs.length ≤
-      total keys (fun k => firstHit d s k cs) * 100 := by
+    keys.length * num * wins d g (d-g) cs.length ≤
+      total keys (fun k => firstHit d s k cs) * den := by
   induction cs with
   | nil => simp [firstHit,wins,constant]
   | cons c cs ih =>
@@ -29,7 +29,7 @@ theorem sequenceBound (keys : List K) (d g : Nat) (s : C → K → Nat)
     · rw [← Nat.mul_assoc,← scale, Nat.mul_right_comm (total keys (s c))]
       exact Nat.mul_le_mul_right _ (mean c)
     · have one := Nat.mul_le_mul_left (d-g) ih
-      rw [Nat.mul_left_comm (d-g) (keys.length*9), ← Nat.mul_assoc (d-g) _ 100] at one
+      rw [Nat.mul_left_comm (d-g) (keys.length*num), ← Nat.mul_assoc (d-g) _ den] at one
       apply Nat.le_trans one
       apply Nat.mul_le_mul_right
       rw [scaleL]
@@ -43,14 +43,14 @@ variable {B : Type}
     on challenge sequences. The same setup and offset laws must be valid
     conditional on each good schedule. The only use of the other schedules
     is nonnegativity of their success count. -/
-theorem schedules (keys : List K) (d g n : Nat) (s : C → K → Nat)
+theorem schedules {num den : Nat} (keys : List K) (d g n : Nat) (s : C → K → Nat)
     (cap : ∀ c k, s c k ≤ g)
-    (mean : ∀ c, keys.length * 9 * g ≤ total keys (s c) * 100)
+    (mean : ∀ c, keys.length * num * g ≤ total keys (s c) * den)
     (tapes : List B) (good : B → Bool) (seq : B → List C) (outcome : B → Nat)
     (law : ∀ t, good t = true → (seq t).length = n ∧
       total keys (fun k => firstHit d s k (seq t)) ≤ outcome t) :
-    total tapes (fun t => bit (good t = true)) * (keys.length * 9 * wins d g (d-g) n) ≤
-    total tapes outcome * 100 := by
+    total tapes (fun t => bit (good t = true)) * (keys.length * num * wins d g (d-g) n) ≤
+    total tapes outcome * den := by
   rw [scale,scale]
   apply monotone
   intro t

@@ -1,4 +1,4 @@
-import PostUniform
+import StrongerPost
 
 /-! Uncondition the two independent cell restrictions by an injection.
     This is a statement about two full independent uniform vectors. -/
@@ -112,26 +112,26 @@ private theorem combine {p d q n C s : Nat} (size : d*n < 1000*C)
     _ ≤ _ := Nat.mul_le_mul_left _ keep
 
 theorem independent44 (c : Sign44.Challenge) (nd : (c.val.map Prod.fst).Nodup) :
-    92 * (both 1024).xs.length ≤
+    287 * (both 1024).xs.length ≤
     1000 * total (both 1024).xs (fun p => bit (accept44 c p)) := by
-  have keep : 216 * cellSize 1024 44 190307 ≤
+  have keep : 670 * cellSize 1024 44 190307 ≤
       1000 * total (both 1024).xs (fun p => bit (accept44 c p)) := by
     apply independent cell44
     intro a
     simp only [accept44,embed,cellRead]
-    exact post44 a.1 a.2 c nd
+    exact Variance.strong44 a.1 a.2 c nd
   rw [bothSize]
   exact combine cells44 keep (by decide)
 
 theorem independent65 (c : ClassicalGame.Challenge) (nd : (c.val.map Prod.fst).Nodup) :
-    96 * (both 1536).xs.length ≤
+    257 * (both 1536).xs.length ≤
     1000 * total (both 1536).xs (fun p => bit (accept65 c p)) := by
-  have keep : 307 * cellSize 1536 16 523383 ≤
+  have keep : 816 * cellSize 1536 16 523383 ≤
       1000 * total (both 1536).xs (fun p => bit (accept65 c p)) := by
     apply independent cell65
     intro a
     simp only [accept65,embed,cellRead]
-    exact post65 a.1 a.2 c nd
+    exact Variance.strong65 a.1 a.2 c nd
   rw [bothSize]
   exact combine cells65 keep (by decide)
 

@@ -3,22 +3,23 @@ import JobCounts
 /-! Convert the selected-offset bounds to the bundled-tape denominator,
     retaining one fixed key for the whole job. -/
 namespace LatticePost.Completion.Job
+variable {num den : Nat}
 open PointMass
 open ClassicalGame (scaleL prodSum)
 variable {K V : Type}
 
 /-- C is the number of bundled draws including the independent seed.
     G/D is the probability of the interval gate in the selected profile. -/
-structure Rate (keys : List K) (C D G : Nat) (s : K → Nat) : Prop where
+structure Rate (num den : Nat) (keys : List K) (C D G : Nat) (s : K → Nat) : Prop where
   bound : ∀ k, D * s k ≤ C*G
-  average : keys.length * 9 * G * C ≤ 100 * D * total keys s
+  average : keys.length * num * G * C ≤ den * D * total keys s
 
 theorem selectedRate (keys : List K) (vs : List V) (L D G : Nat)
     (f : V → K → Nat) (s : K → Nat)
     (bound : ∀ v k, f v k ≤ G)
-    (mean : ∀ v, keys.length * 9 * G ≤ total keys (f v)*100)
+    (mean : ∀ v, keys.length * num * G ≤ total keys (f v)*den)
     (eq : ∀ k, D * s k = L * total vs (fun v => f v k)) :
-    Rate keys (L*vs.length) D G s := by
+    Rate num den keys (L*vs.length) D G s := by
   constructor
   · intro k
     rw [eq,Nat.mul_assoc,← constant vs]
@@ -28,7 +29,7 @@ theorem selectedRate (keys : List K) (vs : List V) (L D G : Nat)
     have e : D * total keys s = L * total keys (fun k => total vs (fun v => f v k)) := by
       rw [scaleL,scaleL]
       exact congrArg (total keys) (funext eq)
-    rw [Nat.mul_assoc 100 D,e]
+    rw [Nat.mul_assoc den D,e]
     exact Nat.le_trans (Nat.le_of_eq (by ac_rfl))
       (Nat.le_trans (Nat.mul_le_mul_left L h) (Nat.le_of_eq (by ac_rfl)))
 
@@ -58,16 +59,16 @@ theorem fixedGeometric {C D G s : Nat} (cap : D*s ≤ C*G) (le : s ≤ C) (t : N
   exact Nat.mul_le_mul_right _ h'
 
 theorem averageGeometric (keys : List K) (C D G : Nat) (s : K → Nat)
-    (pos : 0 < C) (rates : Rate keys C D G s) (le : ∀ k, s k ≤ C) (t : Nat) :
-    9*(t*G)*(keys.length*C^t) ≤ 100*(D+t*G)*complete keys C s t := by
+    (pos : 0 < C) (rates : Rate num den keys C D G s) (le : ∀ k, s k ≤ C) (t : Nat) :
+    num*(t*G)*(keys.length*C^t) ≤ den*(D+t*G)*complete keys C s t := by
   have sum := monotone keys (fun k => fixedGeometric (rates.bound k) (le k) t)
   rw [← scale,← scaleL,← scaleL] at sum
   have h := Nat.mul_le_mul_right (t*C^t) rates.average
   apply Nat.le_of_mul_le_mul_right _ pos
   refine Nat.le_trans (Nat.le_of_eq (by ac_rfl)) (Nat.le_trans h ?_)
-  rw [Nat.mul_assoc 100 D, Nat.mul_assoc 100]
+  rw [Nat.mul_assoc den D, Nat.mul_assoc den]
   unfold complete
-  exact Nat.le_trans (Nat.mul_le_mul_left 100 sum) (Nat.le_of_eq (by ac_rfl))
+  exact Nat.le_trans (Nat.mul_le_mul_left den sum) (Nat.le_of_eq (by ac_rfl))
 
 #print axioms selectedRate
 #print axioms averageGeometric

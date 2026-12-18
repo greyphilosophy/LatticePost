@@ -10,15 +10,15 @@ open Classical
 noncomputable section
 variable {X Y Z : Type} {n m k b w : Nat}
 
-theorem gateLower (keys : Space X n) (boxes : Space Y k) (matrices : Space Z m)
+theorem gateLower {num den : Nat} (keys : Space X n) (boxes : Space Y k) (matrices : Space Z m)
     (hit : X × Y → Z → Prop) (s : X × Z → Nat)
-    (prior : 9*(n*k)*m ≤ 100 * total (product keys boxes).xs
+    (prior : num*(n*k)*m ≤ den * total (product keys boxes).xs
       (fun p => total matrices.xs (fun a => bit (hit p a))))
     (each : ∀ x a, total boxes.xs (fun y => bit (hit (x,y) a)) ≤ s (x,a)) :
-    (product keys matrices).xs.length * 9 * k ≤
-      total (product keys matrices).xs s * 100 := by
+    (product keys matrices).xs.length * num * k ≤
+      total (product keys matrices).xs s * den := by
   rw [prodSum] at prior
-  rw [(product _ _).size,prodSum,Nat.mul_comm _ 100]
+  rw [(product _ _).size,prodSum,Nat.mul_comm _ den]
   refine Nat.le_trans (Nat.le_of_eq ?_) (Nat.le_trans prior (Nat.mul_le_mul_left _ ?_))
   · ac_rfl
   · apply monotone
@@ -49,16 +49,16 @@ theorem gateUpper (pos : 0 < w) (lo : Vec n) (z : Tuple n b → Vec n)
   funext i
   rw [value x hx,value y hy,same]
 
-theorem rationalBatch {A C : Type} (keys : List A) (D G : Nat) (s : C → A → Nat)
+theorem rationalBatch {num den : Nat} {A C : Type} (keys : List A) (D G : Nat) (s : C → A → Nat)
     (fit : G ≤ D) (cap : ∀ c k, s c k ≤ G)
-    (mean : ∀ c, keys.length * 9 * G ≤ total keys (s c)*100) (cs : List C) :
-    keys.length * 9 * (cs.length*G*D^cs.length) ≤
-      (D+cs.length*G) * (total keys (fun k => firstHit D s k cs) * 100) := by
+    (mean : ∀ c, keys.length * num * G ≤ total keys (s c)*den) (cs : List C) :
+    keys.length * num * (cs.length*G*D^cs.length) ≤
+      (D+cs.length*G) * (total keys (fun k => firstHit D s k cs) * den) := by
   have h := sequenceBound keys D G s cap mean cs
   have g := geometric G (D-G) cs.length
   rw [Nat.add_sub_of_le fit] at g
   refine Nat.le_trans (Nat.mul_le_mul_left _ g) ?_
-  rw [Nat.mul_left_comm (keys.length*9)]
+  rw [Nat.mul_left_comm (keys.length*num)]
   exact Nat.mul_le_mul_left _ h
 
 #print axioms gateLower

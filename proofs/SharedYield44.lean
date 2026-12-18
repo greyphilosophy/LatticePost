@@ -41,7 +41,7 @@ theorem checkSame (k : Key) (v : Sign44.Seeds) (d : Sign44.Mask (Sign44.source m
 
 include nd
 theorem eventRate :
-    Job.Rate (product keySet matrices).xs (bundles.xs.length*seeds.xs.length)
+    Job.Rate 286 1000 (product keySet matrices).xs (bundles.xs.length*seeds.xs.length)
       (D m) (G m) (fun k => Job.events bundles.xs seeds.xs (rule f k) (message m mu k)) := by
   let draw := fun v => (⟨v,f v,nd v⟩ : Draw)
   refine Job.selectedRate (product keySet matrices).xs seeds.xs bundles.xs.length (D m) (G m)
@@ -61,14 +61,14 @@ theorem eventRate :
   exact h
 
 theorem singleTable :
-    9*G m*population 1 ≤ 100*D m*completed m mu f 1 :=
+    286*G m*population 1 ≤ 1000*D m*completed m mu f 1 :=
   Job.sharedFirst _ bundles.xs seeds tables (rule f) (message m mu) _ _ (eventRate m mu f nd)
 
-/-- Divide by 100*(D+tG)*2^2280*population. Only the signing job reads
+/-- Divide by 1000*(D+tG)*2^2280*population. Only the signing job reads
     the independent uniform challenge table, shared across all attempts. -/
 theorem sharedTable (t : Nat) :
-    2^2280 * (9*(t*G m)*population t) ≤
-      100*(D m+t*G m)*(2^2280*completed m mu f t + t*t*population t) := by
+    2^2280 * (286*(t*G m)*population t) ≤
+      1000*(D m+t*G m)*(2^2280*completed m mu f t + t*t*population t) := by
   have vp : 0 < seeds.xs.length := by rw [seeds.size]; exact Nat.pow_pos (by decide)
   have avg := Sign44.averagePeak
   rw [show Sign44.setups = matrices by rfl] at avg

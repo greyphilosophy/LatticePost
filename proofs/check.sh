@@ -50,7 +50,14 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WireHint WireSignature WirePacket Wire44 Verify44 Byte44 RetryLaw YieldNumbers WordCounts SignedWords \
     Binding44 Verdict44 Game44 Client44 Comparison44 Cost44 Finite44 \
     WordArithmetic MaskScan FinishArithmetic FinishModel Butterfly ForwardNTT InverseNTT \
-    SparseChallenge ChallengeProduct Machine44 FiniteYield CompletionCells CompletionRank ActionLaw Adjustment PostBudget PostUniform UniformCells \
+    SparseChallenge ChallengeProduct Machine44 FiniteYield CompletionCells CompletionRank ActionLaw Adjustment PostBudget PostUniform \
+    MagnitudeLower SquareWords \
+    AbsoluteVariance Variance ProductSpread \
+    ReadVariance \
+    Overlap ActionSpread RowVariance \
+    HintNoise JointSpread OneSided \
+    HintTail HintMargin StrongerPost \
+    UniformCells \
     CoordinateSwap TwoPivots MatrixPost44 MatrixPost65 RootDigits RootFibers RankLoss \
     BoxRate44 BoxRate65 GateCounts HonestYield44 HonestYield65 \
     JobCounts JobRates SharedJob SharedYield44 SharedYield65 JobGeometric Geometric44 Geometric65 WordJobs44 FiniteCompletion44 \
@@ -109,12 +116,6 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     GuardMean GuardMass \
     GuardTable GuardInput Guard44 Guard65 \
     GuardGrid GuardEntries GuardNumbers GuardResults44 GuardResults65 \
-    MagnitudeLower SquareWords \
-    AbsoluteVariance Variance ProductSpread \
-    ReadVariance \
-    Overlap ActionSpread RowVariance \
-    HintNoise JointSpread OneSided \
-    HintTail HintMargin StrongerPost \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \

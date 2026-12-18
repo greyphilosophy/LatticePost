@@ -111,7 +111,7 @@ theorem passedEq (sk : Secrets) (z : Vector) (c : Challenge) (a : Matrix) :
 
 theorem matrixPost (sk : Secrets) (z : Vector) (c : Challenge)
     (nd : (c.val.map Prod.fst).Nodup) (ok : rank sk z) :
-    96 * 8380417^7680 ≤
+    257 * 8380417^7680 ≤
       1000 * total (tuples 7680 8380417).xs (fun a => bit (passed sk z c a)) := by
   have law := pairUniform sk z c ok (fun p => bit (accept65 c p))
   simp only [passedEq] at law
@@ -119,8 +119,8 @@ theorem matrixPost (sk : Secrets) (z : Vector) (c : Challenge)
   have pos : 0 < (both 1536).xs.length := by rw [bothSize]; exact Nat.pow_pos (by decide)
   apply Nat.le_of_mul_le_mul_left _ pos
   rw [Nat.mul_left_comm _ 1000,law]
-  rw [Nat.mul_left_comm _ 96,Nat.mul_left_comm _ 1000] at h
-  rw [Nat.mul_left_comm _ 96,Nat.mul_comm (both 1536).xs.length]
+  rw [Nat.mul_left_comm _ 257,Nat.mul_left_comm _ 1000] at h
+  rw [Nat.mul_left_comm _ 257,Nat.mul_comm (both 1536).xs.length]
   exact h
 
 #print axioms pairUniform

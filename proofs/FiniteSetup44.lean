@@ -31,9 +31,9 @@ theorem exactWins (m : Job) (mu : Key → Digest) (t : Nat) :
 
 theorem finiteSetup (m : Job) (mu : Key → Digest) (t : Nat) :
     (usableTables es signs * kept m.idx^t) *
-      (2^2280*(9*wins (D m) (G m) (D m-G m) t*population t)) * mass s mat ≤
-    (100*D m^t*2^2280*coins^t) * (prefixWins s mat es signs m mu t * keyCount) +
-      (usableTables es signs * kept m.idx^t) * (100*D m^t*(t*t*population t)) * mass s mat := by
+      (2^2280*(286*wins (D m) (G m) (D m-G m) t*population t)) * mass s mat ≤
+    (1000*D m^t*2^2280*coins^t) * (prefixWins s mat es signs m mu t * keyCount) +
+      (usableTables es signs * kept m.idx^t) * (1000*D m^t*(t*t*population t)) * mass s mat := by
   have h := Nat.mul_le_mul_right (mass s mat) (finiteGeometric es signs m mu t)
   rw [Nat.add_mul,Nat.mul_assoc _ (finiteWins _ _ _ _ _),Nat.mul_comm (finiteWins _ _ _ _ _),
       ← exactWins s mat] at h
