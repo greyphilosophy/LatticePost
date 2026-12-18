@@ -103,6 +103,24 @@ theorem prepare65 (p : Wire.Payload) :
   funext j
   exact (expression p.idx _ (span .large p.idx)).trans (congrFun (Reference.Mode65.maskBaseEq p) j)
 
+/-- Compute all digits by positional value for executable comparisons.
+    The zero quotient follows from the capacity theorem in each mode. -/
+def direct (m : Mode) (i : ProfileId) (a : Bytes (capacity m i)) :
+    Bytes (capacity m i) × (Fin (layout m).count → Int) :=
+  let values := Wire.emit (Wire.radix i) (Wire.radixPos i) (layout m).count (Wire.value a)
+  (fun _ => 0, fun j => Source.lower (Wire.radix i) (values j).val (span m i))
+
+@[csimp] theorem directEq : prepare = direct := by
+  funext m i a
+  rw [prepareEq,direct,(Radix.encodeLaw _ _ _).2]
+  refine Prod.ext ?_ rfl
+  funext j
+  apply Fin.ext
+  cases m with
+  | small => exact (Radix.encode44 i a).1 j
+  | large => exact (Radix.encode65 ⟨i,a⟩).1 j
+
+#print axioms directEq
 #print axioms divideWord
 #print axioms divideEq
 #print axioms encodeEq

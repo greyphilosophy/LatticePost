@@ -155,6 +155,7 @@ done
 if "$wire"; then
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/wire_interface.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/recovery_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/candidate_path.py
 fi
 if "$audit"; then
     cd ../tests/proof_cost

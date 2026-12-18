@@ -128,6 +128,23 @@ def packed (m : Mode) (z : Vector m) : Bytes (responseBytes m) :=
 def suffix (m : Mode) (t : Trial m) :=
   List.ofFn (packed m t.z) ++ List.ofFn t.hints
 
+/-- Collect the field integer once for the entire comparison. The proof
+    covers the written response before applying the final byte mask. -/
+def suffixValue (m : Mode) (t : Trial m) :=
+  let fields := fun j : Fin (layout m).count =>
+    Fin.ofNat (2^(layout m).bits) (field m (t.z j))
+  let v := Wire.value fields
+  List.ofFn (Wire.emit 256 (by decide) (responseBytes m) v) ++ List.ofFn t.hints
+
+@[csimp] theorem useSuffixValue : suffix = suffixValue := by
+  funext m t
+  have allowed : Bits.supported (layout m).bits := by
+    cases m <;> unfold Bits.supported <;> decide
+  rw [suffix,packed,Bits.packEq allowed]
+  rfl
+
+#print axioms useSuffixValue
+
 def packet (m : Mode) (i : ProfileId) (msg : Bytes (capacity m i)) (t : Trial m) :=
   List.ofFn t.seed ++
     (suffix m t).map (masked (good m (prepare m i msg).2 (span m i) t))
