@@ -10,7 +10,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 
 | C function | Loops | Subscripts | Flow rules | WP 44 | WP 65 |
 |---|---:|---:|---:|---:|---:|
-| `attempt` | 9 | 21 | 217 | 276 | 276 |
+| `attempt` | 9 | 21 | 217 | 278 | 278 |
 | `center` | 0 | 0 | 1 | 8 | 8 |
 | `challenge` | 4 | 5 | 37 | 48 | 48 |
 | `decode` | 2 | 2 | 35 | 66 | 66 |
@@ -19,7 +19,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `expand_key` | 4 | 11 | 109 | 165 | 165 |
 | `expand_matrix` | 3 | 8 | 41 | 62 | 62 |
 | `field` | 0 | 3 | 12 | 15 | 15 |
-| `finish_trial` | 5 | 17 | 61 | 144 | 144 |
+| `finish_trial` | 5 | 17 | 61 | 156 | 156 |
 | `frame` | 0 | 1 | 9 | 18 | 18 |
 | `high` | 0 | 0 | 1 | 3 | 3 |
 | `inverse` | 4 | 7 | 34 | 58 | 58 |
@@ -27,7 +27,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `lp_free` | 0 | 0 | 4 | 4 | 4 |
 | `lp_new` | 0 | 0 | 56 | 23 | 23 |
 | `lp_recover` | 0 | 1 | 60 | 457 | 457 |
-| `lp_sign` | 1 | 0 | 111 | 506 | 506 |
+| `lp_sign` | 1 | 0 | 111 | 510 | 510 |
 | `mul` | 0 | 0 | 2 | 3 | 3 |
 | `ntt` | 3 | 5 | 26 | 43 | 43 |
 | `product` | 1 | 3 | 12 | 22 | 22 |
@@ -40,7 +40,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `subtract_q` | 0 | 0 | 2 | 6 | 6 |
 | `width` | 0 | 0 | 2 | 8 | 8 |
 | `xof` | 0 | 0 | 17 | 28 | 28 |
-| **Total** | 45 | 103 | 975 | 2184 | 2184 |
+| **Total** | 45 | 103 | 975 | 2202 | 2202 |
 
 Mode 44 uses the lp44 prefix on public symbols. This table uses their
 common source names. Each loop's report includes the variant decrease

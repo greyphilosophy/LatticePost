@@ -24,6 +24,7 @@ requires bits == HIGH_BITS || bits == Z_BITS;
 requires \valid(out + (i*bits/8 .. ((i+1)*bits-1)/8));
 assigns out[i*bits/8 .. ((i+1)*bits-1)/8];
 @39
+requires 1 <= width <= MAX_Z;
 requires \valid_read(z+(0 .. Z-1)) && \valid_read(lo+(0 .. Z-1));
 requires \valid_read(r+(0 .. W-1)) && \valid_read(v+(0 .. W-1));
 requires \valid(out+(0 .. SUFFIX-1)) && \valid(visits+(0 .. 2));
@@ -33,17 +34,24 @@ requires \forall integer i; 0 <= i < Z ==> -2*Q <= z[i] <= 2*Q && -Q <= lo[i] <=
 requires \forall integer i; 0 <= i < W ==> -Q <= r[i] < 2*Q && -(Q/2) <= v[i] <= Q/2;
 assigns out[0 .. SUFFIX-1], visits[0 .. 2];
 ensures \result == 0 || \result == 1;
+ensures \result == 1 ==> (\forall integer t; 0 <= t < Z ==>
+    lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
+ensures \result == 0 ==> (\forall integer j; 0 <= j < SUFFIX ==> out[j] == 0);
 ensures visits[0] == Z && visits[1] == W && visits[2] == W*OMEGA;
 @44
 loop invariant 0 <= i <= SUFFIX;
 loop assigns i, out[0 .. SUFFIX-1];
 loop variant SUFFIX-i;
 @45
+loop invariant bad == 0 ==> (\forall integer t; 0 <= t < i ==>
+    lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
 loop invariant 0 <= i <= Z;
 loop invariant visits[0] == i;
 loop assigns i, visits[0], bad, out[0 .. Z_BYTES-1];
 loop variant Z-i;
 @52
+loop invariant bad == 0 ==> (\forall integer t; 0 <= t < Z ==>
+    lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
 loop invariant 0 <= i <= W;
 loop invariant visits[1] == i && visits[2] == i*OMEGA;
 loop assigns i, visits[1 .. 2], bad, weight, out[Z_BYTES .. SUFFIX-1];
@@ -54,6 +62,12 @@ loop invariant visits[2] == i*OMEGA+j;
 loop assigns j, visits[2], out[Z_BYTES .. Z_BYTES+OMEGA-1];
 loop variant OMEGA-j;
 @72
+loop invariant ok == 0 ==> (\forall integer t; 0 <= t < i ==> out[t] == 0);
+loop invariant ok == 1 ==> (\forall integer t; 0 <= t < SUFFIX ==> out[t] == \at(out[t],LoopEntry));
 loop invariant 0 <= i <= SUFFIX;
 loop assigns i, out[0 .. SUFFIX-1];
 loop variant SUFFIX-i;
+@48
+assert bad == 0 ==> lo[i] <= z[i] < lo[i]+width;
+@50
+assert bad == 0 ==> -MAX_Z <= z[i] <= MAX_Z;

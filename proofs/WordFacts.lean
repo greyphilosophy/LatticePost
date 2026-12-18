@@ -44,6 +44,10 @@ theorem top_bit (x : Nat) (h : x < 4294967296) :
 theorem div31 (x : Nat) : x >>> 31 = x/2147483648 :=
   Nat.shiftRight_eq_div_pow x 31
 
+theorem byte_mask (x : Nat) (h : x < 256) : 255 &&& x = x := by
+  rw [Nat.and_comm]
+  exact Nat.and_two_pow_sub_one_of_lt_two_pow (n := 8) h
+
 theorem full_mask (x y : Nat) (h : x < 4294967296)
     (lo : 4294967294 < y) (hi : y < 4294967296) : x &&& y = x := by
   rw [show y = 4294967295 by omega]
@@ -78,6 +82,7 @@ theorem combine20 (a b : Nat) (ha : a < 1048576) (hb : b < 1048576) :
 #print axioms combine20
 #print axioms top_bit
 #print axioms div31
+#print axioms byte_mask
 #print axioms full_mask
 #print axioms neg_cast
 #print axioms pos_cast

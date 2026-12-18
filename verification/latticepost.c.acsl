@@ -408,6 +408,8 @@ requires 1 <= span <= MAX_Z;
 requires \forall integer i; 0 <= i < Z ==> -(Q-BETA) <= w->lo[i] <= Q;
 assigns w->trial, w->hash[64 .. 63+HIGH_BYTES];
 ensures \result == LP_OK || \result == LP_INVALID || \result == LP_ERROR;
+ensures \result == LP_OK ==> (\forall integer t; 0 <= t < Z ==>
+    w->lo[t] <= w->trial.z[t] < w->lo[t]+span && -MAX_Z <= w->trial.z[t] <= MAX_Z);
 ensures \result != LP_ERROR ==>
     w->trial.visits[0] == Z && w->trial.visits[1] == W && w->trial.visits[2] == W*OMEGA;
 @366
@@ -525,3 +527,7 @@ assert \forall integer i; 0 <= i < len ==> w->prefix[i] == msg[i];
 assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == w->trial.sig[i];
 @435
 assert observe_byte < len ==> msg[observe_byte] == verified_byte;
+@431
+assert \forall integer t; 0 <= t < Z ==>
+    w->lo[t] <= w->trial.z[t] < w->lo[t]+MAX_Z/(base_of(tag)/2)
+    && -MAX_Z <= w->trial.z[t] <= MAX_Z;

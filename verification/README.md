@@ -21,6 +21,7 @@ python3 verification/flow.py
 python3 tests/source_scalars.py
 python3 tests/source_loops.py
 python3 tests/source_recovery.py
+python3 tests/source_candidate.py
 sh proofs/check.sh --wire
 python3 verification/wp.py --out ../wp-results
 python3 verification/coverage_report.py ../wp-results
@@ -83,7 +84,11 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
 - `packing` bounds the bytes touched by each output field. `finish` checks
   finishing-loop safety under the coefficient ranges in the contract and
   exactly Z response visits, W residual visits and W times OMEGA hint visits,
-  including when the candidate is rejected.
+  including when the candidate is rejected. A successful finish requires
+  every response to lie inside its assigned interval and the mode's absolute
+  bound. The last masking loop preserves every byte on success and clears
+  the entire suffix on rejection. The successful mask uses the separately
+  proved byte identity `255 & x = x` for unsigned bytes.
 - `provider` proves frame layout including the exact label, tag and message,
   XOF wrapper safety, and bounds and variants in matrix expansion. Opaque
   handles, effects on provider state and the XOF content are external.
@@ -119,6 +124,11 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   signing attempt under the stated layout and lower-endpoint ranges. Any
   nonfatal return has exactly the three visit totals above. Each iteration
   separately justifies the input bounds used by the finishing proof.
+  WP propagates the interval and absolute bounds from `finish_trial` through
+  `attempt` to the point immediately before the caller invokes recovery.
+  This assertion also applies to candidates the provider will later reject.
+  The separate [Lean proof](../proofs/CandidateRecovery.lean) connects these
+  checks and the packed response to the requested bytes in the model.
 - `sign` checks each path of the public retry loop. Ghost state records one
   charge next to each pair of decrements and marks entry to the release branch
   after both recovery and equality checks. Charges stay within both initial
@@ -134,7 +144,7 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
 ## Assumptions
 
 [WordFacts.lean](../proofs/WordFacts.lean) checks the mathematical statements
-in [word_facts.h](include/word_facts.h) separately. WP imports the 14 facts
+in [word_facts.h](include/word_facts.h) separately. WP imports the 15 facts
 as ACSL axioms in the relevant groups. A regression test compares their
 names with Lean theorems and axiom reports. The correspondence of the
 statements, including integer remainders, bit operations and shifts, is

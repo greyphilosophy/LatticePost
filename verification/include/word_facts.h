@@ -31,3 +31,8 @@
         0 <= a < 1048576 && 0 <= b < 1048576 ==> 0 <= (a|b) < 1048576;
 } */
 #endif
+#ifdef LP_BYTE_MASK
+/*@ axiomatic ByteMask {
+    axiom byte_mask: \forall integer x; 0 <= x < 256 ==> (255 & x) == x;
+} */
+#endif
