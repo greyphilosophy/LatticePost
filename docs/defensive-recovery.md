@@ -5,6 +5,35 @@ use only public synthetic messages and fresh disposable keys. They make no
 claim about security strength, key exposure, constant-time execution, whole-program
 or compiler verification, or the probability that any given key will finish.
 
+## Saved conformance runs
+
+Both runs used two fresh disposable keys per mode and 64 requests per
+key. The files contain only public workload labels and cumulative
+attempt buckets. Keys, signatures and message contents are excluded.
+The two runs have separate session numbers. A session with the same
+number in both runs uses different keys.
+
+| Run | Mode | Requests | By 1 | By 32 | By 512 | By 4,096 | By 131,072 | Exhausted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Checkpoint](../tests/recovery/checkpoint.csv) | 44 | 128 | 1 | 33 | 78 | 117 | 128 | 0 |
+| [Checkpoint](../tests/recovery/checkpoint.csv) | 65 | 128 | 2 | 40 | 91 | 114 | 128 | 0 |
+| [Recheck](../tests/recovery/recheck.csv) | 44 | 128 | 3 | 36 | 80 | 104 | 128 | 0 |
+| [Recheck](../tests/recovery/recheck.csv) | 65 | 128 | 4 | 43 | 91 | 116 | 128 | 0 |
+
+The checkpoint rows were saved with the earlier test harness. The
+recheck used a new run of that harness. Each successful request passed
+both byte comparison and separate OpenSSL verification. These counts
+describe the particular mixed workloads below. The [completion bounds](completion.md)
+use a different experiment with one fixed payload per sampled setup.
+The original longer study lost its per-request rows and is excluded.
+
+Run `sh tests/check_recovery.sh` to validate every recorded job against
+its plan, reproduce both summaries, and compare the [profile table](completion-bounds.csv)
+and Lean certificate data with the Python calculations. The script uses
+only Python and standard shell utilities. It does not generate new
+signatures. Use `sh proofs/check.sh --wire` for the independent Lean
+build and wire comparisons.
+
 ## Run
 
 From the repository root, use a C11 compiler, Python 3, OpenSSL with ML-DSA

@@ -216,7 +216,8 @@ padded byte and word tapes. [ByteTranscript44](../proofs/ByteTranscript44.lean)
 connects the mode 44 transcript to the sequential signer, including
 fatal buffer exits. Mode 65 uses that signer directly.
 
-Run `python3 tests/completion.py --csv` to see all profiles. Each suffix
+The [full table](completion-bounds.csv) includes all 66 profiles.
+Run `python3 tests/completion.py --csv` to regenerate it. Each suffix
 is an attempt cap. The `ideal_*` and `finite_*` columns round down,
 and `upper_*` rounds up. The `exponent_*` columns express upper bounds
 as powers of two. For the finite columns the retained mask fraction
