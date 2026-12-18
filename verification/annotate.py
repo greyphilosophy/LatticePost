@@ -30,6 +30,20 @@ def attach(source, sidecar):
                 raise ValueError("Expected complete-object memset")
             for i, callee in ((line-1, name), (line, "clear_bytes")):
                 directives[i] = "#undef memset\n#define memset " + callee + "\n"
+        for line, orig, spec in [
+                (278, "OPENSSL_cleanse", "wipe_poly"),
+                (283, "OPENSSL_clear_free", "retire_signer"),
+                (290, "OPENSSL_zalloc", "(n) new_signer((n),pk)"),
+                (291, "OPENSSL_malloc", "(n) new_raw((n),key,pk)"),
+                (299, "OPENSSL_clear_free", "retire_raw"),
+                (412, "OPENSSL_zalloc", "(n) new_work((n),key,msg,sig)"),
+                (443, "OPENSSL_cleanse", "wipe_trial"),
+                (447, "OPENSSL_clear_free", "retire_work")]:
+            if orig+"(" not in lines[line-1]:
+                raise ValueError(f"Missing {orig} at {line}")
+            sep = "" if spec.startswith("(") else " "
+            directives[line-1] = directives.get(line-1, "") + f"#define {orig}{sep}{spec}\n"
+            directives[line] = f"#undef {orig}\n"
     annotated = "".join(directives.get(i, "") + "".join(blocks.get(i, ())) + line
                         for i, line in enumerate(lines))
     stripped = re.sub(r"/\*@ .*?\n\*/\n", "", annotated, flags=re.S)

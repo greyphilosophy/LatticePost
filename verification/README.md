@@ -31,12 +31,12 @@ Z3 configuration. A missing goal or unresolved result fails the run.
   and exact integer table checks.
 - `math` checks the product, centered representative and high-part formulas
   on their stated domains. It also checks the single subtraction formula
-  below three moduli and the canonical range of signed reduction. For
-  reciprocal residue this group checks the frame only.
+  below three moduli and the canonical range of signed reduction. It checks the reciprocal residue bound
+  using the separately proved widened product estimate.
 - `scans` checks the sampler and challenge loops, including variants, array
   boundaries, shift counts, frame conditions and Boolean returns. The
   preconditions require valid disjoint buffers and a bounded public sampler
-  divisor. These checks do not prove the resulting probability law.
+  divisor. The resulting offsets are bounded by 20 bits. These checks do not prove the resulting probability law.
 
 - `transforms` and `products` check bit-reversal, forward and inverse stage
   bounds, loop variants, the final inverse coefficient range and the two
@@ -59,6 +59,15 @@ Z3 configuration. A missing goal or unresolved result fails the run.
   output bytes zero. This relies on the provider and memory contracts and
   does not prove cryptographic validity. Buffers must be disjoint, live and
   sized as advertised. The model assumes separation from the static label.
+- `keys` checks the raw key decoding bounds and transformation calls.
+  `lifetime` covers key setup and the disposal call. A returned key has the
+  requested nonzero budget and its public bytes match the caller's output.
+  Failed creation clears the supplied output. The allocation declarations
+  in [allocation_model.h](include/allocation_model.h) take caller references
+  solely to state freshness relative to live objects. They assume usable,
+  disjoint storage or null. Retirement has no modeled effect on surviving
+  objects. Liveness, lack of leaks and physical erasure are separate issues.
+  The public constructor has no general frame postcondition.
 
 [WordFacts.lean](../proofs/WordFacts.lean) checks the mathematical statements
 in [word_facts.h](include/word_facts.h) separately. WP imports them as ACSL

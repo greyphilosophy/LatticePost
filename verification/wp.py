@@ -19,6 +19,8 @@ GROUPS = {
     "scans": ("sample", "challenge"),
     "packing": ("put_field",),
     "finish": ("finish_trial",),
+    "lifetime": ("lp_new", "lp_free"),
+    "keys": ("expand_key",),
     "math": ("mul", "center", "subtract_q", "reduce", "high", "residue"),
     "layout": ("radix", "lp_bytes", "width", "field"),
 }
@@ -59,6 +61,8 @@ def verify(out, mode, names, timeout, jobs):
     dest.mkdir()
     report = out / "report.json"
     flags = " -DLP_WORD_REDUCE" if "subtract_q" in names else ""
+    if "residue" in names or "sample" in names:
+        flags += " -DLP_WORD_SAMPLE"
     cmd = ["frama-c", "-c11", "-machdep", "x86_64",
            f"-cpp-extra-args=-I{HERE / 'include'} -DLP_ML_DSA={mode}{flags}",
            "-wp", "-wp-rte", "-wp-model", "Typed", "-wp-cache", "offline",

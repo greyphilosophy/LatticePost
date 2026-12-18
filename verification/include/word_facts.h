@@ -19,3 +19,13 @@
     axiom pos_cast: \forall integer x; 4294967296 <= x < 8589934592 ==> (uint32_t)x == x-4294967296;
 } */
 #endif
+#ifdef LP_WORD_SAMPLE
+/*@ axiomatic SamplerWords {
+    axiom estimate: \forall integer x,s,t;
+        0 <= x < 4294967296 && 1 < s <= 1048576 && t == 4294967296/s ==>
+        0 <= x*t < 18446744073709551616 && 0 <= ((x*t)>>32) < 4294967296 &&
+        ((x*t)>>32)*s <= x < ((x*t)>>32)*s + 2*s;
+    axiom combine20: \forall integer a,b;
+        0 <= a < 1048576 && 0 <= b < 1048576 ==> 0 <= (a|b) < 1048576;
+} */
+#endif

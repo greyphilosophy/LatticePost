@@ -3,6 +3,7 @@
 #ifndef LP_VERIFICATION_MEMORY
 #define LP_VERIFICATION_MEMORY
 #include "word_facts.h"
+#include "allocation_model.h"
 
 /*@ requires \valid(d+(0 .. n-1));
     requires v == 0;

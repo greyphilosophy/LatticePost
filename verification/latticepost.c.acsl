@@ -27,6 +27,7 @@ requires bits + ((i*bits)&7) > 8 ==> \valid_read(p + (i*bits/8+1));
 requires bits + ((i*bits)&7) > 16 ==> \valid_read(p + (i*bits/8+2));
 assigns \nothing;
 ensures \result <= 1048575;
+ensures bits == 10 ==> \result <= 1023;
 @162
 assigns \nothing;
 ensures 0 <= \result < Q;
@@ -37,7 +38,14 @@ assigns \nothing;
 ensures -(Q/2) <= \result <= Q/2;
 ensures \result == (a > Q/2 ? a-Q : a);
 @311
+requires 1 < s <= 1048576;
+requires reciprocal == 4294967296 / s;
 assigns \nothing;
+ensures \result < s;
+@313
+assert 0 <= guess*s <= word < guess*s + 2*s;
+@314
+assert rem < 2*s;
 @317
 requires \valid_read(bytes+(0 .. MASK_BYTES-1));
 requires \valid(out+(0 .. Z-1));
@@ -45,12 +53,15 @@ requires \separated(bytes+(0 .. MASK_BYTES-1),out+(0 .. Z-1));
 requires 1 < s <= 1048576;
 assigns out[0 .. Z-1];
 ensures \result == 0 || \result == 1;
+ensures \forall integer k; 0 <= k < Z ==> out[k] < 1048576;
 @322
 loop invariant 0 <= i <= WORDS;
+loop invariant \forall integer k; 0 <= k < Z ==> out[k] < 1048576;
 loop assigns i, skipped, out[0 .. Z-1];
 loop variant WORDS - i;
 @331
 loop invariant first <= j <= WORDS-Z+1;
+loop invariant \forall integer k; 0 <= k < Z ==> out[k] < 1048576;
 loop invariant i < Z+j;
 loop assigns j, out[0 .. Z-1];
 loop variant WORDS-Z+1-j;
@@ -149,8 +160,10 @@ requires \valid(lo+(0 .. Z-1));
 requires \separated(lo+(0 .. Z-1),msg+(0 .. LP_MAX_MESSAGE-1));
 assigns lo[0 .. Z-1];
 ensures \result == 0 || \result == 1;
+ensures \forall integer k; 0 <= k < Z ==> -Q <= lo[k] <= Q;
 @72
 loop invariant 0 <= i <= Z;
+loop invariant \forall integer h; 0 <= h < i ==> -Q <= lo[h] <= Q;
 loop assigns i, a[0 .. len-1], lo[0 .. Z-1];
 loop variant Z-i;
 @74
@@ -160,6 +173,10 @@ loop assigns j, digit, a[0 .. len-1];
 loop variant j;
 @79
 assert digit < k;
+@80
+assert (k/2)*span <= MAX_Z;
+@80
+assert -(k/2) <= u <= k/2;
 @83
 loop invariant 0 <= j <= len;
 loop assigns j, bad;
@@ -264,3 +281,38 @@ ensures \forall integer i; 0 <= i < N ==> out->x[i] < Q;
 loop invariant 0 <= i <= N;
 loop assigns i, *out;
 loop variant N-i;
+@249
+requires \valid(key);
+requires \valid_read(raw+(0 .. SK-1));
+requires \separated(key,raw+(0 .. SK-1));
+assigns *key;
+ensures \result == 0 || \result == 1;
+@255
+loop invariant 0 <= i <= L+K;
+loop invariant \forall integer a,b; 0 <= a < i-L && 0 <= b < N ==> key->s2[a].x[b] < Q;
+loop assigns i, bad, key->s1[0 .. L-1], key->s2[0 .. K-1];
+loop variant L+K-i;
+@257
+loop invariant 0 <= j <= N;
+loop invariant \forall integer b; 0 <= b < j ==> p->x[b] < Q;
+loop assigns j, bad, *p;
+loop variant N-j;
+@265
+loop invariant 0 <= i <= K;
+loop invariant \forall integer a,b; i <= a < K && 0 <= b < N ==> key->s2[a].x[b] < Q;
+loop assigns i, bad, tmp, key->s2[0 .. K-1], key->t0[0 .. K-1];
+loop variant K-i;
+@267
+loop invariant 0 <= j <= N;
+loop assigns j, bad, key->t0[i];
+loop variant N-j;
+@282
+requires key == \null || \valid(key);
+assigns \nothing;
+@286
+requires pk != \null ==> \valid(pk+(0 .. len-1));
+ensures \result != \null ==> budget > 0 && pk != \null &&
+    \old(len) == LP_PUBLIC && \valid(\result) && \result->left == budget;
+ensures \result != \null ==> (\forall integer i; 0 <= i < LP_PUBLIC ==> pk[i] == \result->pk[i]);
+ensures \result == \null && pk != \null ==>
+    (\forall integer i; 0 <= i < \old(len) ==> pk[i] == 0);

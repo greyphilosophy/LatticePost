@@ -1,3 +1,5 @@
+import WordArithmetic
+
 /-! Arithmetic facts imported into the WP integer model. Casts are modeled by integer
     remainder. The bit operands are restricted to naturals. The correspondence of
     ACSL bit operations to these Lean definitions is a manual boundary. -/
@@ -53,6 +55,27 @@ theorem neg_cast (x : Int) (lo : -4294967296 ≤ x) (hi : x < 0) :
 theorem pos_cast (x : Int) (lo : 4294967296 ≤ x) (hi : x < 8589934592) :
     x % 4294967296 = x - 4294967296 := by omega
 
+open LatticePost.Reference
+
+theorem estimate (x s t : Nat) (h : x < 4294967296) (lo : 1 < s)
+    (_hi : s ≤ 1048576) (ht : t = 4294967296/s) :
+    (0 ≤ x*t ∧ x*t < 18446744073709551616) ∧
+    (0 ≤ (x*t) >>> 32 ∧ (x*t) >>> 32 < 4294967296) ∧
+    ((x*t) >>> 32)*s ≤ x ∧ x < ((x*t) >>> 32)*s + 2*s := by
+  subst t
+  have word : x < base32 := h
+  obtain ⟨_,prod,_,g,_,_⟩ := fitsWords ⟨x,word⟩ lo
+  obtain ⟨lower,upper⟩ := LatticePost.Reference.estimate word (by omega : 0 < s)
+  rw [Nat.add_mul] at upper
+  rw [Nat.shiftRight_eq_div_pow]
+  exact ⟨⟨Nat.zero_le _,prod⟩,⟨Nat.zero_le _,g⟩,lower,upper⟩
+
+theorem combine20 (a b : Nat) (ha : a < 1048576) (hb : b < 1048576) :
+    0 ≤ a ||| b ∧ a ||| b < 1048576 :=
+  ⟨Nat.zero_le _, Nat.or_lt_two_pow (n := 20) ha hb⟩
+
+#print axioms estimate
+#print axioms combine20
 #print axioms top_bit
 #print axioms div31
 #print axioms full_mask

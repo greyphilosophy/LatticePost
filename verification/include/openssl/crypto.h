@@ -10,7 +10,4 @@ void OPENSSL_cleanse(uint8_t *d, size_t n);
     assigns \nothing;
     ensures \result == 0 ==> (\forall integer i; 0 <= i < n ==> a[i] == b[i]); */
 int CRYPTO_memcmp(const uint8_t *a, const uint8_t *b, size_t n);
-void OPENSSL_clear_free(void *, size_t);
-void *OPENSSL_zalloc(size_t);
-void *OPENSSL_malloc(size_t);
 #endif
