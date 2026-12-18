@@ -32,6 +32,7 @@ source. The [request loop](docs/signer-accounting.md) distinguishes
 ordinary retries, fatal errors and exhausted budgets.
 
 [Completion estimates](docs/completion.md) include [finite sampling](docs/finite-shortages.md)
+and [upper bounds by payload and cap](docs/completion-ceilings.md)
 in an ideal experiment. Actual provider and compiler behavior remain
 outside the proof. See the [proof guide](proofs/README.md#honest-signing-and-recovery),
 [checks against C](docs/source-correspondence.md) and

@@ -199,6 +199,8 @@ bound is a probability between zero and one, rounded down to ten significant
 digits. The column suffix is the attempt cap. The `finite_*` columns use
 $\max(0,1-n2^{-a})$ as a lower bound on the retained mask fraction.
 At this precision the ideal and finite columns can print identically.
+See [honest completion ceilings](completion-ceilings.md) for the upper
+columns, their different averaging assumptions and the kernel checks.
 
 ## Machine-checked finite buffers for both modes
 
