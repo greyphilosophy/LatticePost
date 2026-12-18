@@ -127,7 +127,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     CandidateSource CandidateEncode CandidateFinish CandidateRecovery CandidateGate CandidateTrace \
     WriterSource WriterStep WriterSequence WriterArray WriterModes WriterReadback WriterContract \
     HintSource HintExpressions HintStores HintProgram HintAccess HintSuffix HintChecks HintOrder HintModes HintArray HintRecovery \
-    PolySource PolyWords PolyRoots PolySchedule PolyStage PolyTransform PolyAccess PolyProducts PolyRows PolyCoefficients PolyFinish PolyCommit PolyAttempt \
+    PolySource PolyWords PolyRoots PolySchedule PolyStage PolyTransform PolyAccess PolyProducts PolyArrays PolyRows PolyCoefficients PolyFinish PolyCommit PolyAttempt \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
@@ -161,6 +161,7 @@ if "$wire"; then
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/candidate_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/writer_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/hint_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/poly_path.py
 fi
 if "$audit"; then
     cd ../tests/proof_cost
