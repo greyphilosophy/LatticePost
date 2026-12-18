@@ -109,6 +109,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     GuardMean GuardMass \
     GuardTable GuardInput Guard44 Guard65 \
     GuardGrid GuardEntries GuardNumbers GuardResults44 GuardResults65 \
+    MagnitudeLower SquareWords \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
