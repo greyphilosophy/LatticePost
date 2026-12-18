@@ -47,7 +47,7 @@ At 413 bytes all 32 requests finished within 512 attempts. At 640 bytes only two
 
 ## What the proofs establish
 
-- **Completion.** For a payload fixed before setup, [the lower-bound argument](completion.md) gives at least $0.09g$ for a single ideal attempt, where $g$ is the interval pass probability. Lean checks the average over expanded setups and the capped geometric bound for same-key retries with a shared ideal table. For mode 65 the additional finite-buffer argument remains partly written.
+- **Completion.** Fix the payload before setup. For one ideal attempt, the [lower bound](completion.md) is $0.286g$ in mode 44 and $0.256g$ in mode 65, where $g$ is the interval pass probability. Lean checks [both endpoints](completion.md#what-the-profile-table-certifies) for finite signing buffers on all profiles at three retry caps. The lower bounds average over expanded setups with one key and shared tables per job.
 
 - **Correctness on success.** [The codec](wire-proof.md) recovers the intended bytes. [Two separate Lean results](../proofs/HonestVerification.lean) use the modeled commitment hash to establish packet acceptance and ordinary verification. These results give no guarantee that the signer will finish within a chosen budget.
 - **What counts as a forgery.** The [original classical game](security-proof.md#1-model-and-security-games) excludes every requested frame, even after failure. The [strong comparison](strong-comparison.md#what-counts-as-a-win) excludes only exact replays of issued packets among valid submissions. A generic rejection consumes an attempt and leaves the frame eligible. A second valid signature on a signed frame also counts. A fatal error ends this game without a win.

@@ -14,7 +14,8 @@ An axiom report lists foundational dependencies. A theorem can use only standard
 | Are charges and releases tracked across calls? | [SequenceReports](SequenceReports.lean), [PlanStudy](PlanStudy.lean) | [Budget and lifetime assumptions](../docs/signer-accounting.md) |
 | What is checked against C? | [ScalarField](ScalarField.lean), [SourceField](SourceField.lean), [SourceSample](SourceSample.lean) | [Source checks and trust boundary](../docs/source-correspondence.md) |
 | Can finite buffers run short? | [ExpansionBound](ExpansionBound.lean), [RetainedTables](RetainedTables.lean), [SetupRates](SetupRates.lean) | [Uniform finite sampling](../docs/finite-shortages.md) |
-| How often can an honest job finish? | [FiniteSetup44](FiniteSetup44.lean), [FiniteSetup65](FiniteSetup65.lean), [LargestProfiles](LargestProfiles.lean) | [Averaged lower bounds](../docs/completion.md) and [largest-payload upper bounds](../docs/largest-profiles.md) |
+| How often does a fixed payload finish? | [Interval44](Interval44.lean), [Interval65](Interval65.lean) | [Both endpoints on one byte population](../docs/completion.md#what-the-profile-table-certifies) and [why the variance matters](../docs/completion-variance.md) |
+| How does setup affect completion? | [FiniteSetup44](FiniteSetup44.lean), [FiniteSetup65](FiniteSetup65.lean), [LargestProfiles](LargestProfiles.lean) | [Averaged lower bounds](../docs/completion.md) and [largest-payload upper bounds](../docs/largest-profiles.md) |
 
 Use `sh proofs/check.sh --wire` for the Lean build plus executable
 comparisons. Run the two Python source checks separately to compare

@@ -10,7 +10,7 @@ The [integer reference](reference/README.md#ml-dsa-44) generates a **2,420-byte 
 
 [Can recovery require more than $2^{128}$ work to forge?](docs/ml-dsa-44.md) This remains open. The [conditional comparison](docs/comparison-44.md) now covers adaptive attempts and a fresh signature on an earlier frame. Its ordinary client has the expanded matrix and rounded public column. The inequality still charges two column tests, a digest event and a short-relation event in addition to ordinary verification.
 
-[What happens on success?](docs/implementation-44.md) Lean checks a finite arithmetic attempt, recovery and separate ordinary verification for all 33 profiles. Lean also checks [completion lower bounds](docs/completion.md) for a fixed payload, averaging over fresh expanded setups in both modes. The 425-byte mode 44 profile has a lower bound of 6.216% by 512 attempts, including ideal finite buffers. There is no per-key service guarantee.
+[What happens on success?](docs/implementation-44.md) Lean checks a finite arithmetic attempt, recovery and separate ordinary verification for all 33 profiles. Lean also checks [completion bounds](docs/completion.md#what-the-profile-table-certifies) for a fixed payload, averaging over fresh expanded setups in both modes. The 425-byte mode 44 profile has a lower bound of 19.754% by 512 attempts, including ideal finite buffers. There is no per-key service guarantee.
 
 ## ML-DSA-65 experiment
 

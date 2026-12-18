@@ -99,7 +99,7 @@ The frame uses the ASCII label `Test only / ML-DSA-44 recovery / v1.0`, a NUL, t
 
 For radix $k$, the payload holds $\lfloor\log_{256}(k^{1024})\rfloor$ whole bytes. Use 1,024 digits, least significant first. For digit $j$ set $u=j-k/2$ and $w=\lfloor130993/(k/2)\rfloor$. Its interval starts at $uw+\mathbf 1_{u\ge 0}$ and spans $w$ integers. Extend both ends by 78 to draw the mask, then reject any response outside the intended interval. The other signing checks still apply.
 
-[Codec44.lean](../proofs/Codec44.lean) checks capacities, field packing and payload recovery. [The implementation proof](implementation-44.md) connects successful arithmetic attempts to an ordinary verifier using the rounded public column. The [completion bound](completion.md) covers a fixed payload under a fresh expanded setup. With ideal finite buffers, the 425-byte profile has a lower bound of 6.216% by attempt 512. It is an average across setups, so individual keys can perform differently.
+[Codec44.lean](../proofs/Codec44.lean) checks capacities, field packing and payload recovery. [The implementation proof](implementation-44.md) connects successful arithmetic attempts to an ordinary verifier using the rounded public column. The [completion bound](completion.md) covers a fixed payload under a fresh expanded setup. With ideal finite buffers, the 425-byte profile has a lower bound of 19.754% by attempt 512. It is an average across setups, so individual keys can perform differently.
 
 ## Measured retries
 

@@ -32,7 +32,7 @@ def adjustment(tau, gamma, base=B):
     return mean, tail
 
 
-def post_floor(mode, width):
+def first_moment_floor(mode, width):
     cols, rows, eta, tau, gamma, omega, _ = PARAMS[mode]
     length = 2*(gamma-eta*tau)-1
     m, rem = divmod(Q, 2*gamma)
@@ -258,6 +258,40 @@ class Completion(unittest.TestCase):
             self.assertGreaterEqual(keep*cell, 1000*final)
             self.assertGreaterEqual(Fraction(999*final, 10**6), POST[mode])
 
+    def test_shared_digits_and_centered_hints(self):
+        # Three adjacent sums share inputs. Their magnitudes are correlated.
+        # Enumerate all the residual digits to check centering and variance.
+        def mean(values):
+            return Fraction(sum(values), len(values))
+
+        def variance(values):
+            return mean([v*v for v in values]) - mean(values)**2
+
+        length = 5
+        magnitudes, totals, centered, noises = [], [], [], []
+        for x in product(range(-1, 2), repeat=3):
+            a = [abs(x[i]+x[i-1]) for i in range(3)]
+            counts = [max(0, a[i]-(i % 2)) for i in range(3)]
+            magnitudes.append(a)
+            totals.append(sum(a))
+            trial = []
+            for y in product(range(length), repeat=3):
+                hints = sum(u < c for u, c in zip(y, counts, strict=True))
+                noise = length*hints-sum(counts)
+                value = sum(a)+noise
+                self.assertGreaterEqual(value, length*hints)
+                trial.append(noise)
+                centered.append(value)
+            self.assertEqual(mean(trial), 0)
+            self.assertEqual(variance(trial), sum(c*(length-c) for c in counts))
+            noises.append(variance(trial))
+        separate = sum(variance(v) for v in zip(*magnitudes, strict=True))
+        self.assertGreater(variance(totals), separate)
+        self.assertLessEqual(variance(totals), 2*separate)
+        self.assertEqual(mean(centered), mean(totals))
+        self.assertEqual(variance(centered), variance(totals)+mean(noises))
+        self.assertLessEqual(variance(centered), 2*separate+length*mean(totals))
+
     def test_full_table_and_padded_words(self):
         self.assertEqual(Fraction(2**256, 2**433), Fraction(1, 2**177))
         # Under a full table each usable draw has one of two offsets.
@@ -376,7 +410,7 @@ class Completion(unittest.TestCase):
             self.assertLess(mean, 11799 if mode == 44 else 13222)
             self.assertLess(tail, Fraction(1, 10**11))
             for k in (*range(1, 33), 256):
-                self.assertGreater(post_floor(mode, limit//k), Fraction(9, 100))
+                self.assertGreater(first_moment_floor(mode, limit//k), Fraction(9, 100))
                 self.assertGreater(floor(mode, k, 2**104), 0)
 
     def test_geometric_floor(self):
@@ -417,6 +451,21 @@ class Completion(unittest.TestCase):
                 self.assertTrue(lower <= ceiling <= Fraction(bounds[j+6]) <= 1)
                 e = bounds[j+9]
                 self.assertTrue(Fraction(1, 2**(e+1)) < ceiling <= Fraction(1, 2**e))
+
+    def test_documented_intervals(self):
+        guide = Path(__file__).resolve().parents[1] / "docs" / "completion.md"
+        text = guide.read_text(encoding="utf-8")
+        examples = {(44, 10), (65, 16)}
+        for mode, tag, _, size, _, *bounds in profile_table():
+            if (mode, tag) in examples:
+                # Use exact rational arithmetic on the kernel-checked decimals.
+                low = int(100000*Fraction(bounds[4]))
+                high = -(-100000*Fraction(bounds[7]) // 1)
+                self.assertIn(f"| {mode} | {tag} | {size} bytes | "
+                              f"{low//1000}.{low%1000:03d}% | "
+                              f"{high//1000}.{high%1000:03d}% |", text)
+                examples.remove((mode, tag))
+        self.assertFalse(examples)
 
     def test_upper_rounding(self):
         for mode in PARAMS:

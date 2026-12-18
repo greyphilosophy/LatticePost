@@ -19,7 +19,9 @@ A ceiling of 100% gives no information. The last two rows are stronger
 than the [fixed-source bounds](largest-profiles.md) because here we
 average over the ideal commitment table. The [lower bounds](completion.md)
 also average over expanded key generation and impose their own conditions
-on the expansion source. None of these estimates measures signature security.
+on the expansion source. The [joint interval results](completion.md#what-the-profile-table-certifies)
+apply both bounds to a common finite experiment. None of these estimates
+measures signature security.
 
 ## Why the key can be fixed
 

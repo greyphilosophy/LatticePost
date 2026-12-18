@@ -1,4 +1,4 @@
-# A lower bound for signing completion
+# Bounds for signing completion
 
 Fix one profile and one payload before drawing the key. Use the expanded
 matrix experiment with a uniformly sampled matrix, independent uniformly
@@ -10,14 +10,15 @@ on the key but is independent of the challenge table. There are no
 outside reads and no earlier jobs.
 
 Let $d=256\ell$, $W$ be the interval width and
-$g=(W/(W+2\beta))^d$. **A single attempt succeeds with probability at least
-$0.09g$**, averaged over setup. For $n$ attempts on the same key with
-the same message, a conservative lower bound is
+$g=(W/(W+2\beta))^d$ be the probability of passing the interval check.
+**One attempt succeeds with probability at least $\lambda g$ averaged
+over setup**, where $\lambda=0.286$ for mode 44 and $\lambda=0.256$
+for mode 65. For $n$ attempts on the same key with the same message,
 
 $$
 \Pr[\text{completion by }n] \ge
-\frac{9}{100}\bigl(1-(1-g)^n\bigr)-n^2 2^{-e}
-\ge \frac{9}{100}\frac{ng}{1+ng}-n^2 2^{-e}.
+\lambda\bigl(1-(1-g)^n\bigr)-n^2 2^{-e}
+\ge \lambda\,\frac{ng}{1+ng}-n^2 2^{-e}.
 $$
 
 Here $e=2280$ for ML-DSA-44 and $2301$ for ML-DSA-65.
@@ -27,17 +28,15 @@ no error term since a single first lookup has a uniform answer.
 
 | Mode | Payload bytes | One attempt | By 512, rational | By 512, geometric | By 131,072, geometric |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 44 | 330 | 0.2334% | 8.369% | 8.999% | 8.999% |
-| 44 | 425 | 0.0206% | 4.856% | 6.216% | 8.999% |
-| 65 | 413 | 0.5108% | 8.700% | 8.999% | 8.999% |
-| 65 | 640 | 0.0043% | 1.783% | 1.970% | 8.999% |
+| 44 | 330 | 0.7418% | 26.597% | 28.599% | 28.599% |
+| 44 | 425 | 0.0654% | 15.433% | 19.754% | 28.599% |
+| 65 | 413 | 1.4530% | 24.748% | 25.599% | 25.599% |
+| 65 | 640 | 0.0123% | 5.072% | 5.605% | 25.599% |
 
-These are lower bounds rounded down. Actual rates can be higher. The
-geometric column keeps more of the gain from retrying. For instance,
-the 425-byte profile has a lower bound of 6.216% by attempt 512. The proof
-allows some keys to have no success at all, which explains why the
-bound flattens near 9%. It gives no service guarantee for an observed
-key. It concerns the expanded ideal experiment.
+These lower bounds are rounded down. At 425 bytes the geometric
+calculation gives 19.754% by attempt 512, compared with 15.433% from
+the rational estimate. The bounds level off near $\lambda$ because
+the proof permits some keys to have zero chance of success.
 The [finite proofs](#machine-checked-finite-buffers-for-both-modes) and a
 [separate argument for both modes](#finite-signing-buffers-in-an-ideal-experiment)
 treat exhaustion. The C signer, adaptively chosen messages, key generation
@@ -130,22 +129,25 @@ $$
 The resulting upper bounds are 11,799 and $10^{-11}$ in mode 44,
 13,222 and zero in mode 65. For the latter use $49\cdot4096<261888$.
 
-With a fixed adjustment smaller than $\gamma$ in magnitude, changing a
-high digit requires crossing the cell boundary in the direction of the
-shift. In each cell at most $|V|$ of its $L$ retained residues cross.
-Count a zero hint for this analysis if the adjustment is out of range,
-since that failure is charged separately. The residual is independent of
-$t_0$ after the two restrictions. By linearity of expectation and Markov,
-the chance of an adjustment failure or too many hints is at most
+For any fixed adjustment $V$, at most $|V|$ of a cell's $L$ retained
+residues change their high digit. A first-moment argument uses linearity
+of expectation and Markov's inequality to bound the chance of an
+adjustment failure or too many hints by
 
 $$
 N\Pr[|V|\ge\gamma]+\frac{N\mathbb E|V|}{L(\omega+1)},
 $$
 
-using the uniform coordinate bounds above. No independence between hints
-is assumed. Multiplying the complementary bound by $C$ and $999/1000$
-gives more than 0.09 in each case. Multiplication by $g$ completes the
-one-attempt calculation.
+using the uniform coordinate bounds above. This gives 21.6% and 30.7%
+conditional pass fractions.
+
+The [variance calculation](completion-variance.md) improves those
+fractions to **67.0% and 81.6%**. Each input digit affects at most
+$\tau$ adjustments. Conditional on the adjustments, the residual
+digits are independent. These two facts bound the variance of a
+quantity that dominates the hint count. Multiplying the resulting
+lower bounds by the cell mass $C$ and the rank allowance $999/1000$
+gives the stated factors $\lambda$ after rounding down.
 
 ## Retries without changing keys
 
@@ -183,24 +185,62 @@ honest job. A longer cap can make the displayed bound vacuous.
 | --- | --- |
 | Low digits and hint crossings | [CompletionCells](../proofs/CompletionCells.lean) checks the two cell counts and handles the wrap at zero. [WordCounts](../proofs/WordCounts.lean) proves the inclusion-exclusion identities `cdf` and `slack`. [SignedWords](../proofs/SignedWords.lean) bounds every sign pattern using reflection. |
 | Signed polynomial action | [ActionLaw](../proofs/ActionLaw.lean) and [Adjustment](../proofs/Adjustment.lean) connect the distinct challenge positions to the digit sums. [YieldNumbers](../proofs/YieldNumbers.lean) checks the numerical inequalities. |
-| Remaining checks | [PostBudget](../proofs/PostBudget.lean) and [PostUniform](../proofs/PostUniform.lean) count adjustment failures and hints together without independence across coordinates. On the retained cells the pass fractions are at least 216/1000 and 307/1000 respectively. [UniformCells](../proofs/UniformCells.lean) includes the cost of keeping these cells, giving 92/1000 and 96/1000. |
-| Uniformity and rank | [CoordinateSwap](../proofs/CoordinateSwap.lean) and [TwoPivots](../proofs/TwoPivots.lean) supply the changes of variables for `pairUniform` in [44](../proofs/MatrixPost44.lean) and [65](../proofs/MatrixPost65.lean). [RootDigits](../proofs/RootDigits.lean), [RootFibers](../proofs/RootFibers.lean) and [RankLoss](../proofs/RankLoss.lean) bound loss across roots. [BoxRate44](../proofs/BoxRate44.lean) and [BoxRate65](../proofs/BoxRate65.lean) include that loss in the 9% floor. |
+| Remaining checks | [PostUniform](../proofs/PostUniform.lean) gives a first-moment estimate. [StrongerPost](../proofs/StrongerPost.lean) uses [variance](completion-variance.md) to improve it. [UniformCells](../proofs/UniformCells.lean) charges the discarded cells, leaving at least 287/1000 and 257/1000. |
+| Uniformity and rank | [CoordinateSwap](../proofs/CoordinateSwap.lean) and [TwoPivots](../proofs/TwoPivots.lean) supply the changes of variables for `pairUniform` in [44](../proofs/MatrixPost44.lean) and [65](../proofs/MatrixPost65.lean). [RootDigits](../proofs/RootDigits.lean), [RootFibers](../proofs/RootFibers.lean) and [RankLoss](../proofs/RankLoss.lean) bound loss across roots. [BoxRate44](../proofs/BoxRate44.lean) and [BoxRate65](../proofs/BoxRate65.lean) include that loss in $\lambda$. |
 | Interval and retries | [GateCounts](../proofs/GateCounts.lean), [RetryLaw](../proofs/RetryLaw.lean) and [FiniteYield](../proofs/FiniteYield.lean) support `singleAttempt`, `repeated` and `rational` in [HonestYield44](../proofs/HonestYield44.lean) and [HonestYield65](../proofs/HonestYield65.lean). Here the sequence of distinct-position challenges is supplied independently of setup and masks. |
 | One table, one key | [JobCounts](../proofs/JobCounts.lean), [JobRates](../proofs/JobRates.lean) and [SharedJob](../proofs/SharedJob.lean) handle the first release and the lookup error. The shared-table theorems above apply to actual mask-dependent addresses in the ideal experiment. |
 
-Run `python3 tests/completion.py` for independent integer calculations
-across all 66 profiles and exhaustive checks on small examples. The
-geometric examples round the failure probability up on a grid of
-$2^{-1024}$ after each squaring. The script also checks the displayed
-geometric thresholds with finite buffers in both modes.
+## What the profile table certifies
 
-Run `python3 tests/completion.py --csv` for all 66 profiles. Each numeric
-bound is a probability between zero and one, rounded down to ten significant
-digits. The column suffix is the attempt cap. The `finite_*` columns use
-$\max(0,1-n2^{-a})$ as a lower bound on the retained mask fraction.
-At this precision the ideal and finite columns can print identically.
-See [honest completion ceilings](completion-ceilings.md) for the upper
-columns, their different averaging assumptions and the kernel checks.
+The finite experiment below has the same release count at both ends
+of each interval. At 512 attempts the following bounds hold after
+rounding the endpoints outwards.
+
+| Mode | Profile | Payload | Lower bound | Upper bound |
+| --- | ---: | ---: | ---: | ---: |
+| 44 | 10 | 425 bytes | 19.754% | 69.072% |
+| 65 | 16 | 640 bytes | 5.605% | 21.898% |
+
+These are mathematical bounds on one probability averaged over the
+expanded setup, shared tables and private bytes. A particular key can
+behave differently. The [upper bounds](completion-ceilings.md) also
+hold when the key and expansion source are fixed and the commitment
+table and private bytes remain random.
+
+[Interval44](../proofs/Interval44.lean) and
+[Interval65](../proofs/Interval65.lean) prove both endpoints for all
+66 profiles at 1, 512 and 131,072 attempts. Each `interval` theorem
+also proves a positive population and a positive number of successful
+paths. [ByteCounts](../proofs/ByteCounts.lean) equates counts on
+padded byte and word tapes. [ByteTranscript44](../proofs/ByteTranscript44.lean)
+connects the mode 44 transcript to the sequential signer, including
+fatal buffer exits. Mode 65 uses that signer directly.
+
+Run `python3 tests/completion.py --csv` to see all profiles. Each suffix
+is an attempt cap. The `ideal_*` and `finite_*` columns round down,
+and `upper_*` rounds up. The `exponent_*` columns express upper bounds
+as powers of two. For the finite columns the retained mask fraction
+is bounded below by $\max(0,1-n2^{-a})$. At ten significant digits the
+ideal and finite lower bounds can print identically.
+
+[LowerGrid](../proofs/LowerGrid.lean) rounds the probability of missing
+the gate upwards with 1,024 fractional bits after every squaring.
+[LowerCertificate](../proofs/LowerCertificate.lean) and
+[LowerEntries](../proofs/LowerEntries.lean) compare the retained and
+ideal counts to the printed digits using integer inequalities.
+[LowerResults44](../proofs/LowerResults44.lean) and
+[LowerResults65](../proofs/LowerResults65.lean) check the tags,
+capacities and all 396 lower bounds in the kernel. The certificate
+includes the shared-lookup allowance even for one attempt. The exact
+one-attempt theorem has no such loss.
+
+Run `python3 tests/completion.py` for independent checks and small
+exhaustive examples. The tests regenerate both sets of Lean entries
+from the CSV values. To reproduce [LowerNumbers](../proofs/LowerNumbers.lean)
+use `python3 tests/completion.py --lean-floors`. To reproduce
+[GuardNumbers](../proofs/GuardNumbers.lean) use
+`python3 tests/completion.py --lean`. Run `sh proofs/check.sh --wire`
+for the Lean proofs and executable comparisons.
 
 ## Machine-checked finite buffers for both modes
 
@@ -220,14 +260,14 @@ A conservative consequence of the integer bounds for $n$ slots is
 
 $$
 P_{\rm finite}(n)\ge (1-2^{-b})(1-2^{-a})^n
-\max\left(0,\frac9{100}(1-(1-g)^n)-n^2 2^{-e}\right).
+\max\left(0,\lambda(1-(1-g)^n)-n^2 2^{-e}\right).
 $$
 
-For one slot replace the maximum by $0.09g$. The table loss covers
+For one slot replace the maximum by $\lambda g$. The table loss covers
 **all** seeds, including unused ones. In mode 65 the bound charges
 $2^{384}$ possible seeds times the per-seed upper bound $2^{-425}$.
 The resulting $2^{-41}$ is a conservative accounting loss in this
-experiment. It is neither a per-attempt rate nor a security estimate.
+experiment. It bounds a whole table, independently of the attempt count.
 
 [WordJobs44](../proofs/WordJobs44.lean) and
 [WordJobs65](../proofs/WordJobs65.lean) compare finite word tapes to
@@ -267,7 +307,7 @@ Put $b=415$ in mode 44 and $b=308$ in mode 65. A convenient bound is
 
 $$
 P_{\rm finite}(n) \ge
-\max(0,1-n2^{-b})\frac9{100}\frac{ng}{1+ng}
+\max(0,1-n2^{-b})\lambda\,\frac{ng}{1+ng}
 -\binom n2\,2^{-e}.
 $$
 
@@ -298,7 +338,7 @@ seed or for a particular deployed key.
    leaving the offset values, secrets and matrix random. The
    [distinct-position lemma](../proofs/SparseChallenge.lean) applies to
    each expansion. For every slot $i$ the single-attempt result gives
-   $\mathbb E_K p_i(K)\ge0.09g$ and $0\le p_i(K)\le g$.
+   $\mathbb E_K p_i(K)\ge\lambda g$ and $0\le p_i(K)\le g$.
    Conditional on the setup the offsets are independent. Thus
    $P_{\rm finish}(K)=\sum_{i=1}^n p_i(K)\prod_{j<i}(1-p_j(K))$
    is at least $\sum_i p_i(K)(1-g)^{i-1}$. Average this and use the
