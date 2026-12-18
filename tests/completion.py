@@ -76,6 +76,13 @@ def finite_floor(mode, half_radix, n):
     return good*Fraction(9, 100)*n*g/(1+n*g) - Fraction(comb(n, 2), 2**e)
 
 
+def retained_fraction(mode, n):
+    # Discard an entire table on a single short entry. Bound the retained
+    # mask fraction from below using Bernoulli, including unused slots.
+    table_bits, mask_bits = {44: (275, 416), 65: (41, 309)}[mode]
+    return (1-Fraction(1, 2**table_bits))*max(0, 1-Fraction(n, 2**mask_bits))
+
+
 def round_lower(value):
     with localcontext() as ctx:
         ctx.prec, ctx.rounding = 10, ROUND_FLOOR
@@ -92,13 +99,8 @@ def profile_table():
             caps = (1, 512, 131072)
             values = [geometric_floor(mode, half, n) for n in caps]
             row.extend(map(round_lower, values))
-            if mode == 44:
-                for n, value in zip(caps, values, strict=True):
-                    # Round (1-2^-416)^n down by Bernoulli's inequality.
-                    kept = (1-Fraction(1, 2**177))*(1-Fraction(n, 2**416))
-                    row.append(round_lower(kept*value))
-            else:
-                row.extend([""]*len(caps))
+            for n, value in zip(caps, values, strict=True):
+                row.append(round_lower(retained_fraction(mode, n)*max(0, value)))
             yield row
 
 
@@ -288,8 +290,7 @@ class Completion(unittest.TestCase):
             for n, minimum in ((512, by512), (131072, 8999)):
                 value = geometric_floor(mode, half, n)
                 self.assertGreater(value, floor(mode, half, n))
-                if mode == 44:
-                    value *= (1-Fraction(n, 2**416))*(1-Fraction(1, 2**177))
+                value *= retained_fraction(mode, n)
                 self.assertGreater(value, Fraction(minimum, 10**5))
 
     def test_profile_table(self):
@@ -303,11 +304,17 @@ class Completion(unittest.TestCase):
             for j, n in enumerate((1, 512, 131072)):
                 lower = geometric_floor(mode, half, n)
                 self.assertTrue(0 < Fraction(bounds[j]) <= lower)
-                if mode == 44:
-                    kept = (1-Fraction(1, 2**177))*(1-Fraction(n, 2**416))
-                    self.assertTrue(0 < Fraction(bounds[j+3]) <= kept*lower)
-                else:
-                    self.assertEqual(bounds[j+3], "")
+                kept = retained_fraction(mode, n)
+                self.assertTrue(0 < Fraction(bounds[j+3]) <= kept*lower)
+
+    def test_retained_fraction(self):
+        for mode, seed_bytes, entry, mask in ((44, 32, 531, 416), (65, 48, 425, 309)):
+            table = 1-Fraction(256**seed_bytes, 2**entry)
+            for n in (0, 1, 2, 8, 128):
+                exact = table*(1-Fraction(1, 2**mask))**n
+                self.assertLessEqual(retained_fraction(mode, n), exact)
+                self.assertEqual(retained_fraction(mode, n), table*(1-Fraction(n, 2**mask)))
+            self.assertEqual(retained_fraction(mode, 2**mask+1), 0)
 
     def test_table(self):
         for mode, half, first, by512, extended in (
@@ -323,7 +330,7 @@ if __name__ == "__main__":
         out = csv.writer(sys.stdout, lineterminator="\n")
         out.writerow(["mode", "tag", "radix", "payload_bytes", "width",
                       "ideal_1", "ideal_512", "ideal_131072",
-                      "finite44_1", "finite44_512", "finite44_131072"])
+                      "finite_1", "finite_512", "finite_131072"])
         out.writerows(profile_table())
     else:
         unittest.main()

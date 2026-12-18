@@ -34,11 +34,11 @@ no error term since a single first lookup has a uniform answer.
 
 These are lower bounds rounded down. Actual rates can be higher. The
 geometric column keeps more of the gain from retrying. For instance,
-a 425-byte job by attempt 512 has a lower bound of 6.216%. The proof
+the 425-byte profile has a lower bound of 6.216% by attempt 512. The proof
 allows some keys to have no success at all, which explains why the
 bound flattens near 9%. It gives no service guarantee for an observed
 key. It concerns the expanded ideal experiment.
-The [mode 44 proof](#machine-checked-finite-buffers-for-mode-44) and a
+The [finite proofs](#machine-checked-finite-buffers-for-both-modes) and a
 [separate argument for both modes](#finite-signing-buffers-in-an-ideal-experiment)
 treat exhaustion. The C signer, adaptively chosen messages, key generation
 from a seed, and concrete SHAKE require additional arguments.
@@ -192,47 +192,65 @@ Run `python3 tests/completion.py` for independent integer calculations
 across all 66 profiles and exhaustive checks on small examples. The
 geometric examples round the failure probability up on a grid of
 $2^{-1024}$ after each squaring. The script also checks the displayed
-mode 44 geometric thresholds with finite buffers.
+geometric thresholds with finite buffers in both modes.
 
 Run `python3 tests/completion.py --csv` for all 66 profiles. Each numeric
 bound is a probability between zero and one, rounded down to ten significant
-digits. The column suffix is the attempt cap. The finite columns use
-$1-n2^{-416}$ as a conservative lower bound on the retained mask fraction
-and are blank for mode 65. At this precision the two versions for mode
-44 can print identically.
+digits. The column suffix is the attempt cap. The `finite_*` columns use
+$\max(0,1-n2^{-a})$ as a lower bound on the retained mask fraction.
+At this precision the ideal and finite columns can print identically.
 
-## Machine-checked finite buffers for mode 44
+## Machine-checked finite buffers for both modes
 
-Use 1,069 independent uniform 32-bit words per slot. Independently draw
-a uniform table mapping each 32-byte seed to 248 index bytes. Fix any
-eight sign bytes per seed before drawing that table. Keep the same
-independent setup, digest rule and shared challenge hash table as above.
-Exhaustion ends the job immediately. A conservative consequence of the
-integer bounds for $n$ slots is
+Each attempt uses a fresh independent buffer of uniform 32-bit words.
+Independently draw one uniform table mapping each seed to 248 index
+bytes. Fix the first eight sign bytes at each seed independently of this
+table. Keep the same independent expanded setup, digest rule and shared
+challenge hash table as above. The signer stops on a short buffer.
+An ordinary rejection can retry.
+
+| Mode | Words per attempt | Seed bytes | Mask loss exponent $a$ | Entire table loss exponent $b$ | Repeated lookup exponent $e$ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 44 | 1,069 | 32 | 416 | 275 | 2,280 |
+| 65 | 1,325 | 48 | 309 | 41 | 2,301 |
+
+A conservative consequence of the integer bounds for $n$ slots is
 
 $$
-P_{44,\rm finite}(n)\ge (1-2^{-177})(1-2^{-416})^n
-\max\left(0,\frac9{100}(1-(1-g)^n)-n^2 2^{-2280}\right).
+P_{\rm finite}(n)\ge (1-2^{-b})(1-2^{-a})^n
+\max\left(0,\frac9{100}(1-(1-g)^n)-n^2 2^{-e}\right).
 $$
 
-For one slot replace the maximum by $0.09g$.
-[WordJobs44](../proofs/WordJobs44.lean) proves the retained mask
-fraction in `retained` and relates finite and ideal counts in `wordJob`.
-The lower bound requires enough words even in slots left unused.
-[FiniteCompletion44](../proofs/FiniteCompletion44.lean) discards a whole
-expansion table whenever any entry would run short. The price is at most
-$2^{256}2^{-433}=2^{-177}$ by `tableFraction`. Theorems `finiteFirst`,
-`finiteGeometric` and `finiteBound` use the exact retained counts for one
-attempt, the geometric estimate and the rational estimate respectively.
-Dividing by the full space sizes and substituting the two fraction bounds gives the formula above.
-The table is a mathematical description of the source of randomness.
-It need never be allocated by the signer.
+For one slot replace the maximum by $0.09g$. The table loss covers
+**all** seeds, including unused ones. In mode 65 the bound charges
+$2^{384}$ possible seeds times the per-seed upper bound $2^{-425}$.
+The resulting $2^{-41}$ is a conservative accounting loss in this
+experiment. It is neither a per-attempt rate nor a security estimate.
+
+[WordJobs44](../proofs/WordJobs44.lean) and
+[WordJobs65](../proofs/WordJobs65.lean) compare finite word tapes to
+ideal counts. The lower bound requires enough words even in unused slots.
+[WordLaw65](../proofs/WordLaw65.lean) uses the checked array sampler
+to obtain this comparison in mode 65. [FiniteCompletion44](../proofs/FiniteCompletion44.lean)
+and [FiniteCompletion65](../proofs/FiniteCompletion65.lean) give the
+integer inequalities `finiteFirst`, `finiteGeometric` and `finiteBound`.
+They use the actual retained counts for a single attempt, the geometric
+estimate and the rational estimate respectively. The mode 65 count
+uses the [sequential signer](../proofs/SignerCount.lean) with the same
+key, oracle and expansion table on all attempts.
+
+[RetainedTables](../proofs/RetainedTables.lean) combines the mask counts
+with the [whole-table bounds](finite-shortages.md) in both modes.
+In mode 44 it also sharpens the earlier $2^{-177}$ allowance to
+$2^{-275}$. Dividing by the full space sizes gives the formula above.
+The tables describe ideal sources of randomness. The signer need never
+allocate them.
 
 ## Finite signing buffers in an ideal experiment
 
 The following written argument charges only expansion entries that the
 job might use. This tightens the expansion allowance at ordinary caps
-and also covers mode 65. Its displayed version uses the simpler rational
+for each mode. Its displayed version uses the simpler rational
 term, so the full bound can be smaller than the geometric one above.
 It uses the actual mask-word and challenge-buffer sizes. Keep the independent
 expanded setup and fixed payload. Supply independent uniform mask words for each attempt and a
@@ -303,6 +321,5 @@ seed or for a particular deployed key.
 its summation over good schedules, the union allowance and the two
 dyadic roundings. The coupling in step 4 with its unordered-pair loss
 and the complete derivation for these finite schedules remain written
-arguments. The mode 44 finite theorem above uses the more conservative
-whole-table restriction. The corresponding finite theorem for mode 65
-remains open.
+arguments. The finite Lean theorems for both modes above use the
+more conservative whole-table restriction and the squared-cap loss.
