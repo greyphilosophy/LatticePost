@@ -121,11 +121,9 @@ that decode to the same bytes. [RecoveryLayout](../proofs/RecoveryLayout.lean)
 uses the field reader, tag tables and extracted expressions in both modes.
 Run the source checks in the C guide alongside Lean.
 
-[The paired recovery theorem](recovery.md#what-an-observer-learns) applies
-this fact to two model candidates with the same intended public payload and
-matching provider outcomes. Its recovery guarantee follows for sent model
-reports. Applying it to every candidate reaching this point in the C signer
-still requires a proof connecting the attempt and packing code to that guarantee.
-A failed decoder, an unissued result
-with a different payload and the behavior of an external provider require
-separate reasoning. The general extraction policy remains conservative.
+The [candidate proof](candidates.md) derives the recovery guarantee before
+publication, even when the provider will decline a candidate. The paired
+job theorem derives matching recovery decisions and comparison behavior
+over charged attempts under matching trial classifications and provider
+outcomes. The distribution of these classifications remains open. The
+general source extraction policy stays conservative.

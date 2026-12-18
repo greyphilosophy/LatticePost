@@ -102,17 +102,17 @@ outcomes must match. Initialization must agree on success. When setup works,
 both replies must agree on success versus invalid versus internal error.
 The proof does not infer those external decisions from the key.
 
-A malformed response may stop at a different position. To extend this
-argument to every unpublished signer candidate, the next step is to connect
-the actual C attempt, packing and retry loop to the model guarantee **before**
-the final verification call. A sent model report alone cannot cover all
-real candidates at that point. See [the wider trace model](flow.md) for
-retry history, addresses, compiler and physical leakage limits.
+A malformed response may stop at a different position. For signing,
+[the candidate proof](candidates.md) derives the guarantee for every candidate
+passing the modeled response checks, before the provider is consulted.
+It extends the comparison through the signing gate and charged retries.
+See [the wider trace model](flow.md) for address, compiler and physical
+leakage limits.
 
 ## Reproduce
 
 Follow [the full verification instructions](README.md#reproduce). The source
-checks and `sh proofs/check.sh --wire` must both pass. The latter runs two
+checks and `sh proofs/check.sh --wire` must both pass. The latter runs three
 complementary suites.
 
 - [Wire comparisons](../tests/wire_interface.py) include nine signed fixtures
@@ -127,3 +127,6 @@ complementary suites.
   output at verification. The suite compares the exact results, frame bytes,
   call order and decisions with [the extracted program](../tests/RecoveryCases.lean).
   These synthetic fixtures test control flow. They carry no authenticity claim.
+- [Candidate comparisons](candidates.md#reproduce-the-comparisons) check
+  encoder results, rejected and accepted finishing paths and packet bytes
+  in both modes.

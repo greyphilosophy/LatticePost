@@ -2,6 +2,8 @@
 
 The [recovery guide](recovery.md) connects the extracted wrapper, decoder
 loops, provider boundary and release check to the Lean theorems.
+The [candidate guide](candidates.md) covers recovery before publication,
+failed verification and paired histories over retries.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
