@@ -25,6 +25,14 @@ def shape(n):
                     "NullToPointer"}, "unrecognized conversion")
         x, = args
         return x
+    if k == "MemberExpr":
+        base, = args
+        return base + ("->" if n["isArrow"] else ".") + n["name"]
+    if k == "BreakStmt":
+        require(not args, "unexpected break")
+        return "break"
+    if k == "WhileStmt":
+        return "while(" + joined + ")"
     if k == "DeclRefExpr":
         return n["referencedDecl"]["name"].replace("lp44_bytes", "lp_bytes")
     if k in {"IntegerLiteral", "StringLiteral"}:
