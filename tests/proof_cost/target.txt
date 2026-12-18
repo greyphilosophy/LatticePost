@@ -1,0 +1,4 @@
+def Hard : Prop :=
+  ∀ (F : Type) [Field F] [LinearOrder F] [OrderedRing F] (c : F),
+    0 < c → 2*c*c = 1 → ∀ (prog : Program) (w r t : Nat),
+      fits prog w r t → 2 * probability c prog w r t < 1

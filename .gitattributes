@@ -1,1 +1,2 @@
 tests/evidence/** -text
+tests/proof_cost/target.txt text eol=lf

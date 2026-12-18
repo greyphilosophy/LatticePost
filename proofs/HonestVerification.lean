@@ -6,7 +6,7 @@ import VerificationPoint
 namespace LatticePost.Audit
 open ClassicalGame PointMass Transform Bounds QuantumForgery Wide.ForgeryGame
 
-private theorem acceptedPoint (a : Matrix) (x : Witness) (f : Expand)
+theorem acceptedPoint (a : Matrix) (x : Witness) (f : Expand)
     (m : Wide.Msg) (d : Wide.Bundle) (v : Seeds) (s : Signature)
     (ok : (Wide.honest a (Recovery.secrets x) f).check m d v = some s) :
     s.1 = v ∧ Ordinary.checkPoint a (publicKey x a) f m.mu s = Wide.point a m d := by

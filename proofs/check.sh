@@ -2,8 +2,19 @@
 # Lean writes compiled modules only to a temporary directory.
 set -eu
 cd "$(dirname "$0")"
+wire=false
+audit=false
+for arg in "$@"; do
+    case "$arg" in
+        --wire) wire=true ;;
+        --audit) audit=true ;;
+        *) echo "usage: sh proofs/check.sh [--wire] [--audit]" >&2; exit 2 ;;
+    esac
+done
 build=$(mktemp -d)
+build=$(cd "$build" && pwd)
 trap 'rm -rf "$build"' EXIT
+mkdir "$build/Hardness"
 export LEAN_PATH="$build"
 lean --version
 for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space Ranks Bounds Modulus Interpolation \
@@ -47,7 +58,15 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     CommitmentBinding StrongStandard StrongVerdict StrongGame StrongMatrix StrongWork StrongComparison StrongPackets \
     StrongPlayer StrongSecurity \
     BaselineDecision BaselineInputs BaselineRelations \
-    BaselineOrdinary BaselineSetup BaselineReady BaselineComparison BaselineMargin; do
+    BaselineOrdinary BaselineSetup BaselineReady BaselineComparison BaselineMargin \
+    Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
+    Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
+    Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
+    Hardness/Shared Hardness/Counter Hardness/Readiness Hardness/Separation \
+    Hardness/Sparse Hardness/Transcript Hardness/Joint Hardness/BatchBound \
+    Hardness/AdaptiveRow Hardness/RecordBound Hardness/ExpansionTail Hardness/PacketCount \
+    Hardness/ProofQuery Hardness/ZeroCall Hardness/LoggedNumbers Hardness/LoggedResponse \
+    Hardness/AllChallenges Hardness/Costs Hardness/Information Hardness/Tape; do
     echo "Checking $module.lean"
     source_file="$module.lean"
     root=.
@@ -67,6 +86,23 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
 done
 
 # Optional executable comparisons use the clean build above.
-if [ "${1:-}" = "--wire" ]; then
+if "$wire"; then
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/wire_interface.py
+fi
+if "$audit"; then
+    cd ../tests/proof_cost
+    lean --version | grep -F 'ba2cbbf09d4978f416e0ebd1fceeebc2c4138c05'
+    lean -DwarningAsError=true --run Audit.lean
+    c++ -std=c++17 -Wall -Wextra -O3 -pthread tape.cpp -o "$build/tape"
+    "$build/tape" target.txt 45 "$build/all.txt" 2>"$build/tape.log" || {
+        cat "$build/tape.log"
+        exit 1
+    }
+    cat "$build/tape.log"
+    python3 coverage.py "$build/tape.log"
+    python3 verify.py "$build/all.txt" "$build/parsed.txt"
+    lean -DwarningAsError=true --run Replay.lean target.txt "$build/parsed.txt"
+    lean -DwarningAsError=true -c "$build/audit.c" AuditKt.lean
+    leanc -O2 -o "$build/audit" "$build/audit.c"
+    "$build/audit" "$build/all.txt"
 fi

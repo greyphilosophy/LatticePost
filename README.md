@@ -68,6 +68,8 @@ The [rejection analysis](docs/rejection-limit.md) proves a limit for this proof 
 
 ## Security and evidence
 
+**Unconditional hardness remains open.** The [hardness investigation](docs/hardness-findings.md) gives a precise work statement, a Lean counterexample to one proposed proof strategy, and a reproducible audit of small proof certificates. The comparison uses a deliberately modified verifier. It gives no forgery against LatticePost or unconditional 128-bit guarantee.
+
 The [original security analysis](docs/security-proof.md) gives conditional bounds for recovering the signing vector and forging a signature on a fresh message. It excludes every requested frame from the freshness test, including failed requests. The observer sees retry counts and failures. The proof models the challenge hash as a programmable random oracle. Its quantum-query extension and its specific two-stage challenge assumption need independent review.
 
 The [strong comparison](docs/strong-comparison.md) records only issued packets and includes two cases. A new pair of framed message and reconstructed commitment is covered by the quantum results below. A different signature for an already issued pair adds a [uniform Module-SIS term](proofs/StrongPlayer.lean). The thresholds for the first case alone do not bound both cases.

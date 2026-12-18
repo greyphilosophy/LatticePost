@@ -6,6 +6,12 @@ These proofs model selected steps in the [research draft](../docs/security-proof
 
 An axiom report lists foundational dependencies. A theorem can use only standard foundations and still require unproved hypotheses. For example, [the work comparison](../docs/assumption-coverage.md#what-the-work-theorem-takes-as-input) takes the implementation and hardness bounds as inputs.
 
+## Hardness and proof costs
+
+The [findings and source guide](../docs/hardness-findings.md) covers the [Hardness](Hardness) modules. Start with [Claim](Hardness/Claim.lean) for the open proposition `LatticePost.Fixed.Hard`, [ZeroCall](Hardness/ZeroCall.lean) for a proved special case of the wire game and [Transcript](Hardness/Transcript.lean) for the counterexample to an implication from selected evidence.
+
+The normal build checks the [conditional certificate cutoff](Hardness/Tape.lean). Add `--audit` to run the [separate executable search and kernel replay](../tests/proof_cost/README.md). The extra tools are optional for the Lean build.
+
 ## ML-DSA-44 scope
 
 [The 44 analysis](../docs/ml-dsa-44.md) explains the experiments and their limits. The two main conclusions use the **full** $t=A s_1+s_2$. The ordinary public key supplies its rounded part $t_1$. Neither conclusion supplies a bound on forgery probability.
