@@ -55,9 +55,15 @@ def shape(n):
             "ReturnStmt": "return"}[k] + "(" + joined + ")"
 
 
-def function(unit, name):
+def function(unit, name, names, storage=None):
     f, = [x for x in unit if x.get("name") == name and kind(x) == "FunctionDecl"
           and children(x) and kind(children(x)[-1]) == "CompoundStmt"]
+    params = children(f)[:-1]
+    require(all(kind(p) == "ParmVarDecl" for p in params)
+            and [p["name"] for p in params] == names, "parameter order " + name)
+    prototype = "int (" + ", ".join(p["type"]["qualType"] for p in params) + ")"
+    require(f["type"]["qualType"] == prototype and f.get("storageClass") == storage
+            and not f.get("variadic"), "signature " + name)
     return f
 
 
@@ -150,8 +156,9 @@ def update (carry k byte : Nat) : Nat × Nat :=
 
 
 def extract(unit, mode):
-    dec = function(unit, "decode")
-    rec = function(unit, "lp44_recover" if mode == 44 else "lp_recover")
+    dec = function(unit, "decode", ["tag", "response", "msg"], "static")
+    rec = function(unit, "lp44_recover" if mode == 44 else "lp_recover",
+                   ["pk", "pk_len", "tag", "sig", "sig_len", "msg", "len"])
     require(shape(children(dec)[-1]) == DECODE, "decode control or operands changed")
     require(shape(children(rec)[-1]) == RECOVER.replace("MODE", str(mode)), "recovery path changed")
     values = {}
