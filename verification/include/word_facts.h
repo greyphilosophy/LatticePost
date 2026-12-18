@@ -1,4 +1,5 @@
 /* Arithmetic bridge. Theorems checked separately in WordFacts.lean. */
+#ifdef LP_LOW_BITS
 /*@ axiomatic LowBits {
     axiom offset_bound: \forall integer x; 0 <= x ==> (7 & x) == x%8;
     axiom mask_bound: \forall integer x, y; 0 <= x && 0 <= y ==> 0 <= (x&y) <= x && (x&y) <= y;
@@ -8,6 +9,7 @@
     axiom double_nat: \forall integer x; 0 <= x ==> (x << 1) == 2*x;
     axiom even_mask: \forall integer x; 0 <= x < 4294967296 ==> (4294967294 & x) == 2*(x/2);
 } */
+#endif
 #ifdef LP_WORD_REDUCE
 /*@ axiomatic WordReduction {
     axiom div31: \forall integer x; 0 <= x ==> (x >> 31) == x/2147483648;

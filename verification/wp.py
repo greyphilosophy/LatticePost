@@ -21,6 +21,7 @@ GROUPS = {
     "finish": ("finish_trial",),
     "lifetime": ("lp_new", "lp_free"),
     "keys": ("expand_key",),
+    "attempt": ("attempt",),
     "math": ("mul", "center", "subtract_q", "reduce", "high", "residue"),
     "layout": ("radix", "lp_bytes", "width", "field"),
 }
@@ -37,18 +38,26 @@ def check_task(args):
         settings = ["smt.auto_config=false", "smt.random_seed=42"]
         if path.name.startswith("ntt_loop_invariant"):
             settings.insert(0, "smt.qi.eager_threshold=100")
-        for setting in settings:
-            log.write((setting + "\n").encode())
+        solvers = [["z3", "-smt2", "-in", setting, f"-T:{timeout}"] for setting in settings]
+        other = ["cvc4", "--lang", "smt2", f"--tlimit={timeout*1000}"]
+        # Array and quantifier reasoning is considerably faster in CVC4
+        # for the nested coefficient invariants.
+        first = ("lp44_sign", "lp_sign", "attempt_loop_invariant", "expand_key_loop_invariant", "encode_loop_invariant")
+        solvers.insert(0 if path.name.startswith(first) else 1, other)
+        for command in solvers:
+            log.write((" ".join(command) + "\n").encode())
             try:
-                result = subprocess.run(["z3", "-smt2", "-in", setting, f"-T:{timeout}"],
-                                        input=task, capture_output=True, timeout=timeout + 3)
+                result = subprocess.run(command, input=task, capture_output=True, timeout=timeout+3)
             except subprocess.TimeoutExpired:
                 log.write(b"timeout\n")
                 continue
             log.write(result.stdout + result.stderr)
-            if result.returncode != 0 or result.stdout.strip() not in {b"timeout", b"unknown"}:
-                return result.returncode == 0 and result.stdout.strip() == b"unsat"
-    return False
+            answer = result.stdout.strip()
+            if result.returncode == 0 and answer == b"unsat":
+                return command[0]
+            if answer not in {b"timeout", b"unknown"} and b"timeout" not in result.stderr.lower():
+                raise RuntimeError(f"Unexpected response for {path}: {answer[:160]!r}")
+    return None
 
 
 def verify(out, mode, names, timeout, jobs):
@@ -63,22 +72,27 @@ def verify(out, mode, names, timeout, jobs):
     flags = " -DLP_WORD_REDUCE" if "subtract_q" in names else ""
     if "residue" in names or "sample" in names:
         flags += " -DLP_WORD_SAMPLE"
+    if "attempt" not in names and not any(n.endswith("_sign") for n in names):
+        flags += " -DLP_LOW_BITS"
     cmd = ["frama-c", "-c11", "-machdep", "x86_64",
            f"-cpp-extra-args=-I{HERE / 'include'} -DLP_ML_DSA={mode}{flags}",
            "-wp", "-wp-rte", "-wp-model", "Typed", "-wp-cache", "offline",
            "-wp-cache-dir", str(cache), "-wp-out", str(dest), "-wp-prover", "z3",
            "-wp-fct", ",".join(sorted(names)), "-wp-report-json", str(report),
            str(out / "latticepost.c")]
-    run = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    (out / "wp.log").write_text(run.stdout)
+    if any(n.endswith("_sign") for n in names):
+        cmd += ["-wp-split"]
+    with (out / "wp.log").open("w") as log:
+        run = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT)
+    transcript = (out / "wp.log").read_text()
     if run.returncode != 0 or not report.exists():
-        raise RuntimeError(run.stdout[-1600:])
+        raise RuntimeError(transcript[-1600:])
     counts = json.loads(report.read_text())
     if set(counts["wp:functions"]) != names:
         raise RuntimeError(f"WP coverage differs from {sorted(names)}")
     main = counts["wp:global"]["wp:main"]
     qed = counts["wp:global"].get("qed", {}).get("valid", 0)
-    pending = re.findall(r"^\[wp\] \[Failed\] Goal typed_(\w+)(?: \(Stronger\))?$", run.stdout, re.M)
+    pending = re.findall(r"^\[wp\] \[Failed\] Goal typed_(\w+)(?: \(Stronger\))?$", transcript, re.M)
     files = {p.name.split("_Why3_Z3_")[0]: p for p in dest.rglob("*.why")}
     if (set(files) != set(pending) or len(files) != len(pending)
             or main["total"] == 0 or main.get("valid", 0) != qed
@@ -89,8 +103,9 @@ def verify(out, mode, names, timeout, jobs):
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         valid = list(pool.map(check_task, [(p, timeout) for p in paths]))
     failed = [k for k, ok in zip(sorted(files), valid) if not ok]
-    print(f"ML-DSA-{mode}  {len(names)} functions  Qed {qed}  Z3 {sum(valid)}  "
-          f"total {qed + sum(valid)}/{main['total']}", flush=True)
+    z3, cvc4 = valid.count("z3"), valid.count("cvc4")
+    print(f"ML-DSA-{mode}  {len(names)} functions  Qed {qed}  Z3 {z3}  CVC4 {cvc4}  "
+          f"total {qed + z3 + cvc4}/{main['total']}", flush=True)
     for goal in failed:
         print(f"  UNPROVED {goal}")
     return not failed

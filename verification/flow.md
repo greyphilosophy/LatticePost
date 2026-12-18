@@ -73,3 +73,26 @@ beyond modeled addresses, contention, faults, power and electromagnetic
 emissions are outside this model. Defined behavior and the API's disjoint,
 live buffers and exclusive ownership are prerequisites. WP covers the
 separate obligations listed in [the C guide](README.md).
+
+## Calls and retry counts
+
+[CallTraces.lean](../proofs/CallTraces.lean) extends the single-procedure
+theorem across activation records. Control can switch between registered
+functions. Transfers into public slots require public sources. The theorem
+allows arbitrarily many calls and returns within any finite prefix. Its input
+is an abstract graph with checked local rules and transfers. Extracting and
+proving equality to a complete C control graph remains a separate task.
+
+[RetryObservation.lean](../proofs/RetryObservation.lean) counts the existing
+finite tape enumerator, including unused suffixes. For a fixed rule and
+independent uniform draws from the same finite alphabet, the weighted count
+of terminal runs factors into a one-trial terminal count and a function of
+the alphabet size, retry count, cap and the chosen observation of attempts
+used. The observation may select any subset of attempt counts.
+
+Consequently, if two rules have the same one-trial retry count on the same
+alphabet, their attempt-count distributions coincide conditional on any
+chosen terminal classes of positive mass. These classes can select a particular
+released value or a fatal return. Exhaustion uses the full available budget.
+This concerns the charged loop only. It establishes neither equal per-key retry
+rates nor equal error causes, decoding decisions, or physical timings.

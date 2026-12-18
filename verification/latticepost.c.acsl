@@ -9,8 +9,47 @@ ensures \result == base_of(tag);
 ensures \result == 0 || 2 <= \result <= 512;
 ensures \result <= 64 || \result == 512;
 @43
+logic integer bytes_at(integer i) =
+    (i < 17 ?
+    (i < 8 ?
+    (i < 4 ?
+    (i < 2 ?
+    (i < 1 ?
+    0 : (Z == 1024 ? 128 : 160)) : (i < 3 ?
+    (Z == 1024 ? 256 : 320) : (Z == 1024 ? 330 : 413))) : (i < 6 ?
+    (i < 5 ?
+    (Z == 1024 ? 384 : 480) : (Z == 1024 ? 425 : 531)) : (i < 7 ?
+    (Z == 1024 ? 458 : 573) : (Z == 1024 ? 487 : 609)))) : (i < 12 ?
+    (i < 10 ?
+    (i < 9 ?
+    (Z == 1024 ? 512 : 640) : (Z == 1024 ? 533 : 667)) : (i < 11 ?
+    (Z == 1024 ? 553 : 691) : (Z == 1024 ? 570 : 713))) : (i < 14 ?
+    (i < 13 ?
+    (Z == 1024 ? 586 : 733) : (Z == 1024 ? 601 : 752)) : (i < 15 ?
+    (Z == 1024 ? 615 : 769) : (i < 16 ?
+    (Z == 1024 ? 628 : 785) : (Z == 1024 ? 640 : 800)))))) : (i < 25 ?
+    (i < 21 ?
+    (i < 19 ?
+    (i < 18 ?
+    (Z == 1024 ? 651 : 813) : (Z == 1024 ? 661 : 827)) : (i < 20 ?
+    (Z == 1024 ? 671 : 839) : (Z == 1024 ? 681 : 851))) : (i < 23 ?
+    (i < 22 ?
+    (Z == 1024 ? 690 : 862) : (Z == 1024 ? 698 : 873)) : (i < 24 ?
+    (Z == 1024 ? 707 : 883) : (Z == 1024 ? 714 : 893)))) : (i < 29 ?
+    (i < 27 ?
+    (i < 26 ?
+    (Z == 1024 ? 722 : 903) : (Z == 1024 ? 729 : 912)) : (i < 28 ?
+    (Z == 1024 ? 736 : 920) : (Z == 1024 ? 743 : 929))) : (i < 31 ?
+    (i < 30 ?
+    (Z == 1024 ? 749 : 937) : (Z == 1024 ? 756 : 945)) : (i < 32 ?
+    (Z == 1024 ? 762 : 952) : (i < 33 ?
+    (Z == 1024 ? 768 : 960) : (Z == 1024 ? 1152 : 1440)))))));
+@43
+logic integer capacity(integer k) = bytes_at(k == 512 ? 33 : k/2);
+@43
 assigns \nothing;
 ensures \result <= LP_MAX_MESSAGE;
+ensures \result == capacity(base_of(tag));
 ensures \result == 0 <==> base_of(tag) == 0;
 @60
 requires base_of(tag) > 0;
@@ -155,15 +194,15 @@ ghost verify_reply = 0;
 ghost verify_reply = ok;
 @66
 requires base_of(tag) > 0;
-requires \valid_read(msg+(0 .. LP_MAX_MESSAGE-1));
+requires \valid_read(msg+(0 .. capacity(base_of(tag))-1));
 requires \valid(lo+(0 .. Z-1));
-requires \separated(lo+(0 .. Z-1),msg+(0 .. LP_MAX_MESSAGE-1));
+requires \separated(lo+(0 .. Z-1),msg+(0 .. capacity(base_of(tag))-1));
 assigns lo[0 .. Z-1];
 ensures \result == 0 || \result == 1;
-ensures \forall integer k; 0 <= k < Z ==> -Q <= lo[k] <= Q;
+ensures \forall integer k; 0 <= k < Z ==> -(Q-BETA) <= lo[k] <= Q;
 @72
 loop invariant 0 <= i <= Z;
-loop invariant \forall integer h; 0 <= h < i ==> -Q <= lo[h] <= Q;
+loop invariant \forall integer h; 0 <= h < i ==> -(Q-BETA) <= lo[h] <= Q;
 loop assigns i, a[0 .. len-1], lo[0 .. Z-1];
 loop variant Z-i;
 @74
@@ -177,6 +216,8 @@ assert digit < k;
 assert (k/2)*span <= MAX_Z;
 @80
 assert -(k/2) <= u <= k/2;
+@80
+assert -(Q-BETA) <= u*span + (u >= 0 ? 1 : 0) <= Q;
 @83
 loop invariant 0 <= j <= len;
 loop assigns j, bad;
@@ -316,3 +357,66 @@ ensures \result != \null ==> budget > 0 && pk != \null &&
 ensures \result != \null ==> (\forall integer i; 0 <= i < LP_PUBLIC ==> pk[i] == \result->pk[i]);
 ensures \result == \null && pk != \null ==>
     (\forall integer i; 0 <= i < \old(len) ==> pk[i] == 0);
+@364
+requires \valid_read(key) && \valid(w) && \separated(key,w);
+requires 1 <= span <= MAX_Z;
+requires \forall integer i; 0 <= i < Z ==> -(Q-BETA) <= w->lo[i] <= Q;
+assigns w->trial, w->hash[64 .. 63+HIGH_BYTES];
+ensures \result == LP_OK || \result == LP_INVALID || \result == LP_ERROR;
+ensures \result != LP_ERROR ==>
+    w->trial.visits[0] == Z && w->trial.visits[1] == W && w->trial.visits[2] == W*OMEGA;
+@366
+loop invariant 0 <= i <= L;
+loop invariant \forall integer k; 0 <= k < N*i ==> -Q-BETA <= w->trial.z[k] <= Q+1048576;
+loop assigns i, w->trial.z[0 .. Z-1], w->trial.y[0 .. L-1];
+loop variant L-i;
+@367
+loop invariant 0 <= j <= N;
+loop invariant \forall integer k; 0 <= k < N*i+j ==> -Q-BETA <= w->trial.z[k] <= Q+1048576;
+loop assigns j, w->trial.z[0 .. Z-1], w->trial.y[i];
+loop variant N-j;
+@376
+loop invariant 0 <= i <= K;
+loop invariant \forall integer a,b; 0 <= a < i && 0 <= b < N ==> w->trial.w[a].x[b] < Q;
+loop assigns i, w->trial.w[0 .. K-1], w->hash[64 .. 63+HIGH_BYTES];
+loop variant K-i;
+@378
+loop invariant 0 <= j <= N;
+loop assigns j, w->hash[64 .. 63+HIGH_BYTES];
+loop variant N-j;
+@386
+loop invariant 0 <= i <= L;
+loop invariant \forall integer k; 0 <= k < N*i ==> -2*Q <= w->trial.z[k] <= 2*Q;
+loop invariant \forall integer k; N*i <= k < Z ==> -Q-BETA <= w->trial.z[k] <= Q+1048576;
+loop assigns i, w->trial.z[0 .. Z-1], w->trial.tmp;
+loop variant L-i;
+@388
+loop invariant 0 <= j <= N;
+loop invariant \forall integer k; 0 <= k < N*i+j ==> -2*Q <= w->trial.z[k] <= 2*Q;
+loop invariant \forall integer k; N*i+j <= k < Z ==> -Q-BETA <= w->trial.z[k] <= Q+1048576;
+loop assigns j, w->trial.z[0 .. Z-1];
+loop variant N-j;
+@391
+loop invariant 0 <= i <= K;
+loop invariant \forall integer k; 0 <= k < N*i ==> -Q <= w->trial.r[k] < 2*Q;
+loop invariant \forall integer k; 0 <= k < N*i ==> -(Q/2) <= w->trial.v[k] <= Q/2;
+loop assigns i, w->trial.tmp, w->trial.r[0 .. W-1], w->trial.v[0 .. W-1];
+loop variant K-i;
+@393
+loop invariant 0 <= j <= N;
+loop invariant \forall integer k; 0 <= k < N*i+j ==> -Q <= w->trial.r[k] < 2*Q;
+loop assigns j, w->trial.r[0 .. W-1];
+loop variant N-j;
+@396
+loop invariant 0 <= j <= N;
+loop invariant \forall integer k; 0 <= k < N*i+j ==> -(Q/2) <= w->trial.v[k] <= Q/2;
+loop assigns j, w->trial.v[0 .. W-1];
+loop variant N-j;
+@369
+assert 0 <= k < Z && w->trial.offsets[k] < 1048576;
+@370
+assert -Q <= y <= Q+1048576;
+@394
+assert w->trial.w[i].x[j] < Q && w->trial.tmp.x[j] < Q;
+@397
+assert w->trial.tmp.x[j] < Q;

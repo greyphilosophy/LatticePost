@@ -36,7 +36,7 @@ def attach(source, sidecar):
                 (290, "OPENSSL_zalloc", "(n) new_signer((n),pk)"),
                 (291, "OPENSSL_malloc", "(n) new_raw((n),key,pk)"),
                 (299, "OPENSSL_clear_free", "retire_raw"),
-                (412, "OPENSSL_zalloc", "(n) new_work((n),key,msg,sig)"),
+                (412, "OPENSSL_zalloc", "(n) new_work((n),key,msg,len,sig)"),
                 (443, "OPENSSL_cleanse", "wipe_trial"),
                 (447, "OPENSSL_clear_free", "retire_work")]:
             if orig+"(" not in lines[line-1]:

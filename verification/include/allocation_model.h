@@ -20,9 +20,10 @@ uint8_t *new_raw(size_t n, lp_signer *k, uint8_t *pk);
 /*@ requires n == sizeof(work);
     assigns \result \from n,k,m,s;
     ensures \result != \null ==> \valid(\result) &&
-        \separated(\result,k,m+(0 .. LP_MAX_MESSAGE-1),s+(0 .. LP_SIGNATURE-1)) &&
+        \separated(\result,k,m+(0 .. len-1),s+(0 .. LP_SIGNATURE-1)) &&
+        \base_addr(\result) != \base_addr(s) &&
         \result->prefix[64] == 0 && \result->prefix[65] == 0; */
-work *new_work(size_t n, lp_signer *k, const uint8_t *m, uint8_t *s);
+work *new_work(size_t n, lp_signer *k, const uint8_t *m, size_t len, uint8_t *s);
 
 /*@ requires n == sizeof(poly) && \valid(p);
     assigns *p; */
