@@ -8,6 +8,17 @@ stronger at the attempt boundary. It also covers ordinary rejection and
 fatal exhaustion. [Packed.honest](../proofs/PackedLoops.lean) extends
 the successful-attempt statement to the radix and field loop models.
 
+[Checked.call](../proofs/Call44.lean) adds the finite arrays and the
+[sequential budget model](signer-accounting.md). It finds the releasing
+attempt within the smaller of the call and lifetime limits. It then
+proves the byte length, exact recovery and ordinary verification.
+[ScanArray](../proofs/ScanArray.lean) checks the masked OR writes
+of the word sampler. [BallArray](../proofs/BallArray.lean) checks the
+sign word and both coefficient scans for each candidate, including
+the final partial state when there are too few accepted candidates.
+These are functional array models. The source and compiled code still
+require separate correspondence checks.
+
 ## Inputs and outputs
 
 Supply an expanded matrix $A$, short secrets $s_1,s_2$ and $\rho$.
