@@ -163,6 +163,7 @@ if "$wire"; then
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/writer_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/hint_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/poly_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/key_path.py
 fi
 if "$audit"; then
     cd ../tests/proof_cost
