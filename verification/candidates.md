@@ -17,6 +17,7 @@ signature. Authenticity is a separate question in the [verification guide](recov
 | --- | --- |
 | [Encoder](../proofs/CandidateEncode.lean) | The arithmetic extracted from the two C encoders yields the requested message's lower endpoints and leaves a zero quotient on all 33 profiles in each mode. |
 | [Finishing checks](../proofs/CandidateFinish.lean) | The accumulated failure bit can be clear only if both unsigned checks pass at every coefficient. These checks imply the required interval and absolute bounds over the full signed range supplied by the C contract. Successful masking preserves every byte. |
+| [Computed hint bytes](hints.md) | Given response and residual vectors, the extracted finishing operations yield the exact serialized suffix or clear it. Successful hints round-trip through the sparse decoder. |
 | [Packed response](../proofs/CandidateRecovery.lean) | The accepted response occupies the correct byte window. Its unpacking and interval decoding give the requested bytes. `beforeVerification` proves the recovery guarantee and `publicDecisions` determines the five decoder observations for any provider. |
 | [Release and refusal](../proofs/CandidateGate.lean) | The caller's final comparison succeeds whenever it is reached. `refusalStops` applies after any number of ordinary retries within the budgets. The failed check uses one attempt, ends the call with an error, zeros the output and leaves no further key budget. |
 | [Paired jobs](../proofs/CandidateTrace.lean) | Under the conditions below, `pairedRun` gives the same charged count, outcome class, remaining budget and visible recovery history for two runs. |
@@ -67,8 +68,9 @@ The [writer proof](writer.md) connects the extracted byte updates to
 the zeroing loop. Lean proves that the transcribed equations determine
 the packed output, including shared bytes and the hint boundary.
 The translation, loop transcription, connection between ACSL and Lean and
-the external function contracts remain trusted. The exact contents of the
-hint area are still inputs to this candidate model.
+the external function contracts remain trusted. The general candidate
+theorem allows arbitrary hint bytes. [HintRecovery](../proofs/HintRecovery.lean)
+specializes it to the bytes computed from the residual vectors.
 
 ## Reproduce the comparisons
 

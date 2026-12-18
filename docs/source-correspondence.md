@@ -9,6 +9,7 @@ python3 tests/source_loops.py
 python3 tests/source_recovery.py
 python3 tests/source_candidate.py
 python3 tests/source_writer.py
+python3 tests/source_hints.py
 sh proofs/check.sh --wire
 ```
 
@@ -36,6 +37,7 @@ theorems specify where they represent defined C operations.
 | `put_field` | [WriterContract](../proofs/WriterContract.lean) characterizes the byte updates, including shared bytes. [Both callers](../verification/writer.md) preserve surrounding data and produce the specified bytes on cleared storage. |
 | `sample` | [SourceSample](../proofs/SourceSample.lean) proves exact equality to the mask sampler, including the failure result, for every 4,276-byte or 5,300-byte input and every supported profile. |
 | `decode` | [RecoveryLoops](../proofs/RecoveryLoops.lean) checks the descending scan and in-place byte updates. [RecoveryLayout](../proofs/RecoveryLayout.lean) proves both packet decoder results. |
+| `finish_trial` residuals and hint stores | [HintSource](../proofs/HintSource.lean) supplies the decisions and stores. The [finishing proof](../verification/hints.md) covers the status, all suffix bytes, hint readback and ordered output accesses. |
 | `encode`, `finish_trial`, signing loop | [CandidateSource](../proofs/CandidateSource.lean) supplies encoder and guard expressions. The [candidate proof](../verification/candidates.md) covers checks before publication and the retry model. |
 | `lp_recover` | [RecoveryControl](../proofs/RecoveryControl.lean) interprets the generated control tree. [RecoveryPath](../proofs/RecoveryPath.lean) proves conditional ordinary acceptance and paired observations. See the [recovery guide](../verification/recovery.md) for assumptions. |
 

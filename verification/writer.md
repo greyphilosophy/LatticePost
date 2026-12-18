@@ -72,8 +72,9 @@ WP and Lean run separately. The source translation, interpretation of
 pointer and loop operations, ACSL transcription, external contracts and
 [arithmetic assumptions](README.md#assumptions) remain trusted. The caller
 models take the response coefficients and commitment words as inputs.
-Proving the computation of all those inputs and the exact hint bytes in
-the full C execution remains open.
+The [finishing proof](hints.md) now derives the hint bytes from the
+residual inputs. Proving how the full C signer computes those inputs
+remains open.
 
 ## Reproduce
 

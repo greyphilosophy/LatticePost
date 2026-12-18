@@ -6,6 +6,8 @@ The [candidate guide](candidates.md) covers recovery before publication,
 failed verification and paired histories over retries.
 The [field writer guide](writer.md) connects the C byte equations to
 packed responses and commitments, including fields that share a byte.
+The [hint proof](hints.md) completes the response and hint suffix for
+successful and rejected attempts in both modes.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
@@ -27,6 +29,7 @@ python3 tests/source_loops.py
 python3 tests/source_recovery.py
 python3 tests/source_candidate.py
 python3 tests/source_writer.py
+python3 tests/source_hints.py
 sh proofs/check.sh --wire
 python3 verification/wp.py --out ../wp-results
 python3 verification/coverage_report.py ../wp-results
@@ -74,7 +77,7 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   [source comparison](../docs/source-correspondence.md) and integer table checks.
 - `math` checks the product, centered representative and high-part formulas
   on their stated domains. It also checks the single subtraction formula
-  below three moduli and the canonical range of signed reduction. It checks
+  below three moduli and the exact residue and range of signed reduction. It checks
   the reciprocal residue bound using the separately proved widened product estimate.
 - `scans` checks the sampler and challenge loops, including variants, array
   boundaries, shift counts, frame conditions and Boolean returns. The
@@ -91,7 +94,9 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   `finish` checks initial suffix zeroing, finishing-loop safety under
   the coefficient ranges in the contract and
   exactly Z response visits, W residual visits and W times OMEGA hint visits,
-  including when the candidate is rejected. A successful finish requires
+  including when the candidate is rejected. It checks the hint comparison,
+  slot updates, weight bounds and the current row count. On success the
+  final row count is at most OMEGA. A successful finish requires
   every response to lie inside its assigned interval and the mode's absolute
   bound. The last masking loop preserves every byte on success and clears
   the entire suffix on rejection. The successful mask uses the separately

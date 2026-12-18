@@ -46,6 +46,8 @@ agreement. The [candidate proof](verification/candidates.md) covers recovery
 before publication, including the case where verification fails after retries.
 The [field writer proof](verification/writer.md) covers shared bits,
 readback and ordered byte accesses in both modes. The
+[hint proof](verification/hints.md) connects the extracted finishing loops
+to the complete serialized suffix and rejection clearing. The
 [trace proof](verification/flow.md) states which public inputs and released
 decisions must agree. Hardware constant time and full C-to-Lean equivalence
 remain open.

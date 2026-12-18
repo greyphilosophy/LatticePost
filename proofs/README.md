@@ -13,6 +13,7 @@ An axiom report lists foundational dependencies. A theorem can use only standard
 | Does a successful call recover and verify? | [VerifiedPrefix44](VerifiedPrefix44.lean), [VerifiedPrefix65](VerifiedPrefix65.lean) | [Expanded keys and same-source verification](../docs/expanded-keys.md) |
 | What does the extracted recovery wrapper accept and reveal? | [RecoveryControl](RecoveryControl.lean), [RecoveryPath](RecoveryPath.lean) | [Acceptance, output and paired observations](../verification/recovery.md) |
 | Can a write change bits in an adjacent field? | [WriterStep](WriterStep.lean), [WriterContract](WriterContract.lean), [WriterModes](WriterModes.lean) | [Shared bytes and readback](../verification/writer.md) |
+| Does finishing produce the exact signature suffix? | [HintModes](HintModes.lean), [HintRecovery](HintRecovery.lean), [HintAccess](HintAccess.lean) | [Hint generation, packing and clearing](../verification/hints.md) |
 | What if a signing candidate never gets issued? | [CandidateRecovery](CandidateRecovery.lean), [CandidateGate](CandidateGate.lean), [CandidateTrace](CandidateTrace.lean) | [Pre-verification recovery and refusal](../verification/candidates.md) |
 | Are charges and releases tracked across calls? | [SequenceReports](SequenceReports.lean), [PlanStudy](PlanStudy.lean) | [Budget and lifetime assumptions](../docs/signer-accounting.md) |
 | What is checked against C? | [ScalarField](ScalarField.lean), [SourceField](SourceField.lean), [SourceSample](SourceSample.lean) | [Source checks and trust boundary](../docs/source-correspondence.md) |
