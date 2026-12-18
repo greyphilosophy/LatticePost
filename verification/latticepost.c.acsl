@@ -66,7 +66,10 @@ requires bits + ((i*bits)&7) > 8 ==> \valid_read(p + (i*bits/8+1));
 requires bits + ((i*bits)&7) > 16 ==> \valid_read(p + (i*bits/8+2));
 assigns \nothing;
 ensures \result <= 1048575;
+ensures bits == 3 ==> \result <= 7;
+ensures bits == 4 ==> \result <= 15;
 ensures bits == 10 ==> \result <= 1023;
+ensures bits == 13 ==> \result <= 8191;
 @162
 assigns \nothing;
 ensures 0 <= \result < Q;
@@ -155,6 +158,7 @@ loop invariant 0 <= j <= L;
 loop assigns j, in[32 .. 33], bytes[0 .. 1023], *key;
 loop variant L-j;
 @236
+loop invariant \forall integer b; 0 <= b < n ==> key->a[i][j].x[b] < Q;
 loop invariant 0 <= n <= N;
 loop invariant 0 <= k <= 1024;
 loop assigns k, n, key->a[i][j].x[0 .. N-1];
@@ -382,24 +386,45 @@ requires \separated(key,raw+(0 .. SK-1));
 assigns *key;
 ensures \result == 0 || \result == 1;
 @255
+loop invariant bad == 0 || bad == 1;
 loop invariant 0 <= i <= L+K;
 loop invariant \forall integer a,b; 0 <= a < i-L && 0 <= b < N ==> key->s2[a].x[b] < Q;
 loop assigns i, bad, key->s1[0 .. L-1], key->s2[0 .. K-1];
 loop variant L+K-i;
 @257
+loop invariant bad == 0 || bad == 1;
 loop invariant 0 <= j <= N;
 loop invariant \forall integer b; 0 <= b < j ==> p->x[b] < Q;
 loop assigns j, bad, *p;
 loop variant N-j;
+@260
+assert bad == 0 ==> t <= 2*ETA;
 @265
+loop invariant bad == 0 || bad == 1;
 loop invariant 0 <= i <= K;
 loop invariant \forall integer a,b; i <= a < K && 0 <= b < N ==> key->s2[a].x[b] < Q;
 loop assigns i, bad, tmp, key->s2[0 .. K-1], key->t0[0 .. K-1];
 loop variant K-i;
 @267
+loop invariant \forall integer b; 0 <= b < j ==> key->t0[i].x[b] < Q;
+loop invariant bad == 0 || bad == 1;
 loop invariant 0 <= j <= N;
 loop assigns j, bad, key->t0[i];
 loop variant N-j;
+@271
+assert x < Q && -4095 <= low <= 4096;
+@271
+assert (int32_t)(uint32_t)(8192*top) == 8192*top;
+@272
+assert bad == 0 || bad == 1;
+@272
+assert bad == 0 ==> ((uint32_t)(x+4095) >> 13) == top;
+@272
+assert 0 <= 8192*top <= 8380416;
+@273
+assert bad == 0 ==> (int32_t)x - (int32_t)(uint32_t)(8192*top) == low;
+@273
+assert bad == 0 ==> x - 8192*top == low;
 @282
 requires key == \null || \valid(key);
 assigns \nothing;

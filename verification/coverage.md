@@ -16,9 +16,9 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `decode` | 2 | 2 | 35 | 66 | 66 |
 | `dot` | 2 | 5 | 19 | 37 | 37 |
 | `encode` | 3 | 4 | 32 | 70 | 70 |
-| `expand_key` | 4 | 11 | 109 | 165 | 165 |
-| `expand_matrix` | 3 | 8 | 41 | 62 | 62 |
-| `field` | 0 | 3 | 12 | 15 | 15 |
+| `expand_key` | 4 | 11 | 109 | 183 | 183 |
+| `expand_matrix` | 3 | 8 | 41 | 64 | 64 |
+| `field` | 0 | 3 | 12 | 18 | 18 |
 | `finish_trial` | 5 | 17 | 61 | 174 | 174 |
 | `frame` | 0 | 1 | 9 | 18 | 18 |
 | `high` | 0 | 0 | 1 | 3 | 3 |
@@ -40,7 +40,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `subtract_q` | 0 | 0 | 2 | 6 | 6 |
 | `width` | 0 | 0 | 2 | 8 | 8 |
 | `xof` | 0 | 0 | 17 | 28 | 28 |
-| **Total** | 45 | 103 | 975 | 2236 | 2236 |
+| **Total** | 45 | 103 | 975 | 2259 | 2259 |
 
 Mode 44 uses the lp44 prefix on public symbols. This table uses their
 common source names. Each loop's report includes the variant decrease
