@@ -128,7 +128,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WriterSource WriterStep WriterSequence WriterArray WriterModes WriterReadback WriterContract \
     HintSource HintExpressions HintStores HintProgram HintAccess HintSuffix HintChecks HintOrder HintModes HintArray HintRecovery \
     PolySource PolyWords PolyRoots PolySchedule PolyStage PolyTransform PolyAccess PolyProducts PolyArrays PolyRows PolyCoefficients PolyFinish PolyCommit PolyAttempt PolyBytes PolyRecovery \
-    KeySource KeyDecode \
+    KeySource KeyDecode KeyCompare KeyVectors KeyRows \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
