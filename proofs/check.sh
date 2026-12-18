@@ -93,6 +93,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     DrawVolume \
     Ceiling44 \
     Ceiling65 CapVolume \
+    LargestProfiles \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
