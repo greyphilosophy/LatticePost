@@ -11,6 +11,9 @@ successful and rejected attempts in both modes.
 The [polynomial proof](polynomials.md) derives the finishing inputs from
 the transform loops and connects single attempts on random byte buffers
 to the existing signing and recovery models.
+The [key and signing proof](keys.md) connects the expanded key bytes
+and installed arrays to the two-budget signing caller, provider failures,
+release conditions and paired recovery histories.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
@@ -34,6 +37,8 @@ python3 tests/source_candidate.py
 python3 tests/source_writer.py
 python3 tests/source_hints.py
 python3 tests/source_poly.py
+python3 tests/source_key.py
+python3 tests/source_sign.py
 sh proofs/check.sh --wire
 python3 verification/wp.py --out ../wp-results
 python3 verification/coverage_report.py ../wp-results
@@ -132,7 +137,10 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   output bytes zero. This relies on the provider and memory contracts and
   does not prove cryptographic validity. Buffers must be disjoint, live and
   sized as advertised. The model assumes separation from the static label.
-- `keys` checks the raw key decoding bounds and transformation calls.
+- `keys` checks the raw key decoding bounds, transformation calls,
+  error flag range and the high and low comparisons when the current
+  error flag is zero. The [Lean setup model](keys.md) separately relates
+  the resulting arrays to the signing trial.
   `lifetime` covers key setup and the disposal call. A returned key has the
   requested nonzero budget and its public bytes match the caller's output.
   Failed creation clears the supplied output. The allocation declarations

@@ -104,10 +104,10 @@ Transform equivalence is proved in Lean for the separately interpreted
 loops. The Clang translator, C-to-loop mapping, storage separation and
 correspondence between the two proof systems still require review.
 
-The next integration step is to connect raw key expansion and its stored
-transformed arrays to the expanded inputs used here. The hash source
-models successful calls. Concrete random generation, provider failures,
-cleanup and the complete retrying C caller still need a single refinement
+The [key and signing proof](keys.md) connects raw key expansion to the
+stored arrays used by a signing trial. It also models provider failures
+and both counters of the retrying caller. Concrete random generation,
+provider internals and workspace cleanup still require a refinement
 argument. The reference code and its public API are unchanged.
 
 ## Reproduce

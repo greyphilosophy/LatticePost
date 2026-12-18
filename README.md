@@ -51,7 +51,10 @@ to the complete serialized suffix and rejection clearing.
 The [polynomial proof](verification/polynomials.md) connects the modeled
 in-place transforms and matrix products to those bytes, starting with a
 payload, a random byte buffer and expanded inputs. It also checks the
-ordered transform accesses. The
+ordered transform accesses. The [key and signing proof](verification/keys.md)
+starts from the expanded key bytes, derives the stored arrays and
+identifies which charged draw produced each released signature. It also
+covers modeled failures during signing and recovery. The
 [trace proof](verification/flow.md) states which public inputs and released
 decisions must agree. Hardware constant time and full C-to-Lean equivalence
 remain open.
