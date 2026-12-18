@@ -90,6 +90,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     MixedJobs \
     HeldPlan PlanStudy \
     SparseChoices SupportVolume \
+    DrawVolume \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
