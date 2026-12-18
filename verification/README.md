@@ -13,9 +13,11 @@ in temporary copies, then checks that removing these insertions reproduces the
 files exactly. Verification headers stand in for libc and OpenSSL. The three
 typed zero-fill contracts avoid unsafe memory model casts. The complete-array
 and complete-polynomial calls must each prove the exact byte count and
-writable destination. All uses ignore the return value of the memory routine. Never use these headers for
-the executable. Proofs depend on C semantics, the contracts of any called
-functions, the front end, WP, Why3 and Z3. Each run starts with an empty
+writable destination. The code ignores each memory routine's return value.
+Never use these headers for the executable. Proofs depend on C semantics,
+callee contracts, the front end, WP, Why3 and the external solvers.
+
+Each run starts with an empty
 offline proof cache. WP labels externally exported tasks as failed in this
 mode. The runner reconciles every task against the report, strips the single
 Why3 file header and requires Z3 or CVC4 to answer `unsat` on the unchanged SMT-LIB
@@ -25,7 +27,7 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
 ## Coverage
 
 - `layout` covers tag classification, the public size table's index, upper
-  bound and zero case, the width calculation for valid tags, and the
+  bound, exact tag size and zero case, the width calculation for valid tags, and the
   conditional reads, shifts and 20-bit upper bound in `field` under its
   span and width assumptions. See also the separate [source correspondence](../docs/source-correspondence.md)
   and exact integer table checks.
@@ -72,6 +74,16 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   signing attempt under the stated layout and lower-endpoint ranges. Any
   nonfatal return has exactly the three visit totals above. Each iteration
   separately justifies the input bounds used by the finishing proof.
+- `sign` checks each path of the public retry loop. Ghost state records one
+  charge next to each pair of decrements and marks entry to the release branch
+  after both recovery and equality checks. Charges stay within both initial
+  limits. On a non-error return the charges plus remaining key budget equal
+  the initial budget. An internal error sets the budget to zero. Success
+  requires a positive charge and verifier reply 1. Every non-success return
+  leaves the advertised writable signature range zero. As for key creation,
+  there is no general frame postcondition on this public entry point.
+
+## Assumptions
 
 [WordFacts.lean](../proofs/WordFacts.lean) checks the mathematical statements
 in [word_facts.h](include/word_facts.h) separately. WP imports them as ACSL
@@ -79,8 +91,22 @@ axioms. Review of the correspondence between nonnegative ACSL integers and
 Lean naturals, signed integer remainders, bit operations and shifts is manual. Run `sh proofs/check.sh`
 as well as the WP check. No solver result proves that correspondence.
 
-This is incremental verification. A passing group establishes its listed
-contracts and generated safety obligations only. No deployment, hardness or
-hardware timing claim follows.
+The scope is the library in `reference/latticepost.c` and `reference/checks.h`
+for both modes. Clients and the demo are outside the scope. Each selected
+function is checked against its contract. Internal calls rely on those
+contracts. An individual group does not check all its callees. The full
+selection covers all 30 reachable definitions and has a variant for each
+of the 45 loops. This is modular verification of specific properties. Full
+functional equivalence to the Lean scheme remains open.
+
+Assume the documented exclusive ownership, real lengths, disjoint buffer
+ranges, valid objects and separation from immutable globals. In particular
+the separation clauses apply as written even for null pointers paired with
+nonzero lengths. Refer to the retained WP memory model hypotheses. Arithmetic
+uses the selected machine model. The default runtime checks do not prove every
+possible C property, such as initialization, absence of unsigned wrap, object
+lifetime or constant instruction latency. The provider contracts do not cover
+randomness quality, hash or signature algorithms, handle state, internal
+memory effects or side channels. No deployment or hardness claim follows.
 
 See [the conditional trace proof](flow.md) for source-level side-channel coverage.

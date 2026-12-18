@@ -22,6 +22,7 @@ GROUPS = {
     "lifetime": ("lp_new", "lp_free"),
     "keys": ("expand_key",),
     "attempt": ("attempt",),
+    "sign": ("lp_sign",),
     "math": ("mul", "center", "subtract_q", "reduce", "high", "residue"),
     "layout": ("radix", "lp_bytes", "width", "field"),
 }
@@ -42,7 +43,10 @@ def check_task(args):
         other = ["cvc4", "--lang", "smt2", f"--tlimit={timeout*1000}"]
         # Array and quantifier reasoning is considerably faster in CVC4
         # for the nested coefficient invariants.
-        first = ("lp44_sign", "lp_sign", "attempt_loop_invariant", "expand_key_loop_invariant", "encode_loop_invariant")
+        if path.name.startswith(("lp44_sign_assert_", "lp_sign_assert_")):
+            other.append("--inst-when=full")
+        first = ("lp44_sign", "lp_sign", "attempt_loop_invariant",
+                 "expand_key_loop_invariant", "encode_loop_invariant")
         solvers.insert(0 if path.name.startswith(first) else 1, other)
         for command in solvers:
             log.write((" ".join(command) + "\n").encode())
@@ -58,6 +62,21 @@ def check_task(args):
             if answer not in {b"timeout", b"unknown"} and b"timeout" not in result.stderr.lower():
                 raise RuntimeError(f"Unexpected response for {path}: {answer[:160]!r}")
     return None
+
+
+def check_coverage(transcript, names):
+    annotated = set(re.findall(r"^\[rte:annot\] annotating function (\w+)$", transcript, re.M))
+    if annotated != names:
+        raise RuntimeError(f"Unexpected RTE coverage {names ^ annotated}")
+    accepted = ("operand of bitwise operator is a logical relation",
+                "Memory model hypotheses for function ",
+                "No 'assigns' specification for function 'lp_new'.",
+                "No 'assigns' specification for function 'lp44_new'.",
+                "No 'assigns' specification for function 'lp_sign'.",
+                "No 'assigns' specification for function 'lp44_sign'.")
+    for warning in re.findall(r"Warning:[ \t]*\n([^\n]+)", transcript):
+        if not warning.strip().startswith(accepted):
+            raise RuntimeError("Unreviewed WP warning " + warning.strip())
 
 
 def verify(out, mode, names, timeout, jobs):
@@ -87,6 +106,7 @@ def verify(out, mode, names, timeout, jobs):
     transcript = (out / "wp.log").read_text()
     if run.returncode != 0 or not report.exists():
         raise RuntimeError(transcript[-1600:])
+    check_coverage(transcript, names)
     counts = json.loads(report.read_text())
     if set(counts["wp:functions"]) != names:
         raise RuntimeError(f"WP coverage differs from {sorted(names)}")
@@ -108,6 +128,9 @@ def verify(out, mode, names, timeout, jobs):
           f"total {qed + z3 + cvc4}/{main['total']}", flush=True)
     for goal in failed:
         print(f"  UNPROVED {goal}")
+    result = {"mode": mode, "functions": sorted(names), "total": main["total"],
+              "Qed": qed, "Z3": z3, "CVC4": cvc4, "unproved": failed}
+    (out / "checked.json").write_text(json.dumps(result, indent=2) + "\n")
     return not failed
 
 
@@ -116,7 +139,7 @@ def main():
     ap.add_argument("--group", choices=sorted(GROUPS), action="append")
     ap.add_argument("--mode", type=int, choices=(44, 65), action="append")
     ap.add_argument("--out", type=Path, help="keep reports in a new directory")
-    ap.add_argument("--timeout", type=int, default=5)
+    ap.add_argument("--timeout", type=int, default=20)
     ap.add_argument("--jobs", type=int, default=2)
     args = ap.parse_args()
     if args.jobs < 1 or args.timeout < 1:

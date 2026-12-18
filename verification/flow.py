@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "proofs" / "FlowSites.lean"
 sys.path.insert(0, str(ROOT / "tests"))
 from defensive_invariants import PINS
+from wp import GROUPS
 from source_scalars import ast, callee, children, kind, require
 
 # Pointer *locations* are public. Scalar parameters are private by default.
@@ -291,6 +292,8 @@ def generate(clang, mode):
             fns[name] = local[name]
             todo.extend(direct(n) for n in walk(local[name]) if kind(n) == "CallExpr")
     require(len(fns) == 30 and external == EXTERNAL, f"Unexpected boundary {external ^ EXTERNAL}")
+    selected = [item for names in GROUPS.values() for item in names]
+    require(len(selected) == len(fns) and set(selected) == set(fns), "WP selection differs from C")
     modules = [Extract(name, fns) for name in sorted(fns)]
     stats = sum((e.stats for e in modules), Counter())
     events = sum((e.releases for e in modules), Counter())

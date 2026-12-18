@@ -412,6 +412,41 @@ loop invariant 0 <= j <= N;
 loop invariant \forall integer k; 0 <= k < N*i+j ==> -(Q/2) <= w->trial.v[k] <= Q/2;
 loop assigns j, w->trial.v[0 .. W-1];
 loop variant N-j;
+@404
+ghost uint64_t charged;
+@404
+ghost int released;
+@404
+requires key != \null ==> \valid(key);
+requires sig != \null ==> \valid(sig+(0 .. sig_len-1));
+requires msg != \null ==> \valid_read(msg+(0 .. len-1));
+requires \separated(key,sig+(0 .. sig_len-1),msg+(0 .. len-1));
+ensures \result == LP_OK || \result == LP_INVALID || \result == LP_EXHAUSTED || \result == LP_ERROR;
+ensures \result == LP_OK <==> released == 1;
+ensures \result == LP_OK ==> charged > 0 && verify_reply == 1 && sig_len == LP_SIGNATURE;
+ensures \result != LP_OK && sig != \null ==>
+    (\forall integer i; 0 <= i < sig_len ==> sig[i] == 0);
+ensures charged <= \old(limit);
+ensures key != \null ==> charged <= \old(key->left);
+ensures key != \null && \result != LP_ERROR ==> key->left + charged == \old(key->left);
+ensures \result == LP_ERROR ==> key != \null && key->left == 0;
+@406
+ghost charged = 0;
+@406
+ghost released = 0;
+@420
+loop invariant limit + charged == \at(limit,Pre);
+loop invariant key->left + charged == \at(key->left,Pre);
+loop invariant status == LP_EXHAUSTED;
+loop invariant released == 0;
+loop invariant \forall integer i; 0 <= i < sig_len ==> sig[i] == 0;
+loop assigns limit, charged, key->left, status, w->trial, w->hash[64 .. 63+HIGH_BYTES],
+    w->prefix[0 .. len-1], verify_reply, sig[0 .. sig_len-1], released;
+loop variant limit;
+@423
+ghost charged++;
+@434
+ghost released = 1;
 @369
 assert 0 <= k < Z && w->trial.offsets[k] < 1048576;
 @370
@@ -420,3 +455,19 @@ assert -Q <= y <= Q+1048576;
 assert w->trial.w[i].x[j] < Q && w->trial.tmp.x[j] < Q;
 @397
 assert w->trial.tmp.x[j] < Q;
+@414
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@416
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@417
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@419
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@427
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@428
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@433
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;
+@444
+assert \forall integer i; 0 <= i < LP_SIGNATURE ==> sig[i] == 0;

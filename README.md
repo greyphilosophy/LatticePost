@@ -38,6 +38,11 @@ outside the proof. See the [proof guide](proofs/README.md#honest-signing-and-rec
 [checks against C](docs/source-correspondence.md) and
 [reproduction commands](docs/defensive-recovery.md).
 
+The [C verification suite](verification/README.md) checks selected contracts
+for every reachable reference function in both modes. The [trace proof](verification/flow.md)
+states which public inputs and released decisions must agree. Neither result
+establishes hardware constant time or full C-to-Lean equivalence.
+
 ## Integer reference
 
 The [C11 reference](reference/README.md) implements all 33 experimental profiles with integer arithmetic, fixed scans of private coefficients, explicit attempt budgets and independent public-key verification before release. It generates disposable keys with OpenSSL. Run `sh reference/check.sh` for the demo and differential tests. The optional [640-byte demo](reference/README.md#run) uses a fresh key. The largest profiles remain impractical to sign.
