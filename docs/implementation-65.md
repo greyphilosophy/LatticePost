@@ -29,3 +29,18 @@ implements the source, or that a compiler preserves the modeled operations.
 explicit agreement of challenge expansion on successful draws. Both proof
 chains are checked by `sh proofs/check.sh`. The executable wire checks are
 available through `sh proofs/check.sh --wire`.
+
+## Hint bytes and discarded responses
+
+[HintScan](../proofs/HintScan.lean) follows the cumulative weight, overflow
+flag, masked OR at each candidate position, and the last write to each row
+endpoint. [HintBytes](../proofs/HintBytes.lean) proves the concatenated
+slot and endpoint list is canonical for every in-range weight and models
+the clearing mask over the entire suffix.
+
+[HintFinish](../proofs/HintFinish.lean) specializes the loop equations to
+the final coefficient checks. On success, prepending the seed gives exactly
+the serialized signature used above. On rejection the modeled suffix is
+2,388 zero bytes for mode 44 or 3,261 zero bytes for mode 65. The theorem
+concerns the response and hint area only. It makes no claim about erasure
+of the seed, scratch space, or physical memory.
