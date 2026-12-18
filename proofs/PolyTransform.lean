@@ -29,16 +29,17 @@ theorem init (p : Poly) : Models (Array.ofFn (words p)) (NTT.buffer p) := by
   rw [read,Array.getElem?_ofFn,dif_pos hi]
   exact congrArg Fin.val (NTT.read p ⟨i,hi⟩).symm
 
+theorem foldPass (back : Bool) (w : Nat) (a : Array Nat) (n : Nat) :
+    (List.range n).foldl (fun b k => step back w (cursor back w) k b) a =
+      pass back w (cursor back w) a n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [List.range_succ,List.foldl_append,ih]; rfl
+
 theorem runStageEq (back : Bool) {w : Nat} (good : w ∈ NTT.stages)
     {a : Array Nat} {p : NTT.Buffer} (h : Models a p) :
     Models (runStage back a (w,cursor back w)) (stage back w p) := by
-  have fold (n : Nat) :
-      (List.range n).foldl (fun b k => step back w (cursor back w) k b) a =
-        pass back w (cursor back w) a n := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [List.range_succ,List.foldl_append,ih]; rfl
-  simp only [runStage,order good,fold]
+  simp only [runStage,order good,foldPass]
   exact passEq back good h
 
 def run (back : Bool) (ws : List Nat) (a : Array Nat) :=
@@ -80,11 +81,10 @@ theorem unscaledEq (p : Poly) : unscaled (words p) = words (beforeScale p) := by
   exact (inverseStages NTT.stages (fun _ h => h) (init p)).2 _ j.isLt
 
 theorem normalized (p : Poly) :
-    (fun j => scale (words p j)) = words (fun j => p j * 8347681) :=
-  by
-    unfold words
-    funext j
-    rw [scaleEq]
+    (fun j => scale (words p j)) = words (fun j => p j * 8347681) := by
+  unfold words
+  funext j
+  rw [scaleEq]
 
 theorem scaled (p : Poly) : (fun j => beforeScale p j * 8347681) = NTT.inv p := by
   unfold NTT.inv beforeScale

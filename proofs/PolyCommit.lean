@@ -5,8 +5,6 @@ import WriterReadback
     is any common successful XOF, abstracted as a function on bytes. -/
 namespace LatticePost.Reference.CSource.Polynomial
 
-
-
 theorem flatRows {n : Nat} (x : Fin n → Words) (p : Fin n → Transform.Poly)
     (h : ∀ r, x r = words (p r)) (i : Fin (n*256)) :
     flat x i < 8380417 ∧ ((flat x i : Nat) : Int) = flat (fun r j => ((p r j).val : Int)) i := by
