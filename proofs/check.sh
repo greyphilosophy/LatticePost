@@ -119,6 +119,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     LowerGrid LowerCertificate LowerEntries \
     LowerNumbers LowerResults44 LowerResults65 \
     ByteCounts ByteTranscript44 Interval44 Interval65 \
+    SourceFlow FlowSites \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \

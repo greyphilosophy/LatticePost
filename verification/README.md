@@ -41,3 +41,5 @@ body. A missing goal, solver timeout or unknown result fails the run.
 This is incremental verification. A passing group establishes its listed
 contracts and generated safety obligations only. No deployment, hardness or
 hardware timing claim follows.
+
+See [the conditional trace proof](flow.md) for source-level side-channel coverage.
