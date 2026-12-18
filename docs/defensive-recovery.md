@@ -2,7 +2,7 @@
 
 These checks focus on functional correctness of the research reference. They
 use only public synthetic messages and fresh disposable keys. They make no
-claim about security strength, key exposure, constant-time execution, source
+claim about security strength, key exposure, constant-time execution, whole-program
 or compiler verification, or the probability that any given key will finish.
 
 ## Run
@@ -20,6 +20,14 @@ python3 tests/held_summary.py 2 /tmp/held.csv
 
 The public API test has a finite cap but can take several minutes. Its
 session count is per mode. The compiler for these additional tests is `cc`.
+
+## Correspondence with the Lean model
+
+Use the [source checks](source-correspondence.md) for the C scalar
+functions, field reader and sampler. The [expanded-key proof](expanded-keys.md)
+gives the successful-report result for each mode. The [held-key model](signer-accounting.md#reusing-one-handle)
+checks the charging schedule and describes the assumptions behind the
+corresponding count estimates.
 
 ## SMT obligations
 

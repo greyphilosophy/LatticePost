@@ -23,14 +23,14 @@ A successful trial uses exactly $k$ distinct signed positions. Changing
 the order of the same signed positions leaves the response unchanged.
 [SparseChoices](../proofs/SparseChoices.lean) checks this statement, and
 [SupportVolume](../proofs/SupportVolume.lean) counts at most
-$2^k {256 \choose k}$ patterns. Each fixed pattern permits at most
+$2^k \binom{256}{k}$ patterns. Each fixed pattern permits at most
 $W^d$ masks inside the response intervals of width $W$, since the
 response shift is then fixed. Taking their union also covers challenges
 selected as a function of the mask. A released trial therefore has
 probability at most
 
 $$
-2^k {256 \choose k} \left(\frac{W}{W+2\beta}\right)^d.
+2^k \binom{256}{k} \left(\frac{W}{W+2\beta}\right)^d.
 $$
 
 [DrawVolume](../proofs/DrawVolume.lean) counts the actual private

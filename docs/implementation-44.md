@@ -55,17 +55,19 @@ from the response. The frame includes the versioned label, NUL and tag.
 
 ## What still requires a separate argument
 
-This is a hand-written semantics for selected operations. The proof starts
-at decoded mask words and an expanded key. It treats in-place butterflies
-as simultaneous disjoint pairs, uses exact field operations and models
-masked selection by its selected effects. It does not parse C, compile it
-or verify pointers, all integer conversions, loop timing, memory access,
-erasure or undefined behavior. The packing and radix proofs use functional
-models of the loops. Correspondence to their C source still relies on
-inspection and executable checks. The raw secret-key importer,
-matrix expansion from $\rho$, entropy provider, SHAKE and OpenSSL
-verification remain external. Application padding and the choice of a
-trusted public key also remain outside the theorem.
+The arithmetic theorem above starts at decoded mask words and an
+expanded key. The [input and initialization proofs](expanded-keys.md)
+also cover byte decoding, expanded-key consistency and bounded matrix
+expansion from the public seed. [Selected expressions and loops](source-correspondence.md)
+are checked against both C configurations. The conditional verification
+result in mode 44 still needs agreement on successful challenge expansions.
+
+Other operations, including disjoint butterfly updates and the packing
+and radix loops, use hand-written models. Pointers, all integer
+conversions, timing, erasure, compilation and whole-program C behavior
+require separate review. The entropy provider, concrete SHAKE and
+OpenSSL verification, application padding and the choice of a trusted
+public key are outside the theorem.
 
 ## Reproduce
 

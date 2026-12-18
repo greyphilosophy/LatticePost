@@ -70,3 +70,19 @@ to the same-key ideal-table job counts. A single expansion function must
 use distinct positions for every seed. The bounds retain the existing
 collision allowance and gate estimates. These theorems do not replace
 the hash and key provider by independent tables in an actual deployment.
+
+[FiniteSetup44](../proofs/FiniteSetup44.lean) and
+[FiniteSetup65](../proofs/FiniteSetup65.lean) apply the same change of
+variables to the [finite-buffer job](completion.md#machine-checked-finite-buffers-for-both-modes).
+Their `exactWins` counts both setup and job failures as zero releases.
+The `finiteSetup` inequalities keep the exact setup mass, usable table
+count and retained mask count. Under the independent uniform prefix
+experiment multiply the displayed finite job bound by
+
+| Mode | Conservative setup retention |
+| --- | --- |
+| 44 | $(1-2^{-2181})(1-2^{-578})$ |
+| 65 | $(1-2^{-277})(1-2^{-577})$ |
+
+The short-vector prefix length is a property of this experiment. It
+does not constrain a provider that supplies an expanded key.

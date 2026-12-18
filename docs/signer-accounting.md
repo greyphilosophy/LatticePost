@@ -45,3 +45,29 @@ charged position. For each modeled request, the mode-specific report
 theorem then proves recovery and ordinary verification of those bytes.
 The two sizes refer to private trial input, separate from the 2,420-byte
 and 3,309-byte public results. No randomness assumption enters these laws.
+
+## Reusing one handle
+
+[SequenceReports](../proofs/SequenceReports.lean) counts both the number
+of releases and the event that every request releases. It applies to a
+fixed list of prepared requests with a lifetime allowance at least the
+sum of their caps. All requests share a single indexed tape. Success
+uses just the prefix it needs. An ordinary exhaustion permits the next
+request. A fatal stop disables the remaining requests.
+
+[HeldPlan](../proofs/HeldPlan.lean) checks the five cumulative caps
+1, 32, 512, 4,096 and 131,072. The test adds only the difference to the
+next cap. Its invalid-length and zero-cap probes charge no attempts.
+For 64 requests the maximum reservation is 8,388,608. An earlier fatal
+stop can prevent more than one later release. Weighting each of the 64
+caps by the number of later jobs gives 264,241,152, which is below $2^{28}$.
+
+[Survival](../proofs/Survival.lean) bounds the resulting loss relative
+to processing every request even after an earlier fatal stop. With
+fresh independent uniform private input bytes, fixed prepared requests,
+a fixed key and a challenge source that fills every entry,
+[MixedJobs](../proofs/MixedJobs.lean) and [PlanStudy](../proofs/PlanStudy.lean)
+bound the expected number of lost later releases by $2^{-388}$ for
+mode 44 and $2^{-281}$ for mode 65 in this schedule. Only mask shortages
+are charged in this comparison. Ordinary exhaustion can still be common.
+The estimates give no lower bound on the probability that all 64 finish.
