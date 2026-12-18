@@ -80,6 +80,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     Import65 \
     SetupBatch MatrixRead MatrixLoad \
     Initialized SetupRead \
+    ExpansionTable ExpansionCount ExpansionBound \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
