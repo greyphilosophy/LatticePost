@@ -1,12 +1,13 @@
 """Small regression checks for proof collection. No signing keys are needed."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from annotate import attach, prepare
+from annotate import HERE, ROOT, attach, prepare
 from wp import check_coverage, check_task
 from coverage_report import review
 
@@ -20,6 +21,18 @@ class VerificationTests(unittest.TestCase):
         self.header = b"(* WP Task for Prover Z3,4.8.12 *)\n"
         self.body = b"(assert false)\n(check-sat)\n"
         self.file.write_bytes(self.header + self.body)
+
+    def test_manual_arithmetic_bridge_inventory(self):
+        # Inventory only. Equivalence of the two statement languages is manual.
+        header = HERE / "include" / "word_facts.h"
+        imported = re.findall(r"^\s*axiom\s+(\w+):", header.read_text(), re.M)
+        lean = (ROOT / "proofs" / "WordFacts.lean").read_text()
+        self.assertTrue(imported)
+        self.assertCountEqual(imported, re.findall(r"^theorem (\w+) ", lean, re.M))
+        self.assertCountEqual(imported, re.findall(r"^#print axioms (\w+)$", lean, re.M))
+        for file in list(HERE.glob("*.acsl")) + list((HERE / "include").rglob("*.h")):
+            if file != header:
+                self.assertNotRegex(file.read_text(), r"\b(?:axiom|admit)\b")
 
     def test_overlay_rejects_code(self):
         with self.assertRaises(ValueError):

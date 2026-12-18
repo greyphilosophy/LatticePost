@@ -57,16 +57,17 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
 - `layout` covers tag classification, the public size table's index, upper
   bound, exact tag size and zero case, the width calculation for valid tags, and the
   conditional reads, shifts and 20-bit upper bound in `field` under its
-  span and width assumptions. See also the separate [source correspondence](../docs/source-correspondence.md)
-  and exact integer table checks.
+  span and width assumptions. See the separate
+  [source comparison](../docs/source-correspondence.md) and integer table checks.
 - `math` checks the product, centered representative and high-part formulas
   on their stated domains. It also checks the single subtraction formula
-  below three moduli and the canonical range of signed reduction. It checks the reciprocal residue bound
-  using the separately proved widened product estimate.
+  below three moduli and the canonical range of signed reduction. It checks
+  the reciprocal residue bound using the separately proved widened product estimate.
 - `scans` checks the sampler and challenge loops, including variants, array
   boundaries, shift counts, frame conditions and Boolean returns. The
   preconditions require valid disjoint buffers and a bounded public sampler
-  divisor. The resulting offsets are bounded by 20 bits. These checks do not prove the resulting probability law.
+  divisor. The resulting offsets are bounded by 20 bits. The probability law
+  is a separate question.
 
 - `transforms` and `products` check bit-reversal, forward and inverse stage
   bounds, loop variants, the final inverse coefficient range and the two
@@ -114,10 +115,11 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
 ## Assumptions
 
 [WordFacts.lean](../proofs/WordFacts.lean) checks the mathematical statements
-in [word_facts.h](include/word_facts.h) separately. WP imports them as ACSL
-axioms. Review of the correspondence between nonnegative ACSL integers and
-Lean naturals, signed integer remainders, bit operations and shifts is manual. Run `sh proofs/check.sh`
-as well as the WP check. No solver result proves that correspondence.
+in [word_facts.h](include/word_facts.h) separately. WP imports the 14 facts
+as ACSL axioms in the relevant groups. A regression test compares their
+names with Lean theorems and axiom reports. The correspondence of the
+statements, including integer remainders, bit operations and shifts, is
+manual. Run the Lean build as well as WP.
 
 The scope is the library in `reference/latticepost.c` and `reference/checks.h`
 for both modes. Clients and the demo are outside the scope. Each selected
