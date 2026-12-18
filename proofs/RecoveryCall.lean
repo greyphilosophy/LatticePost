@@ -1,4 +1,4 @@
-import RecoveryLayout
+import RecoveryExec
 
 /-! Source-order model of lp_recover. Inputs are live disjoint slices of
     their advertised lengths or absent pointers. Provider handles are opaque.
