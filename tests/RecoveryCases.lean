@@ -1,4 +1,4 @@
-import RecoveryCall
+import RecoveryControl
 
 /-! Drive the proved model on public fixtures. Output includes the exact
     framed bytes supplied to verify and every short-circuit decision. -/
@@ -36,7 +36,7 @@ def main (args : List String) : IO Unit := do
     let pk := if byte 2 == 1 then none else some (zeros (word 7))
     let xs := if byte 2 == 2 then none else some
       ((raw.extract 11 raw.size).data.toList.map fun b => b.toFin)
-    let r := recover m e raw[1]!.toFin pk xs (byte 2 != 3) (word 9)
+    let r := Control.execute m e raw[1]!.toFin pk xs (byte 2 != 3) (word 9)
     let out := (r.output.map hexBytes).getD "-"
     let calls := String.join (r.calls.map call)
     IO.println s!"{r.status}|{out}|{calls}|{String.mk (r.decisions.map decision)}"
