@@ -36,3 +36,12 @@ of retrying draws. The fatal count uses the same formula with the
 fatal count in place of `s`. Exhaustion takes exactly `r^n` tapes.
 The sum is `d^n`, including cap zero. Reading the counts as probabilities
 requires uniform independent draws conditional on the fixed environment.
+
+[InputWords](../proofs/InputWords.lean) proves the two inverse laws between
+four-byte little-endian buffers and 32-bit words. [ByteJobs](../proofs/ByteJobs.lean)
+instantiates the report theorem with the actual 4,276-byte and 5,300-byte
+buffer sizes. It tracks a released byte string to a successful draw at a
+charged position. For each modeled request, the mode-specific report
+theorem then proves recovery and ordinary verification of those bytes.
+The two sizes refer to private trial input, separate from the 2,420-byte
+and 3,309-byte public results. No randomness assumption enters these laws.
