@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from reference import LABEL, LABEL44, DSA44, DSA65, bits, fixture, capacity as payload_size
-from wide_profiles import RADICES, capacity, tag, width
+from wide_profiles import RADICES, capacity, tag
 
 HERE = Path(__file__).resolve().parent
 
@@ -114,10 +114,25 @@ class WireInterface(unittest.TestCase):
             if data[0]:
                 self.assertEqual(sum(x != 0 for x in data[1:]), 39)
 
+    def test_packed_fields44(self):
+        public = bits([(73*i+19) % 1024 for i in range(1024)], 10)
+        high = bits([(5*i+3) % 44 for i in range(1024)], 6)
+        self.assertEqual(self.lean["key44"], [(256, pattern(32)+public)])
+        self.assertEqual(self.lean["challenge44"], [(256, pattern(64)+high)])
+        self.assertEqual(self.c44["challenge44"], self.lean["challenge44"])
+
+    def test_frame44(self):
+        messages = [(256, pattern(64)+bytes(2)+LABEL44+bytes([tag(k)])
+                     + pattern(payload_size(k, DSA44))) for k in RADICES]
+        self.assertEqual(self.c44["tag44"], self.lean["tag44"])
+        self.assertEqual(self.lean["message44"], messages)
+        self.assertEqual(self.c44["message44"], messages)
+
     def test_primitive_and_suffix(self):
         self.assertEqual(set(self.lean), {"root", "matrix", "short", "ball", "key",
                                           "challenge", "message", "signature", "tag", "recovered",
-                                          "tag44", "recovered44", "mask44", "ball44"})
+                                          "tag44", "recovered44", "mask44", "ball44",
+                                          "signature44", "key44", "challenge44", "message44"})
         self.assertEqual(self.lean["root"], [(256, pattern(32)+bytes([6, 5]))])
         self.assertEqual(self.lean["matrix"], [(128, pattern(32)+bytes([j, i]))
                                                for i in range(6) for j in range(5)])
@@ -149,24 +164,32 @@ class WireInterface(unittest.TestCase):
         self.assertEqual(self.c["message"], expected)
 
     def test_signature_and_recovery(self):
-        self.assertEqual(self.lean["signature"], self.c["signature"])
-        self.assertEqual([t for t, _ in self.lean["signature"]], [tag(k) for k in RADICES])
+        self.check_boundaries("signature", self.c, DSA65, 29)
+
+    def test_signature_and_recovery44(self):
+        self.check_boundaries("signature44", self.c44, DSA44, 13)
+
+    def check_boundaries(self, kind, c, layout, step):
+        self.assertEqual(self.lean[kind], c[kind])
+        self.assertEqual([t for t, _ in self.lean[kind]], [tag(k) for k in RADICES])
         # Alternating lower and upper edges of every selected interval,
-        # plus one synthetic hint every 29 positions. No signatures are issued.
-        hints = list(range(0, 1536, 29))
-        suffix = (bytes(i % 256 for i in hints).ljust(55, bytes(1))
-                  + bytes(sum(i < end for i in hints) for end in range(256, 1537, 256)))
-        for (_, packet), k in zip(self.lean["signature"], RADICES, strict=True):
-            v = int.from_bytes(pattern(capacity(k)), "little")
+        # plus a synthetic hint pattern. No signatures are issued.
+        count = 256*layout.k
+        hints = list(range(0, count, step))
+        suffix = (bytes(i % 256 for i in hints).ljust(layout.omega, bytes(1))
+                  + bytes(sum(i < end for i in hints) for end in range(256, count+1, 256)))
+        for (_, packet), k in zip(self.lean[kind], RADICES, strict=True):
+            v = int.from_bytes(pattern(payload_size(k, layout)), "little")
+            span = layout.limit//(k//2)
             fields = []
-            for i in range(1280):
+            for i in range(layout.l*256):
                 v, d = divmod(v, k)
                 u = d-k//2
-                z = u*width(k) + (u >= 0) + (i % 2)*(width(k)-1)
-                fields.append(524288-z)
+                z = u*span + (u >= 0) + (i % 2)*(span-1)
+                fields.append((1 << (layout.bits-1))-z)
             self.assertEqual(v, 0)
-            self.assertEqual(len(packet), 3309)
-            self.assertEqual(packet, pattern(48)+bits(fields, 20)+suffix)
+            self.assertEqual(len(packet), layout.seed+layout.suffix)
+            self.assertEqual(packet, pattern(layout.seed)+bits(fields, layout.bits)+suffix)
 
 
 if __name__ == "__main__":

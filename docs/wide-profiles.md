@@ -103,7 +103,7 @@ For a designated job with at most $L$ attempts at one profile, the chance of ret
 | $2^{34}$ | below 0.122% | below $2^{-289}$ |
 | $2^{40}$ | below 7.8% | below $2^{-283}$ |
 
-At 873 bytes the same bound becomes uninformative at $2^{34}$ attempts. If each independent trial instead succeeds with probability $0.30g$, the 90% quantile would be about 9.08 billion attempts. The 30% estimate comes from the [smaller profiles](../README.md#comparing-320-and-413-bytes). No lower bound on completion follows for 873 bytes.
+At 873 bytes the same bound becomes uninformative at $2^{34}$ attempts. If each independent trial instead succeeds with probability $0.30g$, the 90% quantile would be about 9.08 billion attempts. The 30% estimate comes from the [smaller profiles](../README.md#comparing-320-and-413-bytes). That extrapolation alone gives no lower bound. A [separate proof](completion.md) gives a conservative lower bound averaged over expanded setups, including at 873 bytes.
 
 For experiments, pick a hard attempt budget before work starts and charge all workers, restarts, abandoned attempts and successes to the same key. A counter can expose completed generic attempts. The proof permits stopping based on those replies and independent public information. Elapsed time, progress tied to private checks, scheduling by fastest completion, faults, reused masks, cloned random state and disclosure of rejected samples are outside it. The current JavaScript driver branches early on secret-dependent calculations. Use disposable keys only.
 

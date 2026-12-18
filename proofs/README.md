@@ -2,7 +2,7 @@
 
 Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path, or use Elan with the pinned [toolchain](lean-toolchain). Only Lean's standard library is needed. The script treats warnings as errors and prints the axiom dependencies of the named results.
 
-These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
+These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The [arithmetic and packing models](../docs/implementation-44.md) cover selected C operations. Whole-program correspondence for C and JavaScript remains open.
 
 An axiom report lists foundational dependencies. A theorem can use only standard foundations and still require unproved hypotheses. For example, [the work comparison](../docs/assumption-coverage.md#what-the-work-theorem-takes-as-input) takes the implementation and hardness bounds as inputs.
 
@@ -14,7 +14,7 @@ The normal build checks the [conditional certificate cutoff](Hardness/Tape.lean)
 
 ## ML-DSA-44 scope
 
-[The 44 analysis](../docs/ml-dsa-44.md) explains the experiments and their limits. The two main conclusions use the **full** $t=A s_1+s_2$. The ordinary public key supplies its rounded part $t_1$. Neither conclusion supplies a bound on forgery probability.
+[The 44 analysis](../docs/ml-dsa-44.md) distinguishes signing simulation, which uses the full $t=As_1+s_2$, from the [conditional comparison](../docs/comparison-44.md), whose ordinary client receives $A$ and the rounded column. Numerical hardness remains open.
 
 | Where to start | Result |
 | --- | --- |
@@ -31,8 +31,11 @@ The last two rows assume a uniform expanded matrix, an independent uniform chall
 3. [Mask44](Mask44.lean) connects independent 32-bit words to the uniform offsets and bounds exhaustion. [Challenge44](Challenge44.lean) models the 248 index bytes after the signs. `boundedExpansion` in Bounded44 supplies this partial expansion to the exact transcript theorem.
 4. [Counts44](Counts44.lean), [Rank44](Rank44.lean) and [Peak44](Peak44.lean) bound the mean of the largest commitment probability over all 33 widths. The matrix and mask projection arguments use four rows and four columns. The narrowest source has 667 possible offsets per coefficient.
 5. [quantum44.sh](quantum44.sh) emits `QuantumGame44.lean` in the temporary build directory. It uses the shared proof bodies from QuantumPotential through QuantumSimulation with the Sign44 types, oracle space, transitions and exponent 2280. Lean elaborates and checks the result before compiling Quantum44. To inspect the generated source, run `(cd proofs && sh quantum44.sh)` from the repository root.
+6. [Wire44](Wire44.lean), [Verify44](Verify44.lean) and [Byte44](Byte44.lean) connect a successful finite attempt to the ordinary verifier. [Machine44](Machine44.lean) and [PackedLoops](PackedLoops.lean) prove the verdict in the [arithmetic and packing models](../docs/implementation-44.md). The wire tests include canonical packets for all profiles, malformed inputs, and the verified fixtures.
+7. [Binding44](Binding44.lean) and [Verdict44](Verdict44.lean) prove the strong event split. [Game44](Game44.lean) and [Client44](Client44.lean) include the final verification read and implement the simulated view with a private log. [Comparison44](Comparison44.lean) uses the exact uniform lift. [Finite44](Finite44.lean) adds fatal termination and [Cost44](Cost44.lean) checks path budgets. [WordComparison44](WordComparison44.lean) adds finite auxiliary coins. [ByteComparison44](ByteComparison44.lean) handles byte queries and raw submissions. Run `python3 tests/comparison44.py` for independent arithmetic and small examples.
+8. [SharedYield44](SharedYield44.lean) and [SharedYield65](SharedYield65.lean) prove first-attempt and capped [completion lower bounds](../docs/completion.md) over expanded setups. [Geometric44](Geometric44.lean) and [Geometric65](Geometric65.lean) preserve the full geometric term. [FiniteCompletion44](FiniteCompletion44.lean) includes finite mask and challenge buffers for mode 44. Run `python3 tests/completion.py` for independent calculations.
 
-The earlier [Recall44](Recall44.lean) strong-forgery transfer covers no signing calls or a public filter over ordinary replies. Its signing-history premise is still separate. The `--wire` checks compare C with the 44-mode accepted-residue list and challenge expansion on boundary inputs as well as the recovery codec on public fixtures.
+The earlier [Recall44](Recall44.lean) strong-forgery transfer covers no signing calls or a public filter over ordinary replies. Its signing-history premise is separate from the interval signer's new comparison.
 
 The remaining sections concern ML-DSA-65. Their bounds do not transfer by changing constants.
 

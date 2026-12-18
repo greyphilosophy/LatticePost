@@ -33,11 +33,11 @@ private theorem ratio (n k : Nat) :
       rw [choose,choose]
       grind -cutsat
 
-private def fast (n : Nat) : Nat → Nat
+def fast (n : Nat) : Nat → Nat
   | 0 => 1
   | k+1 => fast n k * (n-k) / (k+1)
 
-private theorem fastEq (n k : Nat) : fast n k = choose n k := by
+theorem fastEq (n k : Nat) : fast n k = choose n k := by
   induction k with
   | zero => rw [fast,choose]
   | succ k ih =>

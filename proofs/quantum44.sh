@@ -5,13 +5,13 @@
 set -eu
 cat <<'LEAN'
 import Peak44
-import QuantumMean
+import QuantumCertificate
 
 namespace LatticePost.Sign44.Coherent
 open Lean.Grind PointMass Classical Hidden
 open ClassicalGame (Rules fresh send real Atom)
 open Adaptive (Fractions avg avgLe avgConst avgZero avgAdd avgMul avgSub avgSum avgSwap
-  rearrange sumPos)
+  rearrange sumPos productSum)
 
 def addresses := product (tuples 64 256) (tuples 1024 44)
 
@@ -38,4 +38,13 @@ for part in Potential Layers Play Tail Switch History Adaptive Simulation; do
         -e 's/Wide\./Sign44./g' \
         -e 's/2\^2301/2^2280/g' "Quantum$part.lean"
 done
+# Reuse the one-bit verification read so the final hash query is charged.
+sed -e '/^import /d' \
+    -e 's/^namespace LatticePost\.QuantumForgery$/namespace Flag/' \
+    -e 's/^end LatticePost\.QuantumForgery$/end Flag/' \
+    -e '/^open Lean.Grind PointMass Classical Hidden ClassicalGame Transform Adaptive$/d' \
+    -e 's/Adaptive\.gate/Coherent.gate/g' \
+    -e 's/Adaptive\.play/Coherent.play/g' \
+    -e 's/Wide\./Sign44./g' \
+    -e 's/,lookup,/,Hidden.lookup,/g' QuantumFlag.lean
 printf '\nend LatticePost.Sign44.Coherent\n'

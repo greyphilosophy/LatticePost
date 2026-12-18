@@ -8,7 +8,9 @@
 
 The [integer reference](reference/README.md#ml-dsa-44) generates a **2,420-byte signature**. Sending its tag takes the packet to **2,421 bytes**. The 413-byte demo uses a 425-byte profile with 12 zero bytes of application padding. OpenSSL checks the entire recovered frame before release.
 
-[Can recovery require more than $2^{128}$ work to forge?](docs/ml-dsa-44.md) This is open. Lean checks the 44-mode codec and exact transfer of the forgery event when a public filter receives ordinary signatures. With no signing calls the transfer also applies to the interval signer. For the interval signer, [Lean now counts adaptive signing transcripts exactly](proofs/Bounded44.lean) in a model with fixed hash tables and fresh uniform mask words. It also bounds the effect of replacing the signer in [classical](proofs/Simulation44.lean) and [quantum-query](proofs/Quantum44.lean) ideal experiments. Both arguments need the full unrounded key relation. The ordinary public key exposes only the rounded part.
+[Can recovery require more than $2^{128}$ work to forge?](docs/ml-dsa-44.md) This remains open. The [conditional comparison](docs/comparison-44.md) now covers adaptive attempts and a fresh signature on an earlier frame. Its ordinary client has the expanded matrix and rounded public column. The inequality still charges two column tests, a digest event and a short-relation event in addition to ordinary verification.
+
+[What happens on success?](docs/implementation-44.md) Lean checks a finite arithmetic attempt, recovery and separate ordinary verification for all 33 profiles. Lean also checks [completion lower bounds](docs/completion.md) for a fixed payload, averaging over fresh expanded setups in both modes. The 425-byte mode 44 profile has a lower bound of 6.216% by 512 attempts, including ideal finite buffers. There is no per-key service guarantee.
 
 ## ML-DSA-65 experiment
 

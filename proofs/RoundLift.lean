@@ -42,14 +42,14 @@ private theorem options (k : High) : span k = 4097 ∨ span k = 4096 ∨ span k 
   split <;> try split
   all_goals omega
 
-private def back (x : F) (v : Coin) : Coin :=
+def back (x : F) (v : Coin) : Coin :=
   let k := bucket x
   ⟨v.val - v.val % span k + (x.val - first k), by
     have h := (cell x (bucket x)).mp rfl
     unfold k
     rcases options (bucket x) with e|e|e <;> rw [e] at h ⊢ <;> omega⟩
 
-private theorem exchange (x : F) (v : Coin) :
+theorem exchange (x : F) (v : Coin) :
     fill (bucket (fill (bucket x) v)) (back x v) = x ∧
       back (fill (bucket x) v) (back x v) = v := by
   rw [bucketFill,Fin.ext_iff,Fin.ext_iff]

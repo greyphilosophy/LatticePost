@@ -1,6 +1,8 @@
 import Challenge44
 import WirePacket
-import Recall44
+import Byte44
+import Domain44
+import PackedLoops
 
 /-! Executable checks on public patterns. The optional files are public fixture packets. -/
 open LatticePost LatticePost.Stream LatticePost.Wire LatticePost.Wide.ForgeryGame
@@ -37,6 +39,32 @@ def testSignature (i : ProfileId) : IO Unit := do
       if (parseSig broken).isSome then throw (IO.userError "Accepted a malformed packet")
     if (submission 4 bytes).isSome then throw (IO.userError "Accepted an unknown tag")
 
+def checkCanonical44 (raw : List Byte) : IO Unit := do
+  let some s := Sign44.parseSig raw
+    | throw (IO.userError "Rejected canonical ML-DSA-44 fields")
+  if Sign44.packSig s != raw then throw (IO.userError "Signature did not round trip")
+
+def testSignature44 (i : ProfileId) : IO Unit := do
+  let payload := data (Codec44.capacity i)
+  let base := Sign44.lower i payload
+  let z : Sign44.Vector := fun j =>
+    base j + if j.val % 2 = 0 then 0 else (Codec44.width i : Int) - 1
+  let hints : Sign44.Hint := fun j => decide (j.val % 13 = 0)
+  let raw := Sign44.packSig (data 32,z,hints)
+  checkCanonical44 raw
+  let some (msg,_) := Recall44.convert (code i,raw)
+    | throw (IO.userError "Could not recover boundary pattern")
+  if msg != Sign44.framed i payload then throw (IO.userError "Recovered a different frame")
+  IO.println s!"signature44 {code i} {hex raw}"
+  IO.println s!"message44 256 {hex (List.ofFn (data 64) ++ [0,0] ++ msg)}"
+  if i.val = 0 then
+    -- Wrong lengths, duplicate index, nonzero padding, decreasing or
+    -- excessive cumulative count, out-of-range response.
+    for broken in [raw.drop 1, raw ++ [0], raw.set 2337 0, raw.set 2415 1,
+        raw.set 2417 0, raw.set 2419 81, raw.set 32 0 |>.set 33 0 |>.set 34 0] do
+      if (Sign44.parseSig broken).isSome then
+        throw (IO.userError "Accepted malformed ML-DSA-44 fields")
+
 /-- Execute the accepted-residue list from Sign44.used and the bounded
     expansion directly on public boundary patterns. -/
 def sampling44 : IO Unit := do
@@ -65,12 +93,51 @@ def sampling44 : IO Unit := do
         | some t => if t.2 then 255 else 1
       IO.println s!"ball44 {n} {hex (1 :: coeffs)}"
 
+/-- Only canonical SHAKE256 commitments select a new 32-byte prefix.
+    The source stays fixed elsewhere and after the prefix. -/
+def checkSource44 (pk req : List Byte) : IO Unit := do
+  let src : Wire.Source := fun _ i => pattern i
+  let table : Sign44.Oracle := fun _ i => Fin.ofNat 256 (101+i.val)
+  let routed := Sign44.Security.supply src table
+  if !Sign44.Security.active (false,req) then throw (IO.userError "Inactive commitment")
+  for n in [0,1,31,32,33,64] do
+    let got := List.ofFn (Stream.first n (routed (false,req)))
+    let expected := (List.range n).map fun j =>
+      if j < 32 then Fin.ofNat 256 (101+j) else pattern j
+    if got != expected then throw (IO.userError "Inconsistent hash prefix")
+  for wrong in [(true,req),(false,req.drop 1),(false,req ++ [0]),
+      (false,req.set 64 44),(false,req.set 831 255),(false,pk),(false,[])] do
+    if Sign44.Security.active wrong || routed wrong 0 != pattern 0 then
+      throw (IO.userError "Noncanonical source address")
+  for i in List.finRange 33 do
+    let bytes := List.ofFn (data 64) ++ [0,0] ++ Sign44.framed i (data (Codec44.capacity i))
+    if Sign44.Security.active (false,bytes) then throw (IO.userError "Frame and commitment overlap")
+
+/-- A two-byte little-endian example exercises shared bytes, the high
+    zero digit, the largest possible input and an out-of-range carry. -/
+def checkLoops : IO Unit := do
+  let all : Bytes 2 := fun _ => 255
+  let (rest,x) := Reference.Radix.encode (k := 10) (by decide) all 6
+  if List.ofFn x != [5,3,5,5,6,0] || List.ofFn rest != [0,0] then
+    throw (IO.userError "Incorrect radix division")
+  if (Reference.Radix.decode 2 x).map List.ofFn != some [255,255] then
+    throw (IO.userError "Incorrect radix reconstruction")
+  let over : PointMass.Tuple 6 10 := fun i => if i.val = 0 then 6 else x i
+  if (Reference.Radix.decode 2 over).isSome then throw (IO.userError "Overflow accepted")
+  let digs : PointMass.Tuple 4 64 := fun i => [43,0,1,42].getD i.val 0
+  let bytes := Reference.Bits.pack (bits := 6) 3 digs
+  for i in List.finRange 4 do
+    if Reference.Bits.field (Reference.Bits.read bytes) (i.val*6) 6 != (digs i).val then
+      throw (IO.userError "Shared byte overwritten")
+
 def main (packets : List String) : IO Unit := do
+  checkLoops
   sampling44
   for path in packets do
     let raw := (← IO.FS.readBinFile path).toList.map UInt8.toFin
     let t :: sig := raw | throw (IO.userError "Empty packet")
     if sig.length = 2420 then
+      checkCanonical44 sig
       let some (msg,original) := Recall44.convert (t,sig)
         | throw (IO.userError "Rejected a verified ML-DSA-44 fixture")
       if original != sig then throw (IO.userError "Signature changed during conversion")
@@ -91,6 +158,12 @@ def main (packets : List String) : IO Unit := do
     let p : Payload := ⟨i,data (capacity i)⟩
     showRole "message" (.message (data 64) p)
     testSignature i
+    testSignature44 i
+  let pk := Sign44.pkBytes (data 32) (fun i => Fin.ofNat 1024 (73*i.val+19))
+  let req := Sign44.inputBytes (data 64,fun i => Fin.ofNat 44 (5*i.val+3))
+  checkSource44 pk req
+  IO.println s!"key44 256 {hex pk}"
+  IO.println s!"challenge44 256 {hex req}"
   for t in List.finRange 256 do
     IO.println s!"tag {t} {((profile t).map capacity).getD 0}"
     IO.println s!"tag44 {t} {((profile t).map Codec44.capacity).getD 0}"

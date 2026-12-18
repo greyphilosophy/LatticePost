@@ -85,6 +85,48 @@ static void codecs(void) {
     assert(profiles == 33 && !lp_bytes(4) && !lp_bytes(0));
 }
 
+/* Evaluate every monomial at each bit-reversed odd root independently
+ * of the butterfly schedule. Also check X^i X^j in Z_q[X]/(X^256+1)
+ * on all pairs. No signer key is used here. */
+static void transform_basis(void) {
+    poly r, basis[N], points, expected;
+    roots(&r);
+    uint64_t power = 1753;
+    for (unsigned j = 0; j < N; ++j) {
+        unsigned pos = 0;
+        for (unsigned bit = 1; bit < N; bit *= 2)
+            pos = 2*pos + ((j & bit) != 0);
+        points.x[pos] = (uint32_t)power;
+        expected.x[pos] = 1;
+        power = power * 1753 % Q * 1753 % Q;
+    }
+    for (unsigned i = 0; i < N; ++i) {
+        poly unit = {{0}};
+        unit.x[i] = 1;
+        basis[i] = unit;
+        ntt(&basis[i], &r);
+        assert(memcmp(basis[i].x, expected.x, sizeof expected.x) == 0);
+        poly back = expected;
+        inverse(&back, &r);
+        assert(memcmp(back.x, unit.x, sizeof unit.x) == 0);
+        for (unsigned j = 0; j < N; ++j)
+            expected.x[j] = (uint32_t)((uint64_t)expected.x[j] * points.x[j] % Q);
+    }
+    for (unsigned i = 0; i < N; ++i) {
+        for (unsigned j = 0; j < N; ++j) {
+            poly got, direct = {{0}};
+            direct.x[(i+j)%N] = i+j < N ? 1 : Q-1;
+            product(&got, &basis[i], &basis[j], &r);
+            assert(memcmp(got.x, direct.x, sizeof direct.x) == 0);
+        }
+    }
+    for (int32_t x = -Q; x < 2*Q; ++x) {
+        uint32_t a = (uint32_t)((x + Q) % Q);
+        assert(reduce(x) == a);
+        assert(center(a) == (int32_t)((a + Q/2) % Q) - Q/2);
+    }
+}
+
 static void challenges(void) {
     uint8_t bytes[CHALLENGE_BYTES];
     poly c, expected, a, b, root;
@@ -298,8 +340,9 @@ int main(int argc, char **argv) {
     }
     assert(argc == 1);
     codecs();
+    transform_basis();
     challenges();
     end_to_end();
-    puts("33 codecs, fixed samplers, key budgets, public verification and failure paths passed.");
+    puts("33 codecs, 256 bases, 65536 products, fixed samplers, key budgets, public verification and failure paths passed.");
     return 0;
 }

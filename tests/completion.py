@@ -1,0 +1,329 @@
+"""Independent integer checks for docs/completion.md. No key generation or timing."""
+from decimal import Decimal, ROUND_FLOOR, localcontext
+from fractions import Fraction
+from itertools import product
+from math import comb, prod
+import csv
+import sys
+import unittest
+
+Q = 8380417
+B = 8192
+PARAMS = {
+    44: (4, 4, 2, 39, 95232, 80, 130993),
+    65: (5, 6, 4, 49, 261888, 55, 524091),
+}
+
+
+def box(tau, cap, integrated=False, base=B):
+    """Count word sums <= cap, or sum of cap+1-sum over that range."""
+    dim = tau + int(integrated)
+    return sum((-1)**j * comb(tau, j) * comb(cap-base*j+dim, dim)
+               for j in range(min(tau, cap//base)+1))
+
+
+def adjustment(tau, gamma, base=B):
+    half = base//2
+    mean = (Fraction(tau, 2)
+            + Fraction(2*box(tau, (half-1)*tau-1, True, base), base**tau))
+    tail = Fraction(2*box(tau, half*tau-gamma, False, base), base**tau)
+    return mean, tail
+
+
+def post_floor(mode, width):
+    cols, rows, eta, tau, gamma, omega, _ = PARAMS[mode]
+    length = 2*(gamma-eta*tau)-1
+    m, rem = divmod(Q, 2*gamma)
+    assert rem == 1
+    n = 256*rows
+    rank_loss = Fraction(256, (2*eta+1)**(2*cols)) + Fraction(256, width**(cols-1))
+    cells = Fraction((Q-1)*m*length, Q*Q)**n
+    mean, tail = adjustment(tau, gamma)
+    return (1-rank_loss)*cells*(1-n*tail-Fraction(n*mean, (omega+1)*length))
+
+
+def rate(mode, half_radix):
+    cols, _, eta, tau, _, _, limit = PARAMS[mode]
+    w = limit//half_radix
+    return Fraction(w, w+2*eta*tau)**(256*cols)
+
+
+def floor(mode, half_radix, attempts):
+    g = rate(mode, half_radix)
+    # Common-gate chord, rational geometric estimate, then the classical
+    # simulation error for a job with no external reads.
+    loss = Fraction(attempts**2, 2**(2280 if mode == 44 else 2301))
+    return Fraction(9, 100)*attempts*g/(1+attempts*g) - loss
+
+
+def geometric_floor(mode, half_radix, n):
+    # Round the failure probability UP after every squaring. This keeps
+    # the lower bound rigorous without raising a 25,000-bit integer to n.
+    if n < 1 or n & (n-1):
+        raise ValueError("power-of-two cap required")
+    unit = 1 << 1024
+    failure = unit - int(unit*rate(mode, half_radix))
+    for _ in range(n.bit_length()-1):
+        failure = (failure*failure + unit-1)//unit
+    correction = 0 if n == 1 else Fraction(n*n, 2**(2280 if mode == 44 else 2301))
+    return Fraction(9*(unit-failure), 100*unit) - correction
+
+
+def finite_floor(mode, half_radix, n):
+    g = rate(mode, half_radix)
+    b, e = (415, 2280) if mode == 44 else (308, 2301)
+    good = max(0, 1-Fraction(n, 2**b))
+    return good*Fraction(9, 100)*n*g/(1+n*g) - Fraction(comb(n, 2), 2**e)
+
+
+def round_lower(value):
+    with localcontext() as ctx:
+        ctx.prec, ctx.rounding = 10, ROUND_FLOOR
+        return format(Decimal(value.numerator)/Decimal(value.denominator), "E")
+
+
+def profile_table():
+    from wide_profiles import RADICES, tag
+    for mode, (cols, _, _, _, _, _, limit) in PARAMS.items():
+        for radix in RADICES:
+            half = radix//2
+            size = ((radix**(256*cols)).bit_length()-1)//8
+            row = [mode, tag(radix), radix, size, limit//half]
+            caps = (1, 512, 131072)
+            values = [geometric_floor(mode, half, n) for n in caps]
+            row.extend(map(round_lower, values))
+            if mode == 44:
+                for n, value in zip(caps, values, strict=True):
+                    # Round (1-2^-416)^n down by Bernoulli's inequality.
+                    kept = (1-Fraction(1, 2**177))*(1-Fraction(n, 2**416))
+                    row.append(round_lower(kept*value))
+            else:
+                row.extend([""]*len(caps))
+            yield row
+
+
+class Completion(unittest.TestCase):
+    def test_variable_challenges(self):
+        # Two keys and two choices of challenge. Keep one key throughout.
+        d, gate = 5, 3
+        for values in product(range(gate+1), repeat=4):
+            probs = [Fraction(x, d) for x in values]
+            avg = min(sum(probs[:2]), sum(probs[2:]))/2
+            for order in product(range(2), repeat=4):
+                actual = sum(1-prod(1-probs[2*c+k] for c in order) for k in range(2))/2
+                g = Fraction(gate, d)
+                self.assertGreaterEqual(actual, avg/g*(1-(1-g)**len(order)))
+
+    def test_shared_expansion(self):
+        # Compare the two views exactly on a noninjective address map.
+        # Count fatal exits as failures. Fresh draws may repeat a seed.
+        addresses = (0, 0, 1, 2)
+        for n in range(1, 5):
+            repeat, diff = 0, 0
+            for slots in product(range(4), repeat=n):
+                repeated = len({addresses[k] for k in slots}) < n
+                repeat += int(repeated)
+                for seeds in product(range(2), repeat=n):
+                    base = {}
+                    real = [base.setdefault(addresses[k], s)
+                            for k, s in zip(slots, seeds, strict=True)]
+                    for table in product((None, 0, 1), repeat=2):
+                        def run(inputs):
+                            for k, v in zip(slots, inputs, strict=True):
+                                if table[v] is None:
+                                    return False
+                                if table[v] == k % 2:
+                                    return True
+                            return False
+                        if run(seeds) != run(real):
+                            diff += 1
+                            self.assertTrue(repeated)
+            self.assertLessEqual(diff, repeat * 2**n * 9)
+            self.assertLessEqual(Fraction(repeat, 4**n), Fraction(comb(n, 2), 2))
+
+    def test_rounded_postcheck_constants(self):
+        for mode, keep, cell, final, mean, bad in (
+                (44, 216, 429, 92, 11799, 1), (65, 307, 315, 96, 13222, 0)):
+            _, rows, eta, tau, gamma, hints, _ = PARAMS[mode]
+            length = 2*(gamma-eta*tau)-1
+            m = (Q-1)//(2*gamma)
+            mass = Fraction((Q-1)*m*length, Q**2)**(256*rows)
+            penalty = 256*rows*(Fraction(bad, 10**11)+Fraction(mean, (hints+1)*length))
+            self.assertGreater(mass*1000, cell)
+            self.assertGreaterEqual((1-penalty)*1000, keep)
+            self.assertGreaterEqual(keep*cell, 1000*final)
+            self.assertGreaterEqual(999*final, 90_000)
+
+    def test_full_table_and_padded_words(self):
+        self.assertEqual(Fraction(2**256, 2**433), Fraction(1, 2**177))
+        # Under a full table each usable draw has one of two offsets.
+        # A fatal draw after the first release must be ignored.
+        for outcomes in product((False, True), repeat=2):
+            for n in range(5):
+                ideal = sum(any(outcomes[x] for x in xs)
+                            for xs in product(range(2), repeat=n))
+                finite = 0
+                for xs in product((0, 0, 1, 1, None), repeat=n):
+                    for x in xs:
+                        if x is None:
+                            break
+                        if outcomes[x]:
+                            finite += 1
+                            break
+                self.assertGreaterEqual(finite*2**n, ideal*4**n)
+
+    def test_shared_table_chord(self):
+        # Check the rational lower bound in a small experiment where a
+        # shared challenge table can make success impossible on some keys.
+        for n in range(1, 6):
+            for mask_count in (2, 4, 8, 512):
+                g = Fraction(1, 2)
+                eligible = mask_count//2
+                # Group tables by the number of successful eligible inputs.
+                actual = sum(comb(eligible, s)*(1-(1-Fraction(s, mask_count))**n)
+                             for s in range(eligible+1)) / 2**eligible
+                if mask_count <= 8:
+                    direct = Fraction()
+                    for bits in product(range(2), repeat=mask_count):
+                        p = Fraction(sum(bits[:eligible]), mask_count)
+                        direct += (1-(1-p)**n)/2**mask_count
+                    self.assertEqual(actual, direct)
+                if n == 1:
+                    self.assertEqual(actual, Fraction(1, 4))
+                bound = Fraction(1, 2)*n*g/(1+n*g) - Fraction(n*n, mask_count)
+                if mask_count == 512:
+                    self.assertGreater(bound, 0)
+                self.assertGreaterEqual(actual, bound)
+
+    def test_conservative_44(self):
+        self.assertEqual(Fraction(2**256, 2**433), Fraction(1, 2**177))
+        for n in (1, 2, 512, 131072, 2**128):
+            # Bernoulli permits a fast lower bound on the retained fraction.
+            mask = 1-Fraction(n, 2**416)
+            expansion = 1-Fraction(1, 2**177)
+            self.assertGreater(mask*expansion, 1-Fraction(1, 2**176))
+            for k in (*range(1, 33), 256):
+                g = rate(44, k)
+                lower = Fraction(9, 100)*g if n == 1 else floor(44, k, n)
+                self.assertGreater(mask*expansion*lower, 0)
+                if n != 1:
+                    self.assertLessEqual(mask*expansion*lower, finite_floor(44, k, n))
+
+    def test_finite_tails(self):
+        for mode, mask, ball, exp in ((44, 416, 433, 415), (65, 309, 321, 308)):
+            self.assertLess(Fraction(1, 2**mask)+Fraction(1, 2**ball), Fraction(1, 2**exp))
+            for k in (*range(1, 33), 256):
+                for n in (1, 512, 131072, 2**104, 2**128):
+                    self.assertGreater(finite_floor(mode, k, n), 0)
+
+    def test_count_negative_and_exact_edges(self):
+        for base in (2, 4, 6):
+            for tau in (1, 2, 3, 4):
+                sums = [sum(xs) for xs in product(range(base), repeat=tau)]
+                for bound in range(-1, tau*base+1):
+                    self.assertEqual(box(tau, bound, False, base), sum(s <= bound for s in sums))
+                    self.assertEqual(box(tau, bound, True, base),
+                                     sum(max(0, bound+1-s) for s in sums))
+
+    def test_every_sign_pattern_small(self):
+        for tau in range(1, 5):
+            words = list(product(range(-1, 3), repeat=tau))
+            for signs in product((-1, 1), repeat=tau):
+                vals = [abs(sum(a*b for a, b in zip(x, signs))) for x in words]
+                for gamma in range(1, 2*tau+2):
+                    mean, tail = adjustment(tau, gamma, 4)
+                    self.assertLessEqual(Fraction(sum(vals), len(words)), mean)
+                    self.assertLessEqual(Fraction(sum(v >= gamma for v in vals), len(words)), tail)
+
+    def test_cyclic_cell_endpoints(self):
+        # Complete toy cycles, including the cell containing the exceptional residue.
+        for m, gamma, beta in ((4, 6, 1), (5, 8, 3), (16, 7, 2), (44, 5, 1)):
+            q = 2*gamma*m + 1
+
+            def high(r):
+                return ((r % q + gamma-1)//(2*gamma)) % m
+
+            def low(r):
+                v = r - high(r)*2*gamma
+                return v-q if v > q//2 else v
+
+            for j in range(m):
+                good = [r for r in range(q) if high(r) == j and abs(low(r)) < gamma-beta]
+                self.assertEqual(len(good), 2*(gamma-beta)-1)
+                for v in range(1-gamma, gamma):
+                    self.assertLessEqual(sum(high(r+v) != j for r in good), abs(v))
+
+    def test_gate_mixture(self):
+        for total in range(1, 8):
+            for gate in range(1, total+1):
+                for s in range(gate+1):
+                    for n in range(1, 8):
+                        p, g = Fraction(s, total), Fraction(gate, total)
+                        self.assertGreaterEqual(1-(1-p)**n, p/g*(1-(1-g)**n))
+                        self.assertGreaterEqual(1-(1-g)**n, n*g/(1+n*g))
+        # Taking a power after first averaging over keys can overpromise.
+        self.assertGreater(1-(1-Fraction(1, 2))**2, Fraction(1, 2))
+
+    def test_profiles(self):
+        for mode, (_, _, eta, tau, gamma, _, limit) in PARAMS.items():
+            self.assertEqual(Q, 1023*B+1)
+            self.assertLess(2*(2*eta)**2, Q)
+            mean, tail = adjustment(tau, gamma)
+            self.assertLess(mean, 11799 if mode == 44 else 13222)
+            self.assertLess(tail, Fraction(1, 10**11))
+            for k in (*range(1, 33), 256):
+                self.assertGreater(post_floor(mode, limit//k), Fraction(9, 100))
+                self.assertGreater(floor(mode, k, 2**104), 0)
+
+    def test_geometric_floor(self):
+        for mode, half, by512 in ((44, 3, 8999), (44, 5, 6216),
+                                  (65, 3, 8999), (65, 8, 1970)):
+            g = rate(mode, half)
+            e = 2280 if mode == 44 else 2301
+            for n in (1, 2, 4, 8):
+                exact = Fraction(9, 100)*(1-(1-g)**n)
+                if n > 1:
+                    exact -= Fraction(n*n, 2**e)
+                self.assertLessEqual(geometric_floor(mode, half, n), exact)
+            for n, minimum in ((512, by512), (131072, 8999)):
+                value = geometric_floor(mode, half, n)
+                self.assertGreater(value, floor(mode, half, n))
+                if mode == 44:
+                    value *= (1-Fraction(n, 2**416))*(1-Fraction(1, 2**177))
+                self.assertGreater(value, Fraction(minimum, 10**5))
+
+    def test_profile_table(self):
+        rows = list(profile_table())
+        self.assertEqual(len(rows), 66)
+        self.assertEqual(len({(r[0], r[1]) for r in rows}), 66)
+        for mode, _, radix, size, _, *bounds in rows:
+            half = radix//2
+            self.assertLessEqual(256**size, radix**(256*PARAMS[mode][0]))
+            self.assertLess(radix**(256*PARAMS[mode][0]), 256**(size+1))
+            for j, n in enumerate((1, 512, 131072)):
+                lower = geometric_floor(mode, half, n)
+                self.assertTrue(0 < Fraction(bounds[j]) <= lower)
+                if mode == 44:
+                    kept = (1-Fraction(1, 2**177))*(1-Fraction(n, 2**416))
+                    self.assertTrue(0 < Fraction(bounds[j+3]) <= kept*lower)
+                else:
+                    self.assertEqual(bounds[j+3], "")
+
+    def test_table(self):
+        for mode, half, first, by512, extended in (
+                (44, 3, 2334, 8369, 8997), (44, 5, 206, 4856, 8970),
+                (65, 3, 5108, 8700, 8998), (65, 8, 43, 1783, 8859)):
+            self.assertGreater(9*rate(mode, half)/100, Fraction(first, 10**6))
+            self.assertGreater(floor(mode, half, 512), Fraction(by512, 10**5))
+            self.assertGreater(floor(mode, half, 131072), Fraction(extended, 10**5))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--csv"]:
+        out = csv.writer(sys.stdout, lineterminator="\n")
+        out.writerow(["mode", "tag", "radix", "payload_bytes", "width",
+                      "ideal_1", "ideal_512", "ideal_131072",
+                      "finite44_1", "finite44_512", "finite44_131072"])
+        out.writerows(profile_table())
+    else:
+        unittest.main()

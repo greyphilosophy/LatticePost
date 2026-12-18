@@ -153,8 +153,9 @@ theorem profileEq (a : Matrix) (sk : Secrets) (f : Expand) (lo : Vector)
 
 /-- Intervals for the actual payload, including the gap at zero. -/
 def lower (i : Wire.ProfileId) (msg : Seeded.Bytes (Codec44.capacity i)) : Vector :=
+  let word := Codec44.digits i msg
   fun j =>
-    let u := ((Codec44.digits i msg j).val : Int) - Wide.halfRadix i
+    let u := ((word j).val : Int) - Wide.halfRadix i
     u * Codec44.width i + if u ≥ 0 then 1 else 0
 
 theorem acceptedRecovery (a : Matrix) (sk : Secrets) (f : Expand)

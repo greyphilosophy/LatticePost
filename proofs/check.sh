@@ -47,7 +47,15 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WireOracle WireGame WireComparison \
     WireResponse Codec44 Recall44 Sign44 Attempt44 Adaptive44 Fixed44 Mask44 Challenge44 Bounded44 \
     Counts44 Rank44 Peak44 Simulation44 QuantumGame44 Quantum44 \
-    WireHint WireSignature WirePacket \
+    WireHint WireSignature WirePacket Wire44 Verify44 Byte44 RetryLaw YieldNumbers WordCounts SignedWords \
+    Binding44 Verdict44 Game44 Client44 Comparison44 Cost44 Finite44 \
+    WordArithmetic MaskScan FinishArithmetic FinishModel Butterfly ForwardNTT InverseNTT \
+    SparseChallenge ChallengeProduct Machine44 FiniteYield CompletionCells CompletionRank ActionLaw Adjustment PostBudget PostUniform UniformCells \
+    CoordinateSwap TwoPivots MatrixPost44 MatrixPost65 RootDigits RootFibers RankLoss \
+    BoxRate44 BoxRate65 GateCounts HonestYield44 HonestYield65 \
+    JobCounts JobRates SharedJob SharedYield44 SharedYield65 JobGeometric Geometric44 Geometric65 WordJobs44 FiniteCompletion44 \
+    Draw44 LiftWords44 WordComparison44 \
+    Domain44 ByteReader44 RadixLoops RadixIndex ReadField PutField PackedLoops ByteComparison44 \
     PublicSupport QuantumTarget QuantumTargetReader WireTarget WireTargetBudget QuantumTargetChecks \
     ResourcePaths ResourceViews IssuedIndex ResourceBudget ResourceSampling \
     ColumnBound GateCone InputQueries \
