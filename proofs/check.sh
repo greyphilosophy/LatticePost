@@ -83,6 +83,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     ExpansionTable ExpansionCount ExpansionBound \
     SetupLaw FiniteTable SetupRates \
     ExpansionTables \
+    UniformBytes SetupPair SetupCompletion44 SetupCompletion65 \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \

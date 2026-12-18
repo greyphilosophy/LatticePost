@@ -53,3 +53,20 @@ probabilities requires uniform input words. The exact conversion to
 four-byte inputs is proved in [InputWords](../proofs/InputWords.lean).
 All results concern the specified mathematical models. Recheck with
 `sh proofs/check.sh`.
+
+## Connecting successful setup to a job
+
+[UniformBytes](../proofs/UniformBytes.lean) changes variables from raw byte
+strings to words. It counts the unused byte for each matrix polynomial
+as a factor of 256. [SetupPair](../proofs/SetupPair.lean) combines the
+independent short and matrix experiments. For any score on the resulting
+key, the total score over all prefix pairs, with zero on failure, times
+the number of ideal keys equals the number of successful prefix pairs
+times the sum of that score over the ideal keys.
+
+[SetupCompletion44](../proofs/SetupCompletion44.lean) and
+[SetupCompletion65](../proofs/SetupCompletion65.lean) apply this identity
+to the same-key ideal-table job counts. A single expansion function must
+use distinct positions for every seed. The bounds retain the existing
+collision allowance and gate estimates. These theorems do not replace
+the hash and key provider by independent tables in an actual deployment.
