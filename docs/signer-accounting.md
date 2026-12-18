@@ -27,3 +27,12 @@ identical byte values. Object validity, the provider, the contents of a
 concrete output buffer, erasure, concurrency and compiler behavior are outside
 the model. Run `sh proofs/check.sh` to check the theorems and `sh reference/check.sh`
 for executable comparisons.
+
+[SignerCount](../proofs/SignerCount.lean) counts all fixed-length tapes
+over a finite alphabet, retaining multiplicities. For a fixed job and
+event function, the number of releases is `wins d s r n`, where `d` is
+the alphabet size, `s` the number of releasing draws and `r` the number
+of retrying draws. The fatal count uses the same formula with the
+fatal count in place of `s`. Exhaustion takes exactly `r^n` tapes.
+The sum is `d^n`, including cap zero. Reading the counts as probabilities
+requires uniform independent draws conditional on the fixed environment.
