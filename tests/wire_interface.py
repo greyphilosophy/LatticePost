@@ -107,6 +107,17 @@ class WireInterface(unittest.TestCase):
         self.assertEqual([(t, len(data), data[0]) for t, data in self.lean["mask44"]],
                          [(tag(k), size, ok) for k in RADICES for size, ok in ((3073, 1), (1, 0))])
 
+    def test_fixed_scans65(self):
+        self.assertEqual(self.lean["mask65"], self.c["mask65"])
+        self.assertEqual([(t, len(data), data[0]) for t, data in self.lean["mask65"]],
+                         [(tag(k), size, ok) for k in RADICES for size, ok in ((3841, 1), (1, 0))])
+        self.assertEqual(self.lean["ball65"], self.c["ball65"])
+        self.assertEqual([data[0] for _, data in self.lean["ball65"]], [1, 0, 1, 1])
+        for _, data in self.lean["ball65"]:
+            if data[0]:
+                self.assertEqual(len(data), 257)
+                self.assertEqual(sum(x != 0 for x in data[1:]), 49)
+
     def test_challenge_expansion44(self):
         self.assertEqual(self.lean["ball44"], self.c44["ball44"])
         self.assertEqual([data[0] for _, data in self.lean["ball44"]], [1, 0, 1, 1])
@@ -131,7 +142,7 @@ class WireInterface(unittest.TestCase):
     def test_primitive_and_suffix(self):
         self.assertEqual(set(self.lean), {"root", "matrix", "short", "ball", "key",
                                           "challenge", "message", "signature", "tag", "recovered",
-                                          "tag44", "recovered44", "mask44", "ball44",
+                                          "tag44", "recovered44", "mask44", "ball44", "mask65", "ball65",
                                           "signature44", "key44", "challenge44", "message44"})
         self.assertEqual(self.lean["root"], [(256, pattern(32)+bytes([6, 5]))])
         self.assertEqual(self.lean["matrix"], [(128, pattern(32)+bytes([j, i]))

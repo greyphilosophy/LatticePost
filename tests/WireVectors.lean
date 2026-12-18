@@ -3,6 +3,7 @@ import WirePacket
 import Byte44
 import Domain44
 import PackedLoops
+import InputWords
 
 /-! Executable checks on public patterns. The optional files are public fixture packets. -/
 open LatticePost LatticePost.Stream LatticePost.Wire LatticePost.Wide.ForgeryGame
@@ -93,6 +94,36 @@ def sampling44 : IO Unit := do
         | some t => if t.2 then 255 else 1
       IO.println s!"ball44 {n} {hex (1 :: coeffs)}"
 
+/-- Check the fixed scans at the last full draw and first short draw.
+    The third challenge case fills its last position on byte 248. -/
+def sampling65 : IO Unit := do
+  for i in List.finRange 33 do
+    let d := Wide.source i
+    let cut := 2^32 / d * d
+    for skips in [45,46] do
+      let buffer : Bytes 5300 := fun j =>
+        let k := j.val/4
+        let n := if k < skips then cut else if k = skips then cut-1
+          else (2654435761*k) % cut
+        Fin.ofNat 256 (n / 256^(j.val%4))
+      let words := Reference.InputWords.read (n := 1325) buffer
+      let result := Reference.ScanArray.sample 1280 45 d (List.ofFn words)
+      let bytes : List Byte := match result with
+        | none => [0]
+        | some xs => 1 :: xs.flatMap fun a =>
+            (List.range 3).map fun k => Fin.ofNat 256 (a / 256^k)
+      IO.println s!"mask65 {code i} {hex bytes}"
+  for n in [0,1,2,3] do
+    let tape : Stream.Tape := fun k =>
+      if k < 8 then 165 else if n = 0 then 0 else if n = 1 then 255 else if n = 2 then
+        (if k < 207 then 255 else Fin.ofNat 256 k) else pattern (k-8)
+    match Reference.BallArray.sample 49 207 tape with
+    | none => IO.println s!"ball65 {n} 00"
+    | some c =>
+      let coeffs : List Byte := (List.finRange 256).map fun j =>
+        if (c j).val = 8380416 then 255 else Fin.ofNat 256 (c j).val
+      IO.println s!"ball65 {n} {hex (1 :: coeffs)}"
+
 /-- Only canonical SHAKE256 commitments select a new 32-byte prefix.
     The source stays fixed elsewhere and after the prefix. -/
 def checkSource44 (pk req : List Byte) : IO Unit := do
@@ -133,6 +164,7 @@ def checkLoops : IO Unit := do
 def main (packets : List String) : IO Unit := do
   checkLoops
   sampling44
+  sampling65
   for path in packets do
     let raw := (← IO.FS.readBinFile path).toList.map UInt8.toFin
     let t :: sig := raw | throw (IO.userError "Empty packet")
