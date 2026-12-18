@@ -13,6 +13,7 @@ assert a < 3*Q ==> (Q & (uint32_t)(0 - (b >> 31))) == (a < Q ? Q : 0);
 requires -Q <= x < 2*Q;
 assigns \nothing;
 ensures \result < Q;
+ensures \result == (x+Q)%Q;
 @20
 requires x < Q;
 assigns \nothing;
@@ -49,6 +50,7 @@ ensures \result == 0 || \result == 1;
 ensures \result == 1 ==> (\forall integer t; 0 <= t < Z ==>
     lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
 ensures \result == 0 ==> (\forall integer j; 0 <= j < SUFFIX ==> out[j] == 0);
+ensures \result == 1 ==> out[SUFFIX-1] <= OMEGA;
 ensures visits[0] == Z && visits[1] == W && visits[2] == W*OMEGA;
 @44
 loop invariant 0 <= i <= SUFFIX;
@@ -63,6 +65,9 @@ loop invariant visits[0] == i;
 loop assigns i, visits[0], bad, out[0 .. Z_BYTES-1];
 loop variant Z-i;
 @52
+loop invariant weight <= i;
+loop invariant bad == 0 ==> weight <= OMEGA;
+loop invariant 0 < i ==> out[Z_BYTES+OMEGA+(i-1)/N] == (uint8_t)weight;
 loop invariant bad == 0 ==> (\forall integer t; 0 <= t < Z ==>
     lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
 loop invariant 0 <= i <= W;
@@ -70,11 +75,23 @@ loop invariant visits[1] == i && visits[2] == i*OMEGA;
 loop assigns i, visits[1 .. 2], bad, weight, out[Z_BYTES .. SUFFIX-1];
 loop variant W-i;
 @62
+assert hint == 0 || hint == 1;
+@62
+assert a == (r[i]+Q)%Q;
+@62
+assert hint == (((((a+v[i]+Q)%Q+GAMMA-1)/ALPHA)%HIGH_DIGITS != hi) ? 1 : 0);
+@62
+loop invariant \forall integer t; j <= t < OMEGA ==>
+    out[Z_BYTES+t] == \at(out[Z_BYTES+t],LoopEntry);
+loop invariant \forall integer t; 0 <= t < j ==>
+    out[Z_BYTES+t] == (uint8_t)(\at(out[Z_BYTES+t],LoopEntry) |
+      (uint8_t)(i & (uint32_t)(0 - (hint & (uint32_t)(weight == t)))));
 loop invariant 0 <= j <= OMEGA;
 loop invariant visits[2] == i*OMEGA+j;
 loop assigns j, visits[2], out[Z_BYTES .. Z_BYTES+OMEGA-1];
 loop variant OMEGA-j;
 @72
+loop invariant ok == 1 ==> out[SUFFIX-1] <= OMEGA;
 loop invariant ok == 0 ==> (\forall integer t; 0 <= t < i ==> out[t] == 0);
 loop invariant ok == 1 ==> (\forall integer t; 0 <= t < SUFFIX ==> out[t] == \at(out[t],LoopEntry));
 loop invariant 0 <= i <= SUFFIX;
