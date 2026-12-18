@@ -13,8 +13,12 @@ GROUPS = {
     "provider": ("frame", "xof", "expand_matrix"),
     "recovery": ("lp_recover",),
     "encode": ("encode",),
+    "transforms": ("roots", "ntt", "inverse"),
+    "products": ("dot", "product"),
     "decode": ("decode",),
     "scans": ("sample", "challenge"),
+    "packing": ("put_field",),
+    "finish": ("finish_trial",),
     "math": ("mul", "center", "subtract_q", "reduce", "high", "residue"),
     "layout": ("radix", "lp_bytes", "width", "field"),
 }
@@ -27,13 +31,22 @@ def check_task(args):
             or task.count(b"(check-sat)") != 1
             or not task.rstrip().endswith(b"(check-sat)")):
         raise ValueError(f"Unexpected Why3 output format in {path}")
-    try:
-        result = subprocess.run(["z3", "-smt2", "-in", "smt.auto_config=false", f"-T:{timeout}"],
-                                input=task, capture_output=True, timeout=timeout + 3)
-    except subprocess.TimeoutExpired:
-        return False
-    path.with_suffix(".log").write_bytes(result.stdout + result.stderr)
-    return result.returncode == 0 and result.stdout.strip() == b"unsat"
+    with path.with_suffix(".log").open("wb") as log:
+        settings = ["smt.auto_config=false", "smt.random_seed=42"]
+        if path.name.startswith("ntt_loop_invariant"):
+            settings.insert(0, "smt.qi.eager_threshold=100")
+        for setting in settings:
+            log.write((setting + "\n").encode())
+            try:
+                result = subprocess.run(["z3", "-smt2", "-in", setting, f"-T:{timeout}"],
+                                        input=task, capture_output=True, timeout=timeout + 3)
+            except subprocess.TimeoutExpired:
+                log.write(b"timeout\n")
+                continue
+            log.write(result.stdout + result.stderr)
+            if result.returncode != 0 or result.stdout.strip() not in {b"timeout", b"unknown"}:
+                return result.returncode == 0 and result.stdout.strip() == b"unsat"
+    return False
 
 
 def verify(out, mode, names, timeout, jobs):
@@ -45,8 +58,9 @@ def verify(out, mode, names, timeout, jobs):
     dest = out / "tasks"
     dest.mkdir()
     report = out / "report.json"
+    flags = " -DLP_WORD_REDUCE" if "subtract_q" in names else ""
     cmd = ["frama-c", "-c11", "-machdep", "x86_64",
-           f"-cpp-extra-args=-I{HERE / 'include'} -DLP_ML_DSA={mode}",
+           f"-cpp-extra-args=-I{HERE / 'include'} -DLP_ML_DSA={mode}{flags}",
            "-wp", "-wp-rte", "-wp-model", "Typed", "-wp-cache", "offline",
            "-wp-cache-dir", str(cache), "-wp-out", str(dest), "-wp-prover", "z3",
            "-wp-fct", ",".join(sorted(names)), "-wp-report-json", str(report),

@@ -1,10 +1,59 @@
 @9
 assigns \nothing;
+ensures a < 3*Q ==> \result == (a < Q ? a : a-Q);
+@12
+assert a < 3*Q ==> b == (a < Q ? 4294967296+a-Q : a-Q);
+@12
+assert a < 3*Q ==> (b >> 31) == (a < Q ? 1 : 0);
+@12
+assert a < 3*Q ==> (uint32_t)(0 - (b >> 31)) == (a < Q ? 4294967295 : 0);
+@12
+assert a < 3*Q ==> (Q & (uint32_t)(0 - (b >> 31))) == (a < Q ? Q : 0);
 @15
 requires -Q <= x < 2*Q;
 assigns \nothing;
+ensures \result < Q;
 @20
 requires x < Q;
 assigns \nothing;
 ensures \result < HIGH_DIGITS;
 ensures \result == ((x+GAMMA-1)/ALPHA)%HIGH_DIGITS;
+@27
+requires i < W;
+requires bits == HIGH_BITS || bits == Z_BITS;
+requires \valid(out + (i*bits/8 .. ((i+1)*bits-1)/8));
+assigns out[i*bits/8 .. ((i+1)*bits-1)/8];
+@39
+requires \valid_read(z+(0 .. Z-1)) && \valid_read(lo+(0 .. Z-1));
+requires \valid_read(r+(0 .. W-1)) && \valid_read(v+(0 .. W-1));
+requires \valid(out+(0 .. SUFFIX-1)) && \valid(visits+(0 .. 2));
+requires \separated(out+(0 .. SUFFIX-1),visits+(0 .. 2),z+(0 .. Z-1),
+                     lo+(0 .. Z-1),r+(0 .. W-1),v+(0 .. W-1));
+requires \forall integer i; 0 <= i < Z ==> -2*Q <= z[i] <= 2*Q && -Q <= lo[i] <= Q;
+requires \forall integer i; 0 <= i < W ==> -Q <= r[i] < 2*Q && -(Q/2) <= v[i] <= Q/2;
+assigns out[0 .. SUFFIX-1], visits[0 .. 2];
+ensures \result == 0 || \result == 1;
+ensures visits[0] == Z && visits[1] == W && visits[2] == W*OMEGA;
+@44
+loop invariant 0 <= i <= SUFFIX;
+loop assigns i, out[0 .. SUFFIX-1];
+loop variant SUFFIX-i;
+@45
+loop invariant 0 <= i <= Z;
+loop invariant visits[0] == i;
+loop assigns i, visits[0], bad, out[0 .. Z_BYTES-1];
+loop variant Z-i;
+@52
+loop invariant 0 <= i <= W;
+loop invariant visits[1] == i && visits[2] == i*OMEGA;
+loop assigns i, visits[1 .. 2], bad, weight, out[Z_BYTES .. SUFFIX-1];
+loop variant W-i;
+@62
+loop invariant 0 <= j <= OMEGA;
+loop invariant visits[2] == i*OMEGA+j;
+loop assigns j, visits[2], out[Z_BYTES .. Z_BYTES+OMEGA-1];
+loop variant OMEGA-j;
+@72
+loop invariant 0 <= i <= SUFFIX;
+loop assigns i, out[0 .. SUFFIX-1];
+loop variant SUFFIX-i;

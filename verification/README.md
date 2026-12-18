@@ -19,7 +19,8 @@ functions, the front end, WP, Why3 and Z3. Each run starts with an empty
 offline proof cache. WP labels externally exported tasks as failed in this
 mode. The runner reconciles every task against the report, strips the single
 Why3 file header and requires Z3 to answer `unsat` on the unchanged SMT-LIB
-body. A missing goal, solver timeout or unknown result fails the run.
+body. An inconclusive solver run may retry the identical formula with another
+Z3 configuration. A missing goal or unresolved result fails the run.
 
 ## Coverage
 
@@ -29,14 +30,22 @@ body. A missing goal, solver timeout or unknown result fails the run.
   span and width assumptions. See also the separate [source correspondence](../docs/source-correspondence.md)
   and exact integer table checks.
 - `math` checks the product, centered representative and high-part formulas
-  on their stated domains. For unsigned subtraction, signed reduction and
-  reciprocal residue it covers only the frame and applicable runtime checks.
-  Separate scalar proofs cover their arithmetic.
+  on their stated domains. It also checks the single subtraction formula
+  below three moduli and the canonical range of signed reduction. For
+  reciprocal residue this group checks the frame only.
 - `scans` checks the sampler and challenge loops, including variants, array
   boundaries, shift counts, frame conditions and Boolean returns. The
   preconditions require valid disjoint buffers and a bounded public sampler
   divisor. These checks do not prove the resulting probability law.
 
+- `transforms` and `products` check bit-reversal, forward and inverse stage
+  bounds, loop variants, the final inverse coefficient range and the two
+  polynomial product wrappers. The stage predicates enumerate each permitted
+  stride. These contracts do not assert transform equivalence.
+- `packing` bounds the bytes touched by each output field. `finish` checks
+  finishing-loop safety under the coefficient ranges in the contract and
+  exactly Z response visits, W residual visits and W times OMEGA hint visits,
+  including when the candidate is rejected.
 - `provider` proves frame layout including the exact label, tag and message,
   XOF wrapper safety, and bounds and variants in matrix expansion. Opaque
   handles, effects on provider state and the XOF content are external.
@@ -54,7 +63,7 @@ body. A missing goal, solver timeout or unknown result fails the run.
 [WordFacts.lean](../proofs/WordFacts.lean) checks the mathematical statements
 in [word_facts.h](include/word_facts.h) separately. WP imports them as ACSL
 axioms. Review of the correspondence between nonnegative ACSL integers and
-Lean naturals, bit operations and shifts is manual. Run `sh proofs/check.sh`
+Lean naturals, signed integer remainders, bit operations and shifts is manual. Run `sh proofs/check.sh`
 as well as the WP check. No solver result proves that correspondence.
 
 This is incremental verification. A passing group establishes its listed

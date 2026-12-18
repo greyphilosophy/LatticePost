@@ -164,3 +164,103 @@ assert digit < k;
 loop invariant 0 <= j <= len;
 loop assigns j, bad;
 loop variant len-j;
+@171
+logic integer revlimit(integer b) =
+    b == 0 ? 1 : b == 1 ? 2 : b == 2 ? 4 : b == 3 ? 8 : b == 4 ? 16 : b == 5 ? 32 : b == 6 ? 64 : b == 7 ? 128 : 256;
+@171
+requires \valid(r);
+assigns *r;
+@173
+loop invariant 0 <= i <= N;
+loop assigns i, x, *r;
+loop variant N-i;
+@175
+loop invariant 0 <= b <= 8;
+loop invariant j < revlimit(b);
+loop assigns b, j;
+loop variant 8-b;
+@181
+predicate forward(integer l, integer m, integer s) =
+    (l == 1 && s%2 == 0 && (m+1)*2 == 256+s) ||
+    (l == 2 && s%4 == 0 && (m+1)*4 == 256+s) ||
+    (l == 4 && s%8 == 0 && (m+1)*8 == 256+s) ||
+    (l == 8 && s%16 == 0 && (m+1)*16 == 256+s) ||
+    (l == 16 && s%32 == 0 && (m+1)*32 == 256+s) ||
+    (l == 32 && s%64 == 0 && (m+1)*64 == 256+s) ||
+    (l == 64 && s%128 == 0 && (m+1)*128 == 256+s) ||
+    (l == 128 && s%256 == 0 && (m+1)*256 == 256+s);
+@181
+requires \valid(p);
+requires \valid_read(r);
+requires \separated(p,r);
+assigns *p;
+@183
+loop invariant len == 0 || forward(len,m,0);
+loop assigns len, m, *p;
+loop variant len;
+@184
+loop invariant 0 <= start <= N;
+loop invariant forward(len,m,start);
+loop assigns start, m, *p;
+loop variant N-start;
+@186
+loop invariant start <= j <= start+len;
+loop assigns j, *p;
+loop variant start+len-j;
+@195
+predicate backward(integer l, integer m, integer s) =
+    (l == 1 && s%2 == 0 && m*2 + s == 512) ||
+    (l == 2 && s%4 == 0 && m*4 + s == 512) ||
+    (l == 4 && s%8 == 0 && m*8 + s == 512) ||
+    (l == 8 && s%16 == 0 && m*16 + s == 512) ||
+    (l == 16 && s%32 == 0 && m*32 + s == 512) ||
+    (l == 32 && s%64 == 0 && m*64 + s == 512) ||
+    (l == 64 && s%128 == 0 && m*128 + s == 512) ||
+    (l == 128 && s%256 == 0 && m*256 + s == 512);
+@195
+requires \valid(p);
+requires \valid_read(r);
+requires \separated(p,r);
+assigns *p;
+ensures \forall integer i; 0 <= i < N ==> p->x[i] < Q;
+@197
+loop invariant len == N || backward(len,m,0);
+loop assigns len, m, *p;
+loop variant N-len;
+@198
+loop invariant 0 <= start <= N;
+loop invariant backward(len,m,start);
+loop assigns start, m, *p;
+loop variant N-start;
+@200
+loop invariant start <= j <= start+len;
+loop assigns j, *p;
+loop variant start+len-j;
+@207
+loop invariant 0 <= j <= N;
+loop invariant \forall integer i; 0 <= i < j ==> p->x[i] < Q;
+loop assigns j, *p;
+loop variant N-j;
+@210
+requires \valid(out) && \valid_read(r);
+requires \valid_read(row+(0 .. L-1)) && \valid_read(y+(0 .. L-1));
+requires \separated(out,row+(0 .. L-1),y+(0 .. L-1),r);
+assigns *out;
+ensures \forall integer i; 0 <= i < N ==> out->x[i] < Q;
+@211
+loop invariant 0 <= i <= N;
+loop assigns i, *out;
+loop variant N-i;
+@213
+loop invariant 0 <= j <= L;
+loop assigns j, sum;
+loop variant L-j;
+@220
+requires \valid(out) && \valid_read(a) && \valid_read(c) && \valid_read(r);
+requires \separated(out,a,c,r);
+assigns *out;
+ensures \forall integer i; 0 <= i < N ==> out->x[i] < Q;
+@221
+loop invariant 0 <= i <= N;
+loop assigns i, *out;
+loop variant N-i;
