@@ -10,6 +10,8 @@ import tempfile
 from annotate import HERE, prepare
 
 GROUPS = {
+    "scans": ("sample", "challenge"),
+    "math": ("mul", "center", "subtract_q", "reduce", "high", "residue"),
     "layout": ("radix", "lp_bytes", "width", "field"),
 }
 
@@ -54,7 +56,7 @@ def verify(out, mode, names, timeout, jobs):
         raise RuntimeError(f"WP coverage differs from {sorted(names)}")
     main = counts["wp:global"]["wp:main"]
     qed = counts["wp:global"].get("qed", {}).get("valid", 0)
-    pending = re.findall(r"^\[wp\] \[Failed\] Goal typed_(\w+)$", run.stdout, re.M)
+    pending = re.findall(r"^\[wp\] \[Failed\] Goal typed_(\w+)(?: \(Stronger\))?$", run.stdout, re.M)
     files = {p.name.split("_Why3_Z3_")[0]: p for p in dest.rglob("*.why")}
     if (set(files) != set(pending) or len(files) != len(pending)
             or main["total"] == 0 or main.get("valid", 0) != qed

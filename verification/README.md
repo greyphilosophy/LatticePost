@@ -8,9 +8,12 @@ per-function JSON, solver input and responses. Each build uses C11, x86-64,
 the WP Typed memory model and the default `-wp-rte` checks.
 
 The sidecars use one-based source line numbers. The overlay checks the existing
-SHA-256 pins, inserts only specification comments in temporary copies, then
-checks that removing those comments reproduces the files exactly. Verification
-headers stand in for the external provider only. Never use these headers for
+SHA-256 pins, adds specification comments and explicit external function bindings
+in temporary copies, then checks that removing these insertions reproduces the
+files exactly. Verification headers stand in for libc and OpenSSL. The three
+typed zero-fill contracts avoid unsafe memory model casts. The complete-array
+and complete-polynomial calls must each prove the exact byte count and
+writable destination. All uses ignore the return value of the memory routine. Never use these headers for
 the executable. Proofs depend on C semantics, the contracts of any called
 functions, the front end, WP, Why3 and Z3. Each run starts with an empty
 offline proof cache. WP labels externally exported tasks as failed in this
@@ -26,6 +29,14 @@ body. A missing goal, solver timeout or unknown result fails the run.
   spans. It does not establish the bit-value postcondition or the caller's
   spans. See also the separate [source correspondence](../docs/source-correspondence.md)
   and exact integer table checks.
+- `math` checks the product, centered representative and high-part formulas
+  on their stated domains. For unsigned subtraction, signed reduction and
+  reciprocal residue it covers only the frame and applicable runtime checks.
+  Separate scalar proofs cover their arithmetic.
+- `scans` checks the sampler and challenge loops, including variants, array
+  boundaries, shift counts, frame conditions and Boolean returns. The
+  preconditions require valid disjoint buffers and a bounded public sampler
+  divisor. These checks do not prove the resulting probability law.
 
 This is incremental verification. A passing group establishes its listed
 contracts and generated safety obligations only. No deployment, hardness or

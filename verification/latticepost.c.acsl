@@ -25,3 +25,53 @@ requires \valid_read(p + (i*bits/8));
 requires bits + ((i*bits)&7) > 8 ==> \valid_read(p + (i*bits/8+1));
 requires bits + ((i*bits)&7) > 16 ==> \valid_read(p + (i*bits/8+2));
 assigns \nothing;
+@162
+assigns \nothing;
+ensures 0 <= \result < Q;
+ensures \result == (a*b)%Q;
+@167
+requires a < Q;
+assigns \nothing;
+ensures -(Q/2) <= \result <= Q/2;
+ensures \result == (a > Q/2 ? a-Q : a);
+@311
+assigns \nothing;
+@317
+requires \valid_read(bytes+(0 .. MASK_BYTES-1));
+requires \valid(out+(0 .. Z-1));
+requires \separated(bytes+(0 .. MASK_BYTES-1),out+(0 .. Z-1));
+requires 1 < s <= 1048576;
+assigns out[0 .. Z-1];
+ensures \result == 0 || \result == 1;
+@322
+loop invariant 0 <= i <= WORDS;
+loop assigns i, skipped, out[0 .. Z-1];
+loop variant WORDS - i;
+@331
+loop invariant first <= j <= WORDS-Z+1;
+loop invariant i < Z+j;
+loop assigns j, out[0 .. Z-1];
+loop variant WORDS-Z+1-j;
+@340
+requires \valid_read(bytes+(0 .. CHALLENGE_BYTES-1));
+requires \valid(c);
+requires \separated(bytes+(0 .. CHALLENGE_BYTES-1),c);
+assigns *c;
+ensures \result == 0 || \result == 1;
+@342
+loop invariant 0 <= k <= 8;
+loop assigns k, signs;
+loop variant 8-k;
+@345
+loop invariant 8 <= b <= CHALLENGE_BYTES;
+loop invariant 0 <= count <= TAU;
+loop assigns b, count, *c;
+loop variant CHALLENGE_BYTES-b;
+@350
+loop invariant 0 <= k <= N;
+loop assigns k, prev;
+loop variant N-k;
+@351
+loop invariant 0 <= k <= N;
+loop assigns k, *c;
+loop variant N-k;

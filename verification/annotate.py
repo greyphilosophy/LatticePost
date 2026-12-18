@@ -22,8 +22,20 @@ def attach(source, sidecar):
         if not 0 <= i < len(lines) or any(s in body for s in ("/*", "*/", "#", "??", "\\\n")):
             raise ValueError(f"Bad proof annotation at {n}")
         blocks.setdefault(i, []).append("/*@ " + body + "\n*/\n")
-    annotated = "".join("".join(blocks.get(i, ())) + line for i, line in enumerate(lines))
-    if re.sub(r"/\*@ .*?\n\*/\n", "", annotated, flags=re.S) != source:
+    directives = {}
+    if lines[34].strip() == "} work;":
+        directives[35] = '#include "memory_model.h"\n'
+        for line, name in [(321, "clear_words"), (343, "clear_poly")]:
+            if not lines[line-1].strip().startswith("memset("):
+                raise ValueError("Expected complete-object memset")
+            for i, callee in ((line-1, name), (line, "clear_bytes")):
+                directives[i] = "#undef memset\n#define memset " + callee + "\n"
+    annotated = "".join(directives.get(i, "") + "".join(blocks.get(i, ())) + line
+                        for i, line in enumerate(lines))
+    stripped = re.sub(r"/\*@ .*?\n\*/\n", "", annotated, flags=re.S)
+    for directive in directives.values():
+        stripped = stripped.replace(directive, "", 1)
+    if stripped != source:
         raise ValueError("Proof overlay changed the C program")
     return annotated
 

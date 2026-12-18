@@ -1,0 +1,10 @@
+@9
+assigns \nothing;
+@15
+requires -Q <= x < 2*Q;
+assigns \nothing;
+@20
+requires x < Q;
+assigns \nothing;
+ensures \result < HIGH_DIGITS;
+ensures \result == ((x+GAMMA-1)/ALPHA)%HIGH_DIGITS;
