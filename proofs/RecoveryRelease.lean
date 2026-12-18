@@ -44,9 +44,12 @@ theorem gateFailure (m : Mode) (msg xs : Buffer) (r : Report)
   intro h
   exact bad.elim (fun f => f h.1) (fun f => f h.2)
 
-def Guarantee (m : Mode) (i : ProfileId) (pk xs : Buffer) (msg : Bytes (capacity m i)) :=
-  (∀ e, (request m e i pk xs).decisions = publicTrace i (layout m).count msg) ∧
-  ∀ e, ready e → e.verify m pk xs (frame m (Wire.code i) (List.ofFn msg)) = 1 →
+structure Guarantee (m : Mode) (i : ProfileId) (pk xs : Buffer) (msg : Bytes (capacity m i)) : Prop where
+  signatureSize : xs.length = (layout m).signatureBytes
+  report : ∀ e, request m e i pk xs = verify m e pk xs
+    (frame m (Wire.code i) (List.ofFn msg)) (List.ofFn msg) (publicTrace i (layout m).count msg)
+  decisions : ∀ e, (request m e i pk xs).decisions = publicTrace i (layout m).count msg
+  issue : ∀ e, ready e → e.verify m pk xs (frame m (Wire.code i) (List.ofFn msg)) = 1 →
     request m e i pk xs = published m i pk xs msg ∧
     gate m (List.ofFn msg) xs (request m e i pk xs) = (1,xs)
 
@@ -54,7 +57,10 @@ theorem guarantee (m : Mode) (i : ProfileId) (pk xs : Buffer)
     (key : pk.length = (layout m).publicBytes) (sig : xs.length = (layout m).signatureBytes)
     (msg : Bytes (capacity m i)) (dec : (decode m i xs).1 = some msg) :
     Guarantee m i pk xs msg := by
-  refine ⟨fun e => beforeReply m e i pk xs key sig msg dec,?_⟩
+  refine ⟨sig,?_,fun e => beforeReply m e i pk xs key sig msg dec,?_⟩
+  · intro e
+    rw [request,validCall _ _ _ _ _ key sig]
+    simp only [candidate,dec,decisionsOfSuccess m i xs msg dec]
   intro e setup reply
   have eq : request m e i pk xs = published m i pk xs msg :=
     (validCall m e i pk xs key sig).trans (publish m i e pk xs msg ⟨dec,setup,reply⟩)
