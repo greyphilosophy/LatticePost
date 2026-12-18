@@ -19,7 +19,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `expand_key` | 4 | 11 | 109 | 165 | 165 |
 | `expand_matrix` | 3 | 8 | 41 | 62 | 62 |
 | `field` | 0 | 3 | 12 | 15 | 15 |
-| `finish_trial` | 5 | 17 | 61 | 156 | 156 |
+| `finish_trial` | 5 | 17 | 61 | 158 | 158 |
 | `frame` | 0 | 1 | 9 | 18 | 18 |
 | `high` | 0 | 0 | 1 | 3 | 3 |
 | `inverse` | 4 | 7 | 34 | 58 | 58 |
@@ -31,7 +31,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `mul` | 0 | 0 | 2 | 3 | 3 |
 | `ntt` | 3 | 5 | 26 | 43 | 43 |
 | `product` | 1 | 3 | 12 | 22 | 22 |
-| `put_field` | 0 | 3 | 14 | 16 | 16 |
+| `put_field` | 0 | 3 | 14 | 19 | 19 |
 | `radix` | 0 | 0 | 9 | 11 | 11 |
 | `reduce` | 0 | 0 | 1 | 7 | 7 |
 | `residue` | 0 | 0 | 5 | 4 | 4 |
@@ -40,7 +40,7 @@ counts measure coverage only. See the [contract scope](README.md) and
 | `subtract_q` | 0 | 0 | 2 | 6 | 6 |
 | `width` | 0 | 0 | 2 | 8 | 8 |
 | `xof` | 0 | 0 | 17 | 28 | 28 |
-| **Total** | 45 | 103 | 975 | 2202 | 2202 |
+| **Total** | 45 | 103 | 975 | 2207 | 2207 |
 
 Mode 44 uses the lp44 prefix on public symbols. This table uses their
 common source names. Each loop's report includes the variant decrease

@@ -95,7 +95,8 @@ def verify(out, mode, names, timeout, jobs, conversions=False):
     report = out / "report.json"
     flags = " -DLP_WORD_REDUCE" if "subtract_q" in names else ""
     if "finish_trial" in names and not conversions:
-        flags += " -DLP_BYTE_MASK"
+        # Use the existing neg_cast fact for signed differences in the response guards.
+        flags += " -DLP_BYTE_MASK -DLP_WORD_REDUCE"
     if "residue" in names or "sample" in names:
         flags += " -DLP_WORD_SAMPLE"
     if "attempt" not in names and not any(n.endswith("_sign") for n in names):

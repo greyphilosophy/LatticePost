@@ -23,6 +23,18 @@ requires i < W;
 requires bits == HIGH_BITS || bits == Z_BITS;
 requires \valid(out + (i*bits/8 .. ((i+1)*bits-1)/8));
 assigns out[i*bits/8 .. ((i+1)*bits-1)/8];
+ensures \let pos = (uint32_t)(i*bits)/8;
+    \let word = (uint32_t)((value & (uint32_t)((uint32_t)(1 << bits)-1)) << ((uint32_t)(i*bits) & 7));
+    out[pos] ==
+    (uint8_t)(\old(out[pos]) | (uint8_t)word);
+ensures \let pos = (uint32_t)(i*bits)/8;
+    \let word = (uint32_t)((value & (uint32_t)((uint32_t)(1 << bits)-1)) << ((uint32_t)(i*bits) & 7));
+    (uint32_t)(((uint32_t)(i*bits)&7)+bits) > 8 ==> out[pos+1] ==
+    (uint8_t)(\old(out[pos+1]) | (uint8_t)(word >> 8));
+ensures \let pos = (uint32_t)(i*bits)/8;
+    \let word = (uint32_t)((value & (uint32_t)((uint32_t)(1 << bits)-1)) << ((uint32_t)(i*bits) & 7));
+    (uint32_t)(((uint32_t)(i*bits)&7)+bits) > 16 ==> out[pos+2] ==
+    (uint8_t)(\old(out[pos+2]) | (uint8_t)(word >> 16));
 @39
 requires 1 <= width <= MAX_Z;
 requires \valid_read(z+(0 .. Z-1)) && \valid_read(lo+(0 .. Z-1));
@@ -40,6 +52,7 @@ ensures \result == 0 ==> (\forall integer j; 0 <= j < SUFFIX ==> out[j] == 0);
 ensures visits[0] == Z && visits[1] == W && visits[2] == W*OMEGA;
 @44
 loop invariant 0 <= i <= SUFFIX;
+loop invariant \forall integer t; 0 <= t < i ==> out[t] == 0;
 loop assigns i, out[0 .. SUFFIX-1];
 loop variant SUFFIX-i;
 @45
