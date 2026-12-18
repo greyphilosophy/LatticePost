@@ -100,6 +100,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     SourceField SourceWords SourceFor \
     SourceStore SourceStep SourceSample \
     WordLaw65 \
+    WordJobs65 FiniteCompletion65 \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
