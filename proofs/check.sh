@@ -125,7 +125,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     RecoverySource RecoveryScan RecoveryDecisions RecoveryLayout \
     RecoveryExec RecoveryLoops RecoveryCall RecoveryProgram RecoveryControl RecoveryVerifier RecoveryRelease RecoveryPath \
     CandidateSource CandidateEncode CandidateFinish CandidateRecovery CandidateGate CandidateTrace \
-    WriterSource WriterStep WriterSequence WriterModes \
+    WriterSource WriterStep WriterSequence WriterArray WriterModes \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
@@ -157,6 +157,7 @@ if "$wire"; then
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/wire_interface.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/recovery_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/candidate_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/writer_path.py
 fi
 if "$audit"; then
     cd ../tests/proof_cost
