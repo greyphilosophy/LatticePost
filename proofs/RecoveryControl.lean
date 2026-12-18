@@ -1,4 +1,5 @@
 import RecoveryProgram
+import RecoveryLoops
 
 /-! Interpret the control tree emitted from the C wrapper. The memory
     interface consists of disjoint live slices and a local frame. The
@@ -62,7 +63,7 @@ def probe (x : Input) (s : State) : Test → Bool × State
     match Wire.profile x.tag with
     | none => (false,s)
     | some i =>
-      let r := decode x.mode i (x.signature.getD [])
+      let r := Loops.decodeAt x.mode i (x.signature.getD [])
       (r.1.isSome,{s with decisions := r.2, body := (r.1.map List.ofFn).getD []})
   | .haveKey => (s.pub,s)
   | .haveContext => (s.ctx,s)
@@ -89,7 +90,7 @@ private theorem valid (m : Mode) (e : Provider) (i : ProfileId) (pk xs : Buffer)
       candidate m i e pk xs := by
   have pos := Nat.ne_of_gt (widths m i).2.2.2
   simp only [execute,program,run,probe,act,Option.isNone_some,Option.getD_some,key,sig,
-    recognizedSize,Wire.profileCode,pos,ne_eq,not_true_eq_false,decide_false,
+    Loops.decodeAtEq,recognizedSize,Wire.profileCode,pos,ne_eq,not_true_eq_false,decide_false,
     Bool.not_true,Bool.false_eq_true,if_false,candidate]
   cases h : (decode m i xs).1 with
   | none => rfl
