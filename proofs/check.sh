@@ -134,6 +134,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     MemorySource MemoryCells MemoryLayout MemoryObjects MemoryWriter MemoryAreas \
     MemoryUpdate MemoryRecovery MemoryPublish \
     MemoryVectors MemoryInstall MemoryHandles MemorySigning MemoryLifetime MemoryReuse \
+    RefineTrace RefineSource RefineField \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
