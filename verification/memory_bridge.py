@@ -94,7 +94,7 @@ def translate(key, body):
     return f"{modifier}def {name}{args} : {ty} :=\n  {expression(rhs, names)}\n"
 
 
-def definitions(text):
+def definitions(text, *, address_only=False):
     result = {}
     for key, body in BLOCK.findall(text):
         # Only the direct integer-array instance. The polymorphic encoding
@@ -103,7 +103,7 @@ def definitions(text):
             continue
         require(key not in result, "Repeated definition " + key)
         result[key] = translate(key, " ".join(body.split()))
-    expected = set(BOUNDS)
+    expected = set() if address_only else set(BOUNDS)
     if "(declare-sort addr 0)" in text:
         expected.update([*ADDRESS, *RECORD])
     if "(declare-fun is_uint8_chunk " in text:
