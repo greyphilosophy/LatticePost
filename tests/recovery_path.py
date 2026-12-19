@@ -108,6 +108,9 @@ class RecoveryPath(unittest.TestCase):
             cmd = [os.environ.get("CC", "cc"), "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                    f"-DLP_ML_DSA={d.level}", "-I", REF, HERE/"recovery_path.c", "-lcrypto",
                    "-o", binary]
+            if os.environ.get("LP_SANITIZE") == "1":
+                cmd[1:1] = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                            "-fno-omit-frame-pointer", "-no-pie"]
             subprocess.run(cmd, check=True)
             plain = records([binary, *paths])
             (root/"latticepost.c").write_text(instrument())

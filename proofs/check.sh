@@ -131,7 +131,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     KeySource KeyDecode KeyCompare KeyVectors KeyRows KeyInstall KeyMatrix KeySetup KeyTrial KeyJudge KeyAccess \
     CallerSource CallerLoop CallerGate CallerRelease CallerFailure CallerTrace CallerIssue \
     LifeSource LifeControl LifeOwn LifeInstall LifeWork LifeSession LifePaired \
-    MemorySource MemoryCells MemoryLayout MemoryObjects MemoryWriter MemoryAreas \
+    MemorySource MemoryCells MemoryLayout MemoryObjects MemoryWriter MemoryAreas MemoryUpdate MemoryRecovery MemoryPublish \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \

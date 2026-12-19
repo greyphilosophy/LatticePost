@@ -12,7 +12,8 @@
 #include <openssl/rand.h>
 #include "latticepost.h"
 
-static unsigned char pk[LP_PUBLIC + 1], sig[LP_SIGNATURE + 1], out[LP_MAX_MESSAGE + 2];
+static unsigned char keys[LP_PUBLIC + 1], signatures[LP_SIGNATURE + 1], outputs[LP_MAX_MESSAGE + 2];
+static unsigned char *pk = keys, *sig = signatures, *out = outputs;
 static unsigned char frame_bytes[64 + LP_MAX_MESSAGE];
 static size_t len, frame_len;
 static unsigned char header[11];
@@ -79,30 +80,56 @@ static void *copy_bytes(void *dst, const void *src, size_t n) {
 #define OPENSSL_cleanse cleanse
 #define memcpy copy_bytes
 #include "latticepost.c"
+/* Copies made by the fixture itself are outside the observed call. */
+#undef memcpy
 
 static void hex_bytes(const unsigned char *p, size_t n) {
     for (size_t j = 0; j < n; ++j) printf("%02x", (unsigned)p[j]);
+}
+
+/* Exercise nonzero offsets within one live object. The two inputs abut
+ * the output exactly. Include a guard at both ends even for empty output. */
+static void adjacent(size_t pn, size_t sn, int expected, int reversed) {
+    unsigned char arena[sizeof keys + sizeof signatures + sizeof outputs + 2];
+    memset(arena, 0xa5, sizeof arena);
+    size_t start = 1 + (reversed ? sn : pn);
+    out = arena + start;
+    pk = reversed ? out + len : arena + 1;
+    sig = reversed ? arena + 1 : out + len;
+    memcpy(pk, keys, pn);
+    memcpy(sig, signatures, sn);
+    nc = nd = frame_len = 0;
+    int status = lp_recover(header[2] == 1 ? NULL : pk, pn, header[1],
+                            header[2] == 2 ? NULL : sig, sn,
+                            header[2] == 3 ? NULL : out, len);
+    assert(status == expected && !memcmp(out, outputs, len));
+    assert(!memcmp(pk, keys, pn) && !memcmp(sig, signatures, sn));
+    assert(arena[0] == 0xa5);
+    for (size_t j = 1 + pn + sn + len; j < sizeof arena; ++j) assert(arena[j] == 0xa5);
+    pk = keys;
+    sig = signatures;
+    out = outputs;
 }
 
 int main(int argc, char **argv) {
     for (int i = 1; i < argc; ++i) {
         FILE *f = fopen(argv[i], "rb");
         assert(f && fread(header, 1, sizeof header, f) == sizeof header);
-        size_t sn = fread(sig, 1, sizeof sig, f);
+        size_t sn = fread(sig, 1, sizeof signatures, f);
         assert(fgetc(f) == EOF && !ferror(f));
         fclose(f);
         nc = nd = frame_len = 0;
         size_t pn = header[7] + 256u*header[8];
         len = header[9] + 256u*header[10];
-        assert(header[0] == LP_ML_DSA && pn <= sizeof pk && len < sizeof out);
-        memset(out, 0xa5, sizeof out);
+        assert(header[0] == LP_ML_DSA && pn <= sizeof keys && len < sizeof outputs);
+        memset(out, 0xa5, sizeof outputs);
         int status = lp_recover(header[2] == 1 ? NULL : pk, pn, header[1],
                                 header[2] == 2 ? NULL : sig, sn,
                                 header[2] == 3 ? NULL : out, len);
         printf("%d|", status);
         if (header[2] == 3) putchar('-');
         else hex_bytes(out, len);
-        for (size_t j = header[2] == 3 ? 0 : len; j < sizeof out; ++j) assert(out[j] == 0xa5);
+        for (size_t j = header[2] == 3 ? 0 : len; j < sizeof outputs; ++j) assert(out[j] == 0xa5);
         putchar('|');
         for (size_t j = 0; j < nc; ++j) {
             putchar(calls[j]);
@@ -111,6 +138,8 @@ int main(int argc, char **argv) {
         putchar('|');
         fwrite(decisions, 1, nd, stdout);
         putchar('\n');
+        adjacent(pn, sn, status, 0);
+        adjacent(pn, sn, status, 1);
     }
     return 0;
 }
