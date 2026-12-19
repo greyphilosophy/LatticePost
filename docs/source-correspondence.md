@@ -13,6 +13,7 @@ python3 tests/source_hints.py
 python3 tests/source_poly.py
 python3 tests/source_key.py
 python3 tests/source_sign.py
+python3 tests/source_lifetime.py
 sh proofs/check.sh --wire
 ```
 
@@ -42,6 +43,7 @@ theorems specify where they represent defined C operations.
 | `decode` | [RecoveryLoops](../proofs/RecoveryLoops.lean) checks the descending scan and in-place byte updates. [RecoveryLayout](../proofs/RecoveryLayout.lean) proves both packet decoder results. |
 | `roots`, `ntt`, `inverse`, `dot`, `product` | [PolySource](../proofs/PolySource.lean) supplies the integer expressions. [PolyTransform](../proofs/PolyTransform.lean) verifies the stages on finite arrays. [PolyAccess](../proofs/PolyAccess.lean) checks the root cache and logical access order. |
 | `expand_matrix`, `expand_key` | [KeySource](../proofs/KeySource.lean) supplies the extracted operations. [KeySetup](../proofs/KeySetup.lean) identifies successful installation and all stored arrays. [KeyAccess](../proofs/KeyAccess.lean) checks the comparison order. |
+| `lp_new`, `lp_free` | [LifeSource](../proofs/LifeSource.lean) records the constructor tree for both builds. [LifeControl](../proofs/LifeControl.lean) and [LifeOwn](../proofs/LifeOwn.lean) check publication and ownership through the [final destructor](../verification/lifetime.md). |
 | `lp_sign` | [CallerSource](../proofs/CallerSource.lean) records the guards. [CallerLoop](../proofs/CallerLoop.lean) and [CallerRelease](../proofs/CallerRelease.lean) relate the two budgets, charged draws and recovery to the [installed key](../verification/keys.md). |
 | `attempt` coefficient loops | [PolyCoefficients](../proofs/PolyCoefficients.lean) calculates the three finishing arrays. [PolyBytes](../proofs/PolyBytes.lean) joins those calculations to the payload, random byte buffer, commitment and finishing operations under the [expanded-input assumptions](../verification/polynomials.md). |
 | `finish_trial` residuals and hint stores | [HintSource](../proofs/HintSource.lean) supplies the decisions and stores. The [finishing proof](../verification/hints.md) covers the status, all suffix bytes, hint readback and ordered output accesses. |

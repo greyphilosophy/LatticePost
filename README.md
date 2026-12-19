@@ -55,6 +55,8 @@ ordered transform accesses. The [key and signing proof](verification/keys.md)
 starts from the expanded key bytes, derives the stored arrays and
 identifies which charged draw produced each released signature. It also
 covers modeled failures during signing and recovery. The
+[ownership proof](verification/lifetime.md) checks constructor exits,
+workspace cleanup between retries and disposal after sequential calls. The
 [trace proof](verification/flow.md) states which public inputs and released
 decisions must agree. Hardware constant time and full C-to-Lean equivalence
 remain open.

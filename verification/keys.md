@@ -111,9 +111,10 @@ as replies. A shortage gives a fatal outcome even though C can continue
 working on scratch arrays before returning. The proof does not identify
 each intermediate memory operation on that path.
 
-The outstanding work includes the concrete constructor and disposal
-paths, allocation and ownership, provider internals, physical erasure,
-compiler preservation and timing on a target machine. These results do
+The [ownership proof](lifetime.md) now checks the constructor and
+destructor control paths and the lifetime of temporary buffers.
+Outstanding work includes concrete allocator and provider internals,
+physical erasure, compiler preservation and timing on a target machine. These results do
 not certify whole-program C correctness or hardware constant time.
 
 Run the [reproduction steps](README.md#reproduce). The wire suite includes

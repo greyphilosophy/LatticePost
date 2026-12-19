@@ -14,6 +14,8 @@ to the existing signing and recovery models.
 The [key and signing proof](keys.md) connects the expanded key bytes
 and installed arrays to the two-budget signing caller, provider failures,
 release conditions and paired recovery histories.
+The [ownership proof](lifetime.md) checks the constructor, temporary
+allocations, workspace cleanup and disposal across sequential calls.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
@@ -39,6 +41,7 @@ python3 tests/source_hints.py
 python3 tests/source_poly.py
 python3 tests/source_key.py
 python3 tests/source_sign.py
+python3 tests/source_lifetime.py
 sh proofs/check.sh --wire
 python3 verification/wp.py --out ../wp-results
 python3 verification/coverage_report.py ../wp-results
@@ -143,7 +146,10 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   the resulting arrays to the signing trial.
   `lifetime` covers key setup and the disposal call. A returned key has the
   requested nonzero budget and its public bytes match the caller's output.
-  Failed creation clears the supplied output. The allocation declarations
+  Failed creation clears the supplied output. Ghost state records signer
+  allocation and the cleanup sites for the pair, raw bytes and signer.
+  The returned signer is separate from the caller output. Matrix and
+  key expansion preserve the public-key bytes. The allocation declarations
   in [allocation_model.h](include/allocation_model.h) take caller references
   solely to state freshness relative to live objects. They assume usable,
   disjoint storage or null. Retirement has no modeled effect on surviving
@@ -166,8 +172,9 @@ solver or another Z3 configuration. A missing goal or unresolved result fails th
   requires a positive charge and verifier reply 1. At release the recovered
   bytes equal the requested message, the observer matches it and the entire
   copied signature equals the candidate passed through recovery.
-  Every non-success return
-  leaves the advertised writable signature range zero. As for key creation,
+  The proof also preserves every public-key byte through retries and
+  checks that the workspace allocation and disposal sites agree on exit.
+  Every non-success return leaves the writable signature range zero. As for key creation,
   there is no general frame postcondition on this public entry point.
 
 ## Assumptions
