@@ -135,7 +135,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     MemoryUpdate MemoryRecovery MemoryPublish \
     MemoryVectors MemoryInstall MemoryHandles MemorySigning MemoryLifetime MemoryReuse \
     RefineTrace RefineSource RefineField \
-    RefinePass RefineScan \
+    RefinePass RefineScan RefineFast \
     RefineDecode \
     RefineFrame RefineControl \
     RefineProvider RefineEntry RefineRecovery RefineReuse \

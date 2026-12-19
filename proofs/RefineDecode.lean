@@ -1,4 +1,4 @@
-import RefineScan
+import RefineFast
 
 /-! Connect the per-field and carry proofs in one shared chunk. Even
     disjoint subranges of the same allocation are permitted here. -/
