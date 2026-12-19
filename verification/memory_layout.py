@@ -68,13 +68,19 @@ def typed_span(text):
     """Read just the one-variable validity implication for one named member."""
     formulas = definitions(text, address_only=True)
     require(ADDRESS.keys() <= formulas.keys(), "Missing probe definitions")
-    for value in formulas.values():
-        require(value in PRELUDE.read_text(), "Changed pointer definitions in probe")
+    source = PRELUDE.read_text()
+    for key in ADDRESS:
+        require(formulas[key] in source, "Changed pointer definitions in probe")
     _, goal = text.split(";; Goal wp_goal\n")
+    return parse_goal(goal)
+
+
+def parse_goal(goal):
+    """Require the whole object and the field to share one table and base."""
     require(goal.rstrip().endswith("(check-sat)"), "Unexpected probe trailer")
     item = parse(goal.rstrip().removesuffix("(check-sat)"))
-    require(len(item) == len(item[1]) == 2 and len(item[1][1]) == 3 and
-            item[0] == "assert" and item[1][0] == "not" and
+    require(len(item) == 2 and item[0] == "assert" and len(item[1]) == 2 and
+            item[1][0] == "not" and len(item[1][1]) == 3 and
             item[1][1][:2] == ["forall", [["t", ["Array", "Int", "Int"]], ["a", "addr"]]],
             "Unexpected probe binders")
     term = item[1][1][2]

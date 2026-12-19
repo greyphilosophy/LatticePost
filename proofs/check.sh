@@ -133,7 +133,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     LifeSource LifeControl LifeOwn LifeInstall LifeWork LifeSession LifePaired \
     MemorySource MemoryCells MemoryLayout MemoryObjects MemoryWriter MemoryAreas \
     MemoryUpdate MemoryRecovery MemoryPublish \
-    MemoryVectors MemoryInstall MemoryHandles MemorySigning MemoryLifetime \
+    MemoryVectors MemoryInstall MemoryHandles MemorySigning MemoryLifetime MemoryReuse \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \

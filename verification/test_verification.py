@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from memory_bridge import parse, translate, definitions
+from memory_layout import parse_goal
 from annotate import HERE, ROOT, attach, prepare
 from wp import check_coverage, check_task
 from coverage_report import review
@@ -46,6 +47,18 @@ class VerificationTests(unittest.TestCase):
             parse("(select (unclosed)")
         with self.assertRaises(ValueError):
             definitions("(declare-sort addr 0)")
+
+    def test_nested_member_uses_cell_offsets(self):
+        goal = """(assert (not (forall ((t (Array Int Int)) (a addr))
+            (=> (<= (region (base a)) 0) (=> (linked t)
+            (=> (valid_rw t a 21483)
+                (valid_rw t (shift (shift a 3655) 5556) 3309))))))) (check-sat)"""
+        self.assertEqual(parse_goal(goal), (21483, 9211, 3309))
+        for bad in (goal.replace("a 3655", "p 3655"), goal.replace("5556", "delta"),
+                    goal.replace("t (shift", "other (shift"), goal.replace("valid_rw", "valid_rd"),
+                    goal.replace("linked t", "linked u"), goal + goal):
+            with self.assertRaises(ValueError):
+                parse_goal(bad)
 
     def test_overlay_rejects_code(self):
         with self.assertRaises(ValueError):
