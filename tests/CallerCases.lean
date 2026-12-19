@@ -1,10 +1,17 @@
-import CallerTrace
+import LifeWork
 
 /-! Replay the caller using a public signature, a scheduled number of
     rejected draws and the specified external outcomes. The arithmetic of
     a draw is tested separately by PolyCases. -/
 open LatticePost LatticePost.Reference.CSource
 open Recovery (Buffer Mode layout capacity zeros)
+
+private def letter : Lifetime.Work.Op → String
+  | .request ok => if ok then "A" else "N"
+  | .draw => "B"
+  | .wipeTrial => "T"
+  | .wipeHash => "H"
+  | .close => "F"
 
 private def check (m : Mode) (pk sig : Buffer) (retries fault : Nat) (reply : Int) :
     IO Unit := do
@@ -26,7 +33,10 @@ private def check (m : Mode) (pk sig : Buffer) (retries fault : Nat) (reply : In
   if r.output != some expected then throw (IO.userError "unexpected output buffer")
   let visits := (List.range r.used).filter fun j =>
     (Caller.step m i msg pk trial (draws j)).report.isSome
-  IO.println s!"{r.status} {r.used} {r.left} {visits.length}"
+  let input := Caller.input m i msg (fault != 1) (fault != 2)
+  let ops := Lifetime.Work.calls m input (Caller.tape m i msg pk trial draws) 0 left cap
+  let history := if ops.isEmpty then "-" else String.join (ops.map letter)
+  IO.println s!"{r.status} {r.used} {r.left} {visits.length} {history}"
 
 def main (args : List String) : IO Unit := do
   let [mode,file] := args | throw (IO.userError "expected mode and public fixture")

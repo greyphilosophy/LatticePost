@@ -21,10 +21,10 @@ class CallerPath(unittest.TestCase):
                             HERE/"reference.c", "-lcrypto", "-o", binary], check=True)
             output = subprocess.check_output([binary, "receipts"])
             fixture.write_bytes(output[:size])
-            rows = [list(map(int, line.split())) for line in output[size:].splitlines()]
+            rows = [line.split() for line in output[size:].decode("ascii").splitlines()]
             expected = [(count, fault, reply) for count in (0, 1, 3) for fault in range(9)
                         for reply in ((1, 0, -1, 2) if fault == 0 else (1,))]
-            self.assertEqual([tuple(row[:3]) for row in rows], expected)
+            self.assertEqual([tuple(map(int, row[:3])) for row in rows], expected)
             controls = "".join(f"{n} {fault} {reply}\n" for n, fault, reply in expected)
             lean = subprocess.check_output(["lean", "-s", "65536", "-DwarningAsError=true",
                                             "--run", HERE/"CallerCases.lean", str(mode), fixture],
@@ -32,7 +32,7 @@ class CallerPath(unittest.TestCase):
             self.assertEqual(len(lean.splitlines()), len(rows))
             for row, line in zip(rows, lean.splitlines()):
                 with self.subTest(mode=mode, schedule=row[:3]):
-                    self.assertEqual(list(map(int, line.split())), row[3:])
+                    self.assertEqual(line.split(), row[3:])
 
     def test_44(self):
         self.compare(44, 1312+2420)

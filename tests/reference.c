@@ -18,10 +18,38 @@ enum failure { NORMAL, ALLOCATION, DIGEST, RANDOM_DRAW, SEED_HASH, STREAM_HASH,
                SHORTAGE, CAP_LIMIT, KEY_LIMIT };
 static enum failure fault;
 
-static void *test_alloc(size_t n, const char *file, int line) {
-    if (public_hit && fault == ALLOCATION) return NULL;
-    return CRYPTO_zalloc(n, file, line);
+static void *workspace;
+static size_t workspace_size;
+static char work_events[48];
+static unsigned event_count;
+static void event(char op) {
+    assert(event_count+1 < sizeof work_events);
+    work_events[event_count++] = op;
+    work_events[event_count] = 0;
 }
+
+static void *test_alloc(size_t n, const char *file, int line) {
+    if (!public_hit) return CRYPTO_zalloc(n, file, line);
+    assert(!workspace && !event_count);
+    workspace_size = n;
+    if (fault != ALLOCATION) {
+        workspace = CRYPTO_zalloc(n, file, line);
+        assert(workspace);
+    }
+    event(workspace ? 'A' : 'N');
+    return workspace;
+}
+
+static void test_drop(void *p, size_t n, const char *file, int line) {
+    if (public_hit) {
+        assert(workspace == p && workspace_size == n && event_count > 0);
+        event('F');
+        workspace = NULL;
+    }
+    CRYPTO_clear_free(p, n, file, line);
+}
+
+static void test_cleanse(void *p, size_t n);
 
 static int test_xof(EVP_MD_CTX *ctx, unsigned char *out, size_t n) {
     if (public_hit) {
@@ -45,6 +73,8 @@ static int rng_mode;
 static unsigned draws;
 static int test_random(unsigned char *p, int n) {
     if (public_hit) {
+        assert(workspace);
+        event('B');
         ++public_draws;
         assert(n > 0 && (size_t)n == public_size && public_draws <= retry_count+1);
         if (public_draws == retry_count+1) {
@@ -60,6 +90,8 @@ static int test_random(unsigned char *p, int n) {
     return RAND_priv_bytes(p, n);
 }
 #define CRYPTO_zalloc test_alloc
+#define CRYPTO_clear_free test_drop
+#define OPENSSL_cleanse test_cleanse
 #define EVP_DigestFinalXOF test_xof
 #define EVP_DigestVerify checked_verify
 #define RAND_priv_bytes test_random
@@ -68,6 +100,23 @@ static int test_random(unsigned char *p, int n) {
 #undef EVP_DigestVerify
 #undef EVP_DigestFinalXOF
 #undef CRYPTO_zalloc
+#undef CRYPTO_clear_free
+#undef OPENSSL_cleanse
+
+static void test_cleanse(void *p, size_t n) {
+    if (public_hit && workspace) {
+        work *w = workspace;
+        assert(workspace_size == sizeof *w);
+        if (p == &w->trial) {
+            assert(n == sizeof w->trial);
+            event('T');
+        } else if (p == w->hash+64) {
+            assert(n == HIGH_BYTES);
+            event('H');
+        }
+    }
+    OPENSSL_cleanse(p, n);
+}
 
 static void zeroes(const uint8_t *buf, size_t len) {
     for (size_t i = 0; i < len; ++i) assert(buf[i] == 0);
@@ -363,12 +412,15 @@ static void publication_gate(int receipts) {
             public_hit = valid;
             public_size = MASK_BYTES;
             reported = j < normal ? answers[j] : 1;
-            public_draws = replies = 0;
+            public_draws = replies = event_count = 0;
+            work_events[0] = 0;
             memset(signature, 0xa5, sizeof signature);
             int status = lp_sign(key, tag, msg, len, cap, signature, sizeof signature);
+            assert(!workspace);
+            if (event_count) assert(workspace_size == sizeof(work) && work_events[event_count-1] == 'F');
             if (receipts) {
-                printf("%u %d %d %d %u %" PRIu64 " %u\n", retry_count, (int)fault, reported,
-                       status, public_draws, key->left, replies);
+                printf("%u %d %d %d %u %" PRIu64 " %u %s\n", retry_count, (int)fault, reported,
+                       status, public_draws, key->left, replies, event_count ? work_events : "-");
             }
             int exhausted = fault == CAP_LIMIT || fault == KEY_LIMIT;
             unsigned charged = fault == ALLOCATION || fault == DIGEST ? 0 :
@@ -383,7 +435,9 @@ static void publication_gate(int receipts) {
             } else {
                 assert(status == LP_ERROR && !key->left);
                 zeroes(signature, LP_SIGNATURE);
+                unsigned before = event_count;
                 assert(lp_sign(key, tag, msg, len, 6, signature, sizeof signature) == LP_EXHAUSTED);
+                assert(before == event_count);
                 assert(public_draws == charged && replies == (unsigned)(fault == NORMAL));
                 zeroes(signature, LP_SIGNATURE);
             }
