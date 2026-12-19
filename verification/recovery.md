@@ -87,6 +87,11 @@ contracts remains external. See the [WP assumptions](README.md#assumptions)
 for the exact buffer, separation and machine conditions. The tests and
 proofs make no claim that a compiled binary performs physical erasure.
 
+The [intermediate memory proof](refinement.md#recovery) follows the
+argument checks, decoder, verification buffers and publication in one
+chunk, including the call inside signing. It derives the output without
+assuming a returned-call postcondition.
+
 ## What an observer learns
 
 [RecoveryDecisions](../proofs/RecoveryDecisions.lean) derives the two sign

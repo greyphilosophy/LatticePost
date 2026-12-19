@@ -7,6 +7,7 @@ OpenSSL headers, Python 3.10 or later and the pinned Lean toolchain.
 python3 tests/source_scalars.py
 python3 tests/source_loops.py
 python3 tests/source_recovery.py
+python3 tests/source_refinement.py
 python3 tests/source_candidate.py
 python3 tests/source_writer.py
 python3 tests/source_hints.py
@@ -29,6 +30,12 @@ The [memory checks](../verification/memory.md) use two additional inputs.
 They extract definitions from the actual WP Typed solver tasks and compare
 typed member ranges with native sizes and offsets. Follow the
 [WP reproduction steps](../verification/README.md#reproduce) for these checks.
+
+[Intermediate memory](../verification/refinement.md) connects the extracted
+field indices and recovery control tree to typed updates. The recovery
+comparison checks ordered byte values, table lookups, bulk operations
+and provider inputs on synthetic public calls. Packing and finishing
+comparisons include reads of the previous contents at shared addresses.
 
 ## What is checked
 

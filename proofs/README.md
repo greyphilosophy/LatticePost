@@ -10,6 +10,7 @@ An axiom report lists foundational dependencies. A theorem can use only standard
 
 | Question | Lean entry points | Scope |
 | --- | --- | --- |
+| What happens at each buffer operation? | [RefineRelation](RefineRelation.lean), [RefineTheorems](RefineTheorems.lean), [RefineFinish](RefineFinish.lean), [RefinePaired](RefinePaired.lean) | [Intermediate memory and remaining work](../verification/refinement.md) |
 | Does a successful call recover and verify? | [VerifiedPrefix44](VerifiedPrefix44.lean), [VerifiedPrefix65](VerifiedPrefix65.lean) | [Expanded keys and same-source verification](../docs/expanded-keys.md) |
 | What does the extracted recovery wrapper accept and reveal? | [RecoveryControl](RecoveryControl.lean), [RecoveryPath](RecoveryPath.lean) | [Acceptance, output and paired observations](../verification/recovery.md) |
 | Can a write change bits in an adjacent field? | [WriterStep](WriterStep.lean), [WriterContract](WriterContract.lean), [WriterModes](WriterModes.lean) | [Shared bytes and readback](../verification/writer.md) |

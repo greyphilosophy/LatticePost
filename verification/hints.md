@@ -83,6 +83,11 @@ single-attempt model from expanded data, a payload, a supplied random
 byte buffer and a common hash source. The raw key and provider boundaries
 remain separate.
 
+The [refinement proof](refinement.md#signing-byte-operations) also relates
+each suffix update to the WP byte chunk. The C comparison records every
+read and write of the suffix, including temporary endpoint counts, before
+checking the result of the final mask.
+
 ## Reproduce
 
 Use the [verification instructions](README.md#reproduce). The source check

@@ -19,6 +19,9 @@ allocations, workspace cleanup and disposal across sequential calls.
 The [memory proof](memory.md) derives selected WP Typed operations from
 the solver input, checks native and logical layouts, and connects memory
 effects to the Lean interpreters for both builds.
+The [refinement proof](refinement.md) derives every prefix of the
+modeled recovery buffer operations, signing field writes and suffix
+updates from individual operation contracts.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
@@ -39,6 +42,7 @@ python3 verification/memory_layout.py
 python3 tests/source_scalars.py
 python3 tests/source_loops.py
 python3 tests/source_recovery.py
+python3 tests/source_refinement.py
 python3 tests/source_candidate.py
 python3 tests/source_writer.py
 python3 tests/source_hints.py

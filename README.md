@@ -59,6 +59,9 @@ covers modeled failures during signing and recovery. The
 workspace cleanup between retries and disposal after sequential calls.
 The [memory proof](verification/memory.md) connects WP's typed cells to
 Lean buffers and checks how the signer reuses its workspace for recovery.
+The [refinement proof](verification/refinement.md) follows intermediate
+buffer states through recovery, both field writers and the signature
+suffix, including rejected candidates.
 The [trace proof](verification/flow.md) states which public inputs and released
 decisions must agree. Hardware constant time and full C-to-Lean equivalence
 remain open.

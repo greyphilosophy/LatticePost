@@ -6,6 +6,12 @@ a checked C effect means for the buffers that the Lean programs read.
 The connection is conditional on the contracts, the translation, and
 agreement about which call and intermediate values each model describes.
 
+The [refinement proof](refinement.md) discharges several of the assumptions
+in the earlier results below. In recovery it derives the verifier input
+and copy source from entry memory. In packing it derives the per-field
+postconditions from individual reads and writes, then follows the hint
+and mask operations to the end of the suffix.
+
 ## Two coordinates for each field
 
 A WP address consists of a block identity and an offset. In this model

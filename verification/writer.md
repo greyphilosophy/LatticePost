@@ -68,6 +68,11 @@ only on width and position. This result concerns source-level byte accesses.
 It makes no claim about instruction timing, hardware leakage, the retry
 schedule or the hash implementation.
 
+The [intermediate memory proof](refinement.md#signing-byte-operations)
+derives the per-field postconditions and the old value of each shared
+byte from a typed chunk. The comparison records every destination load
+and store in both builds.
+
 WP and Lean run separately. The source translation, interpretation of
 pointer and loop operations, ACSL transcription, external contracts and
 [arithmetic assumptions](README.md#assumptions) remain trusted. The caller
