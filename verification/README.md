@@ -16,6 +16,9 @@ and installed arrays to the two-budget signing caller, provider failures,
 release conditions and paired recovery histories.
 The [ownership proof](lifetime.md) checks the constructor, temporary
 allocations, workspace cleanup and disposal across sequential calls.
+The [memory proof](memory.md) derives selected WP Typed operations from
+the solver input, checks native and logical layouts, and connects memory
+effects to the Lean interpreters for both builds.
 The [coverage report](coverage.md) lists both builds by function. The
 [trace argument](flow.md) describes the conditional side-channel result.
 The proofs concern the reference library. Production builds do not include
@@ -32,6 +35,7 @@ The offline runner depends on this version's export and log formats.
 ```sh
 python3 verification/test_verification.py
 python3 verification/flow.py
+python3 verification/memory_layout.py
 python3 tests/source_scalars.py
 python3 tests/source_loops.py
 python3 tests/source_recovery.py
@@ -53,8 +57,9 @@ single property over more paths. It retains the annotated C copies,
 external headers, commands, raw WP reports, solver inputs and transcripts.
 Omitting `--out` uses temporary storage. For a quick partial run use
 `python3 verification/wp.py --group layout --mode 44`. The coverage report
-requires all groups in both modes. Its default action compares the report
-with the tracked table. Use `--write` only to record reviewed changes.
+requires all groups in both modes. It compares the memory definitions
+in the exported tasks with the tracked Lean source and checks the
+coverage table. Use `--write` only to record reviewed changes.
 
 Each build uses C11, x86-64, the WP Typed memory model and the default
 `-wp-rte` checks. The additional `conversions` group selects all functions

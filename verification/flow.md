@@ -126,6 +126,8 @@ publication, even when the provider will decline a candidate. The paired
 job theorem derives matching recovery decisions and comparison behavior
 over charged attempts under matching trial classifications and provider
 outcomes. The [lifetime result](lifetime.md#what-an-observer-can-see) adds the
-constructor branches and workspace cleanup observations. The distribution
+constructor branches and workspace cleanup observations. The
+[memory proof](memory.md) also lifts the ordered byte writes to WP addresses
+for the signature and commitment at a fixed workspace base. The distribution
 of the trial classifications remains open. The
 general source extraction policy stays conservative.

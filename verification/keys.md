@@ -103,9 +103,10 @@ The [key translator](../tests/source_key.py) checks the matrix and
 expansion bodies. The [caller translator](../tests/source_sign.py)
 checks the signing body including cleanup jumps. Both emit selected
 expressions for the Lean interpreters. The [WP contracts](README.md)
-independently check C bounds and selected effects. The translation,
-correspondence of the memory models, and composition with the concrete
-provider still require review. Setup assumes successful XOF calls and
+independently check C bounds and selected effects. The [memory proof](memory.md)
+reloads the final modeled arrays from typed chunks and derives the nested
+recovery call's buffer obligations from the signer and workspace. The
+translation, intermediate stores and concrete provider still require review. Setup assumes successful XOF calls and
 the specified comparison semantics. Signing represents external failures
 as replies. A shortage gives a fatal outcome even though C can continue
 working on scratch arrays before returning. The proof does not identify

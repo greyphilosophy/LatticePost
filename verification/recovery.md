@@ -80,8 +80,10 @@ cannot establish that assumption for arbitrary input.
 
 The C front end, Python translation, interpretation of recognized operations
 and transcription of the loop structure remain trusted. Lean does not prove
-that Clang preserves ISO C semantics. WP and Lean are separate checks. No
-proof imports WP's memory results into Lean. See the [WP assumptions](README.md#assumptions)
+that Clang preserves ISO C semantics. The [memory proof](memory.md)
+now imports selected WP definitions and proves the external byte update
+from the frame and per-byte contracts. The solver evidence for those
+contracts remains external. See the [WP assumptions](README.md#assumptions)
 for the exact buffer, separation and machine conditions. The tests and
 proofs make no claim that a compiled binary performs physical erasure.
 

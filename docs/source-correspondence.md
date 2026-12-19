@@ -25,6 +25,11 @@ the proofs. A new Clang AST format may require changes to the translators.
 If the Clang distribution lacks `stddef.h` the scripts ask `cc` for the
 system compiler's include directory.
 
+The [memory checks](../verification/memory.md) use two additional inputs.
+They extract definitions from the actual WP Typed solver tasks and compare
+typed member ranges with native sizes and offsets. Follow the
+[WP reproduction steps](../verification/README.md#reproduce) for these checks.
+
 ## What is checked
 
 [ScalarSource](../proofs/ScalarSource.lean) records nine functions in each

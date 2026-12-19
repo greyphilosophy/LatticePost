@@ -84,8 +84,10 @@ The [allocator contracts](include/allocation_model.h) assume fresh,
 usable, disjoint storage or null. The ownership model tracks logical
 slots. The C tests check actual pointer identity and sizes on the public
 fixtures. Neither mechanism verifies allocator internals, aliasing in
-arbitrary clients, or physical overwriting of released memory. The mapping
-from Clang expressions and C effects to Lean still requires review.
+arbitrary clients, or physical overwriting of released memory.
+The [memory proof](memory.md) connects the ownership protocol to block extents and permissions, including the loss
+of read access on disposal. The mapping from Clang expressions and C
+effects to Lean still requires review.
 
 ## Reproduction
 
