@@ -4,19 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #ifdef RECORD_WRITES
-#include <stdint.h>
-
-static FILE *records;
-static uint8_t *origin;
-
-static void observed_or(uint8_t *p, uint8_t mask) {
-    size_t pos = (size_t)(p - origin);
-    uint8_t old = *p;
-    *p = (uint8_t)(old | mask);
-    uint8_t pair[] = {1, (uint8_t)pos, (uint8_t)(pos >> 8), old,
-                      2, (uint8_t)pos, (uint8_t)(pos >> 8), *p};
-    if (fwrite(pair, 1, sizeof pair, records) != sizeof pair) perror("writer log");
-}
+#include "byte_records.h"
 #include "observed.h"
 #else
 #include "../reference/checks.h"

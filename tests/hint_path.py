@@ -6,6 +6,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
+from writer_path import instrument as observe_writer
+
 HERE = Path(__file__).resolve().parent
 Q = 8380417
 
@@ -73,6 +75,23 @@ def examples(m):
     yield case("upper reduction endpoint", [1], special=(2*Q-1, 0))
 
 
+def instrument():
+    text = observe_writer()
+    changes = {
+        "out[i] = 0;": "observed_set(out+i, 0);",
+        "out[Z_BYTES+j] |= (uint8_t)(i & (0u - take));":
+            "observed_or(out+Z_BYTES+j, (uint8_t)(i & (0u - take)));",
+        "out[Z_BYTES+OMEGA+i/N] = (uint8_t)weight;":
+            "observed_set(out+Z_BYTES+OMEGA+i/N, (uint8_t)weight);",
+        "out[i] &= (uint8_t)(0u - ok);": "observed_and(out+i, (uint8_t)(0u - ok));",
+    }
+    for site, replacement in changes.items():
+        if text.count(site) != 1:
+            raise ValueError(f"Review suffix operation {site}")
+        text = text.replace(site, replacement)
+    return text
+
+
 class HintPath(unittest.TestCase):
     def check_mode(self, m):
         cases = list(examples(m))
@@ -83,12 +102,29 @@ class HintPath(unittest.TestCase):
                       "-fno-omit-frame-pointer", "-no-pie"]
         with TemporaryDirectory() as tmp:
             binary = Path(tmp) / "hints"
-            subprocess.run([os.environ.get("CC", "cc"), "-std=c11", *flags,
-                            f"-DLP_ML_DSA={m.level}", HERE/"hint_path.c", "-o", binary], check=True)
+            root = Path(tmp)
+            command = [os.environ.get("CC", "cc"), "-std=c11", *flags,
+                       f"-DLP_ML_DSA={m.level}", HERE/"hint_path.c", "-o", binary]
+            subprocess.run(command, check=True)
             c = subprocess.check_output([binary], input=payload)
+            (root/"observed.h").write_text(instrument())
+            subprocess.run(command[:1] + ["-DRECORD_HINTS", "-I", root, "-I",
+                                         HERE.parent/"reference"] + command[1:], check=True)
+            self.assertEqual(subprocess.check_output([binary], input=payload, cwd=root), c)
             lean = subprocess.check_output(["lean", "-s", "65536", "-DwarningAsError=true",
-                                            "--run", HERE/"HintCases.lean", str(m.level)],
-                                           input=payload)
+                                            "--run", HERE/"HintCases.lean", str(m.level),
+                                            root/"lean-hints.bin"], input=payload)
+            # Clear, three read/write pairs per field, a full slot scan
+            # and endpoint per coefficient, then one masking pair per byte.
+            events = 3*m.size + 6*m.count + 256*m.rows*(2*m.cap+1)
+            observed = (root/"hints.bin").read_bytes()
+            model = (root/"lean-hints.bin").read_bytes()
+            self.assertEqual(len(observed), len(cases)*events*4)
+            self.assertEqual(len(observed), len(model))
+            if observed != model:
+                pos = next(j for j, (x, y) in enumerate(zip(observed, model)) if x != y)
+                case, offset = divmod(pos//4, events)
+                self.fail(f"Mode {m.level} {cases[case][0]} differs at suffix event {offset}")
         size = 1+m.size
         self.assertEqual(len(c), len(cases)*size)
         self.assertEqual(len(lean), len(c))
