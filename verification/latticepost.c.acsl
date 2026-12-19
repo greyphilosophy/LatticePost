@@ -148,14 +148,15 @@ ensures \result == 0 || \result == 1;
 @227
 requires \valid(key);
 assigns *key;
+ensures \forall integer t; 0 <= t < LP_PUBLIC ==> key->pk[t] == \old(key->pk[t]);
 ensures \result == 0 || \result == 1;
 @230
 loop invariant 0 <= i <= K;
-loop assigns i, in[32 .. 33], bytes[0 .. 1023], *key;
+loop assigns i, in[32 .. 33], bytes[0 .. 1023], key->a[0 .. K-1][0 .. L-1];
 loop variant K-i;
 @231
 loop invariant 0 <= j <= L;
-loop assigns j, in[32 .. 33], bytes[0 .. 1023], *key;
+loop assigns j, in[32 .. 33], bytes[0 .. 1023], key->a[0 .. K-1][0 .. L-1];
 loop variant L-j;
 @236
 loop invariant \forall integer b; 0 <= b < n ==> key->a[i][j].x[b] < Q;
@@ -384,6 +385,7 @@ requires \valid(key);
 requires \valid_read(raw+(0 .. SK-1));
 requires \separated(key,raw+(0 .. SK-1));
 assigns *key;
+ensures \forall integer t; 0 <= t < LP_PUBLIC ==> key->pk[t] == \old(key->pk[t]);
 ensures \result == 0 || \result == 1;
 @255
 loop invariant bad == 0 || bad == 1;
@@ -426,8 +428,13 @@ assert bad == 0 ==> (int32_t)x - (int32_t)(uint32_t)(8192*top) == low;
 @273
 assert bad == 0 ==> x - 8192*top == low;
 @282
+ghost int requested_key, dropped_key, dropped_pair, dropped_raw;
+@282
 requires key == \null || \valid(key);
-assigns \nothing;
+assigns dropped_key;
+ensures dropped_key == 1;
+@284
+ghost dropped_key = 1;
 @286
 requires pk != \null ==> \valid(pk+(0 .. len-1));
 ensures \result != \null ==> budget > 0 && pk != \null &&
@@ -435,6 +442,19 @@ ensures \result != \null ==> budget > 0 && pk != \null &&
 ensures \result != \null ==> (\forall integer i; 0 <= i < LP_PUBLIC ==> pk[i] == \result->pk[i]);
 ensures \result == \null && pk != \null ==>
     (\forall integer i; 0 <= i < \old(len) ==> pk[i] == 0);
+ensures \result != \null ==> \separated(\result,pk+(0 .. LP_PUBLIC-1));
+ensures requested_key == 1 <==> pk != \null && budget != 0 && \old(len) == LP_PUBLIC;
+ensures dropped_pair == requested_key && dropped_raw == requested_key;
+ensures dropped_key == 1 <==> requested_key == 1 && \result == \null;
+ensures \result != \null ==> requested_key == 1 && dropped_key == 0;
+@287
+ghost requested_key = dropped_key = dropped_pair = dropped_raw = 0;
+@291
+ghost requested_key = 1;
+@299
+ghost dropped_pair = 1;
+@300
+ghost dropped_raw = 1;
 @364
 requires \valid_read(key) && \valid(w) && \separated(key,w);
 requires 1 <= span <= MAX_Z;
@@ -497,6 +517,8 @@ ghost uint64_t charged;
 @404
 ghost int released;
 @404
+ghost int requested_work, dropped_work;
+@404
 requires key != \null ==> \valid(key);
 requires sig != \null ==> \valid(sig+(0 .. sig_len-1));
 requires msg != \null ==> \valid_read(msg+(0 .. len-1));
@@ -512,6 +534,16 @@ ensures charged <= \old(limit);
 ensures key != \null ==> charged <= \old(key->left);
 ensures key != \null && \result != LP_ERROR ==> key->left + charged == \old(key->left);
 ensures \result == LP_ERROR ==> key != \null && key->left == 0;
+ensures requested_work == dropped_work;
+ensures charged > 0 || \result == LP_ERROR ==> dropped_work == 1;
+ensures \result == LP_INVALID ==> requested_work == 0;
+ensures key != \null ==> (\forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \old(key->pk[b]));
+@406
+ghost requested_work = dropped_work = 0;
+@413
+ghost requested_work = 1;
+@448
+ghost dropped_work = 1;
 @406
 ghost charged = 0;
 @406
@@ -521,6 +553,7 @@ loop invariant limit + charged == \at(limit,Pre);
 loop invariant key->left + charged == \at(key->left,Pre);
 loop invariant status == LP_EXHAUSTED;
 loop invariant released == 0;
+loop invariant \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
 loop invariant \forall integer i; 0 <= i < sig_len ==> sig[i] == 0;
 loop assigns limit, charged, key->left, status, w->trial, w->hash[64 .. 63+HIGH_BYTES],
     w->prefix[0 .. len-1], verify_reply, decoded, called, verified_byte,
@@ -564,3 +597,21 @@ assert observe_byte < len ==> msg[observe_byte] == verified_byte;
 assert \forall integer t; 0 <= t < Z ==>
     w->lo[t] <= w->trial.z[t] < w->lo[t]+MAX_Z/(base_of(tag)/2)
     && -MAX_Z <= w->trial.z[t] <= MAX_Z;
+@410
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@416
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@417
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@419
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@427
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@428
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@433
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@435
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
+@444
+assert \forall integer b; 0 <= b < LP_PUBLIC ==> key->pk[b] == \at(key->pk[b],Pre);
