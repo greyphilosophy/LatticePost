@@ -138,7 +138,7 @@ theorem injective {x y : Poly} (h : transform x = transform y) : x = y := by
 
 /-- An injection of a finite space into itself is onto. Otherwise the missing
     element could be added to the image without introducing duplicates. -/
-private theorem onto {X : Type} {n : Nat} (a : Space X n) (f : X → X)
+theorem finiteOnto {X : Type} {n : Nat} (a : Space X n) (f : X → X)
     (hinj : ∀ x y, f x = f y → x = y) (y : X) : ∃ x, f x = y := by
   by_cases present : y ∈ a.xs.map f
   · obtain ⟨x,_,eq⟩ := List.mem_map.mp present
@@ -152,7 +152,7 @@ private theorem onto {X : Type} {n : Nat} (a : Space X n) (f : X → X)
   omega
 
 theorem surjective (y : Poly) : ∃ x, transform x = y :=
-  onto (tuples 256 8380417) transform (fun _ _ => injective) y
+  finiteOnto (tuples 256 8380417) transform (fun _ _ => injective) y
 
 noncomputable def inverse (y : Poly) : Poly := Classical.choose (surjective y)
 

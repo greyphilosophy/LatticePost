@@ -47,7 +47,22 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     WireOracle WireGame WireComparison \
     WireResponse Codec44 Recall44 Sign44 Attempt44 Adaptive44 Fixed44 Mask44 Challenge44 Bounded44 \
     Counts44 Rank44 Peak44 Simulation44 QuantumGame44 Quantum44 \
-    WireHint WireSignature WirePacket \
+    WireHint WireSignature WirePacket Wire44 Verify44 Byte44 RetryLaw YieldNumbers WordCounts SignedWords \
+    Binding44 Verdict44 Game44 Client44 Comparison44 Cost44 Finite44 \
+    WordArithmetic MaskScan FinishArithmetic FinishModel Butterfly ForwardNTT InverseNTT \
+    SparseChallenge ChallengeProduct Machine44 FiniteYield CompletionCells CompletionRank ActionLaw Adjustment PostBudget PostUniform \
+    MagnitudeLower SquareWords \
+    AbsoluteVariance Variance ProductSpread \
+    ReadVariance \
+    Overlap ActionSpread RowVariance \
+    HintNoise JointSpread OneSided \
+    HintTail HintMargin StrongerPost \
+    UniformCells \
+    CoordinateSwap TwoPivots MatrixPost44 MatrixPost65 RootDigits RootFibers RankLoss \
+    BoxRate44 BoxRate65 GateCounts HonestYield44 HonestYield65 \
+    JobCounts JobRates SharedJob SharedYield44 SharedYield65 JobGeometric Geometric44 Geometric65 WordJobs44 FiniteCompletion44 \
+    Draw44 LiftWords44 WordComparison44 \
+    Domain44 ByteReader44 RadixLoops RadixIndex ReadField PutField PackedLoops ByteComparison44 \
     PublicSupport QuantumTarget QuantumTargetReader WireTarget WireTargetBudget QuantumTargetChecks \
     ResourcePaths ResourceViews IssuedIndex ResourceBudget ResourceSampling \
     ColumnBound GateCone InputQueries \
@@ -59,6 +74,77 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     StrongPlayer StrongSecurity \
     BaselineDecision BaselineInputs BaselineRelations \
     BaselineOrdinary BaselineSetup BaselineReady BaselineComparison BaselineMargin \
+    SignerLoop SignerSplit \
+    SignerHistory \
+    SignerCount ScanBits ScanArray \
+    SignBuffer BallWrites BallArray Call44 \
+    Finish65 Machine65 \
+    Packed65 Call65 \
+    InputWords ByteJobs \
+    HintScan HintBytes HintFinish \
+    KeyFields KeyBlocks \
+    KeyRound KeyValidation Import44 \
+    Import65 \
+    SetupBatch MatrixRead MatrixLoad \
+    Initialized SetupRead \
+    ExpansionTable ExpansionCount ExpansionBound \
+    SetupLaw FiniteTable SetupRates \
+    ExpansionTables \
+    UniformBytes SetupPair SetupCompletion44 SetupCompletion65 \
+    SequenceStep SequenceCount \
+    SequenceReports \
+    Survival SurvivalRate \
+    MixedJobs \
+    HeldPlan PlanStudy \
+    SparseChoices SupportVolume \
+    DrawVolume \
+    Ceiling44 \
+    Ceiling65 CapVolume \
+    LargestProfiles \
+    ScalarModel ScalarSource \
+    ScalarProfiles ScalarField ScalarResidue \
+    LoopSource \
+    SourceField SourceWords SourceFor \
+    SourceStore SourceStep SourceSample \
+    WordLaw65 \
+    WordJobs65 FiniteCompletion65 \
+    RetainedTables \
+    FiniteSetup44 FiniteSetup65 \
+    VerifierPrefix \
+    VerifiedPrefix44 \
+    VerifiedPrefix65 \
+    GuardMean GuardMass \
+    GuardTable GuardInput Guard44 Guard65 \
+    GuardGrid GuardEntries GuardNumbers GuardResults44 GuardResults65 \
+    LowerGrid LowerCertificate LowerEntries \
+    LowerNumbers LowerResults44 LowerResults65 \
+    ByteCounts ByteTranscript44 Interval44 Interval65 \
+    SourceFlow FlowSites \
+    WordFacts \
+    CallTraces RetryObservation \
+    RecoverySource RecoveryScan RecoveryDecisions RecoveryLayout \
+    RecoveryExec RecoveryLoops RecoveryCall RecoveryProgram RecoveryControl RecoveryVerifier RecoveryRelease RecoveryPath \
+    CandidateSource CandidateEncode CandidateFinish CandidateRecovery CandidateGate CandidateTrace \
+    WriterSource WriterStep WriterSequence WriterArray WriterModes WriterReadback WriterContract \
+    HintSource HintExpressions HintStores HintProgram HintAccess HintSuffix HintChecks HintOrder HintModes HintArray HintRecovery \
+    PolySource PolyWords PolyRoots PolySchedule PolyStage PolyTransform PolyAccess PolyProducts PolyArrays PolyRows PolyCoefficients PolyFinish PolyCommit PolyAttempt PolyBytes PolyRecovery \
+    KeySource KeyDecode KeyCompare KeyVectors KeyRows KeyInstall KeyMatrix KeySetup KeyTrial KeyJudge KeyAccess \
+    CallerSource CallerLoop CallerGate CallerRelease CallerFailure CallerTrace CallerIssue \
+    LifeSource LifeControl LifeOwn LifeInstall LifeWork LifeSession LifePaired \
+    MemorySource MemoryCells MemoryLayout MemoryObjects MemoryWriter MemoryAreas \
+    MemoryUpdate MemoryRecovery MemoryPublish \
+    MemoryVectors MemoryInstall MemoryHandles MemorySigning MemoryLifetime MemoryReuse \
+    RefineTrace RefineSource RefineField \
+    RefinePass RefineScan RefineFast \
+    RefineDecode \
+    RefineFrame RefineControl \
+    RefineProvider RefineEntry RefineRecovery RefineReuse \
+    RefineWriter RefinePacking RefineClear \
+    RefineRelation RefineTheorems \
+    RefineArray \
+    RefineHints RefineMask RefineResponse RefineFinish \
+    RefinePaired \
+    RefineHintArray RefineFinishArray \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
@@ -88,6 +174,15 @@ done
 # Optional executable comparisons use the clean build above.
 if "$wire"; then
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/wire_interface.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/recovery_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/refine_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/candidate_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/writer_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/hint_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/poly_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/key_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/caller_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/lifetime_path.py
 fi
 if "$audit"; then
     cd ../tests/proof_cost

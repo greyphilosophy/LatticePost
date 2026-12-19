@@ -69,7 +69,7 @@ def recover (data : Bytes 2304) : Option (Bytes (capacity i)) :=
 
 theorem recoverEq (data : Bytes 2304) : recover i data = decodeResponse i (unpack data) := rfl
 
-private theorem digitBound (d h w x : Int) (hw : 0 < w) (lo : 0 ≤ d) (hi : d < 2*h)
+theorem digitBound (d h w x : Int) (hw : 0 < w) (lo : 0 ≤ d) (hi : d < 2*h)
     (ok : let a := (d-h)*w + if d-h ≥ 0 then 1 else 0
           a ≤ x ∧ x < a+w) : -(w*h) ≤ x ∧ x ≤ w*h := by
   have l := Int.mul_le_mul_of_nonneg_left (show -h ≤ d-h by omega) (Int.le_of_lt hw)

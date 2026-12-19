@@ -102,6 +102,15 @@ private theorem sameTuple {n b : Nat} {x y : Tuple n b}
   have same : asList x = asList y := Subtype.ext eq
   simpa only [Stream.tupleList] using congrArg Stream.asTuple same
 
+theorem enoughSwap {n w k d : Nat} (c : Codec w d) (x : Tuple n w) (z : Tuple k d) :
+    enough c k (swapDigits c x z).1 ↔ enough c k x := by
+  unfold enough
+  simp only [swapDigits,listTuple,lengthRead,Seeded.Codec.perm,Seeded.Codec.pattern]
+
+theorem acceptedSwap {n w k d : Nat} (c : Codec w d) (x : Tuple n w) (z z' : Tuple k d)
+    (ok : enough c k x) : (swapDigits c x z).2 = (swapDigits c x z').2 :=
+  sameTuple ((collected c x z ok).trans (collected c x z' ok).symm)
+
 theorem sampleWordsEq (i : Profile) (x : RandomMask) (d : Bundle) :
     sampleWords i x =
       if enough (maskWord i) 1024 x then some ((trade i (x,d)).2 i) else none := by

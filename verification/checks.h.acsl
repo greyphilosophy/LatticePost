@@ -1,0 +1,103 @@
+@9
+assigns \nothing;
+ensures a < 3*Q ==> \result == (a < Q ? a : a-Q);
+@12
+assert a < 3*Q ==> b == (a < Q ? 4294967296+a-Q : a-Q);
+@12
+assert a < 3*Q ==> (b >> 31) == (a < Q ? 1 : 0);
+@12
+assert a < 3*Q ==> (uint32_t)(0 - (b >> 31)) == (a < Q ? 4294967295 : 0);
+@12
+assert a < 3*Q ==> (Q & (uint32_t)(0 - (b >> 31))) == (a < Q ? Q : 0);
+@15
+requires -Q <= x < 2*Q;
+assigns \nothing;
+ensures \result < Q;
+ensures \result == (x+Q)%Q;
+@20
+requires x < Q;
+assigns \nothing;
+ensures \result < HIGH_DIGITS;
+ensures \result == ((x+GAMMA-1)/ALPHA)%HIGH_DIGITS;
+@27
+requires i < W;
+requires bits == HIGH_BITS || bits == Z_BITS;
+requires \valid(out + (i*bits/8 .. ((i+1)*bits-1)/8));
+assigns out[i*bits/8 .. ((i+1)*bits-1)/8];
+ensures \let pos = (uint32_t)(i*bits)/8;
+    \let word = (uint32_t)((value & (uint32_t)((uint32_t)(1 << bits)-1)) << ((uint32_t)(i*bits) & 7));
+    out[pos] ==
+    (uint8_t)(\old(out[pos]) | (uint8_t)word);
+ensures \let pos = (uint32_t)(i*bits)/8;
+    \let word = (uint32_t)((value & (uint32_t)((uint32_t)(1 << bits)-1)) << ((uint32_t)(i*bits) & 7));
+    (uint32_t)(((uint32_t)(i*bits)&7)+bits) > 8 ==> out[pos+1] ==
+    (uint8_t)(\old(out[pos+1]) | (uint8_t)(word >> 8));
+ensures \let pos = (uint32_t)(i*bits)/8;
+    \let word = (uint32_t)((value & (uint32_t)((uint32_t)(1 << bits)-1)) << ((uint32_t)(i*bits) & 7));
+    (uint32_t)(((uint32_t)(i*bits)&7)+bits) > 16 ==> out[pos+2] ==
+    (uint8_t)(\old(out[pos+2]) | (uint8_t)(word >> 16));
+@39
+requires 1 <= width <= MAX_Z;
+requires \valid_read(z+(0 .. Z-1)) && \valid_read(lo+(0 .. Z-1));
+requires \valid_read(r+(0 .. W-1)) && \valid_read(v+(0 .. W-1));
+requires \valid(out+(0 .. SUFFIX-1)) && \valid(visits+(0 .. 2));
+requires \separated(out+(0 .. SUFFIX-1),visits+(0 .. 2),z+(0 .. Z-1),
+                     lo+(0 .. Z-1),r+(0 .. W-1),v+(0 .. W-1));
+requires \forall integer i; 0 <= i < Z ==> -2*Q <= z[i] <= 2*Q && -Q <= lo[i] <= Q;
+requires \forall integer i; 0 <= i < W ==> -Q <= r[i] < 2*Q && -(Q/2) <= v[i] <= Q/2;
+assigns out[0 .. SUFFIX-1], visits[0 .. 2];
+ensures \result == 0 || \result == 1;
+ensures \result == 1 ==> (\forall integer t; 0 <= t < Z ==>
+    lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
+ensures \result == 0 ==> (\forall integer j; 0 <= j < SUFFIX ==> out[j] == 0);
+ensures \result == 1 ==> out[SUFFIX-1] <= OMEGA;
+ensures visits[0] == Z && visits[1] == W && visits[2] == W*OMEGA;
+@44
+loop invariant 0 <= i <= SUFFIX;
+loop invariant \forall integer t; 0 <= t < i ==> out[t] == 0;
+loop assigns i, out[0 .. SUFFIX-1];
+loop variant SUFFIX-i;
+@45
+loop invariant bad == 0 ==> (\forall integer t; 0 <= t < i ==>
+    lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
+loop invariant 0 <= i <= Z;
+loop invariant visits[0] == i;
+loop assigns i, visits[0], bad, out[0 .. Z_BYTES-1];
+loop variant Z-i;
+@52
+loop invariant weight <= i;
+loop invariant bad == 0 ==> weight <= OMEGA;
+loop invariant 0 < i ==> out[Z_BYTES+OMEGA+(i-1)/N] == (uint8_t)weight;
+loop invariant bad == 0 ==> (\forall integer t; 0 <= t < Z ==>
+    lo[t] <= z[t] < lo[t]+width && -MAX_Z <= z[t] <= MAX_Z);
+loop invariant 0 <= i <= W;
+loop invariant visits[1] == i && visits[2] == i*OMEGA;
+loop assigns i, visits[1 .. 2], bad, weight, out[Z_BYTES .. SUFFIX-1];
+loop variant W-i;
+@62
+assert hint == 0 || hint == 1;
+@62
+assert a == (r[i]+Q)%Q;
+@62
+assert hint == (((((a+v[i]+Q)%Q+GAMMA-1)/ALPHA)%HIGH_DIGITS != hi) ? 1 : 0);
+@62
+loop invariant \forall integer t; j <= t < OMEGA ==>
+    out[Z_BYTES+t] == \at(out[Z_BYTES+t],LoopEntry);
+loop invariant \forall integer t; 0 <= t < j ==>
+    out[Z_BYTES+t] == (uint8_t)(\at(out[Z_BYTES+t],LoopEntry) |
+      (uint8_t)(i & (uint32_t)(0 - (hint & (uint32_t)(weight == t)))));
+loop invariant 0 <= j <= OMEGA;
+loop invariant visits[2] == i*OMEGA+j;
+loop assigns j, visits[2], out[Z_BYTES .. Z_BYTES+OMEGA-1];
+loop variant OMEGA-j;
+@72
+loop invariant ok == 1 ==> out[SUFFIX-1] <= OMEGA;
+loop invariant ok == 0 ==> (\forall integer t; 0 <= t < i ==> out[t] == 0);
+loop invariant ok == 1 ==> (\forall integer t; 0 <= t < SUFFIX ==> out[t] == \at(out[t],LoopEntry));
+loop invariant 0 <= i <= SUFFIX;
+loop assigns i, out[0 .. SUFFIX-1];
+loop variant SUFFIX-i;
+@48
+assert bad == 0 ==> lo[i] <= z[i] < lo[i]+width;
+@50
+assert bad == 0 ==> -MAX_Z <= z[i] <= MAX_Z;

@@ -65,7 +65,7 @@ theorem cancel {a b c : F} (ha : a ≠ 0) (h : a*b = a*c) : b = c := by
   have := noZero ha hz
   grind
 
-private def rev : Nat → Nat → Nat
+def rev : Nat → Nat → Nat
   | 0, _ => 0
   | n+1, i => i%2 * 2^n + rev n (i/2)
 
@@ -73,7 +73,7 @@ private theorem revCheck :
     check (fun i => decide (rev 8 i < 256 ∧ rev 8 (rev 8 i) = i)) 8 0 = true := by
   decide +kernel
 
-private theorem rev_ok (i : Index) :
+theorem rev_ok (i : Index) :
     rev 8 i.val < 256 ∧ rev 8 (rev 8 i.val) = i.val :=
   of_decide_eq_true (checked 8 0 revCheck _ (Nat.zero_le _) i.isLt)
 

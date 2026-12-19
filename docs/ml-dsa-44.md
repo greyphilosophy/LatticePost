@@ -1,6 +1,6 @@
 # Can public message recovery exceed a work factor of 2¹²⁸?
 
-**Open for the ML-DSA-44 interval signer.** A public recovery filter can preserve an ordinary forgery bound when it obtains every candidate from the ordinary signer. The C experiment instead chooses its own masks. Lean now checks its modeled signing distribution, including adaptive retries. A forgery bound for the simulated game is still missing.
+**Open for the ML-DSA-44 interval signer.** A public recovery filter can preserve an ordinary forgery bound when it obtains every candidate from the ordinary signer. The C experiment chooses its own masks. Lean checks the modeled signing distribution, honest verification and a [conditional strong comparison](comparison-44.md). The latter has additional terms without numerical security bounds.
 
 ## What would count as success?
 
@@ -80,7 +80,7 @@ Every read used to decide the final verdict must be inside the test. Both bounds
 
 ### What remains for a forgery bound?
 
-An ordinary signing challenger supplies neither the full relation nor permission to program a hash table. To apply an ordinary strong-forgery bound with adaptive signing, we still need a reduction that supplies the simulated view with the allowed resources and preserves the final verification and replay events. Alternatively, one could justify hardness directly in the simulated game. The [existing strong comparison](strong-comparison.md) is parameter-specific.
+[The strong comparison for this mode](comparison-44.md) supplies a private log and an ordinary public client in the expanded experiment. It charges two structured-versus-uniform column tests, a digest event and a short systematic relation. The bound includes the final read and new signatures on previously signed frames. Finite-buffer exhaustion can be handled when it terminates the game. The [byte-query variant](comparison-44.md#finite-public-clients-and-byte-queries) uses finite auxiliary draws and bounds their cost. All five external risks remain unpriced. The [65-mode result](strong-comparison.md) has separate hypotheses and constants.
 
 The proofs model arithmetic and idealized interfaces. They do not establish the distribution of seeded key generation, SHAKE as a random oracle, equivalence of every C operation, OpenSSL self-verification, system errors, timing or memory access. The C and Lean boundary tests compare all 33 widths with 45 and 46 skipped words and four challenge streams, including one that completes on the last byte.
 
@@ -99,7 +99,7 @@ The frame uses the ASCII label `Test only / ML-DSA-44 recovery / v1.0`, a NUL, t
 
 For radix $k$, the payload holds $\lfloor\log_{256}(k^{1024})\rfloor$ whole bytes. Use 1,024 digits, least significant first. For digit $j$ set $u=j-k/2$ and $w=\lfloor130993/(k/2)\rfloor$. Its interval starts at $uw+\mathbf 1_{u\ge 0}$ and spans $w$ integers. Extend both ends by 78 to draw the mask, then reject any response outside the intended interval. The other signing checks still apply.
 
-[Codec44.lean](../proofs/Codec44.lean) checks capacities, field packing and payload recovery for a response inside all prescribed intervals. It does not prove honest ML-DSA verification or unforgeability. The checks below exercise the C and modeled encodings separately.
+[Codec44.lean](../proofs/Codec44.lean) checks capacities, field packing and payload recovery. [The implementation proof](implementation-44.md) connects successful arithmetic attempts to an ordinary verifier using the rounded public column. The [completion bound](completion.md) covers a fixed payload under a fresh expanded setup. With ideal finite buffers, the 425-byte profile has a lower bound of 19.754% by attempt 512. It is an average across setups, so individual keys can perform differently.
 
 ## Measured retries
 

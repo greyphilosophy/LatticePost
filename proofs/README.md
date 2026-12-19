@@ -2,9 +2,36 @@
 
 Run `sh proofs/check.sh` from the repository root with Lean 4.22.0 on your path, or use Elan with the pinned [toolchain](lean-toolchain). Only Lean's standard library is needed. The script treats warnings as errors and prints the axiom dependencies of the named results.
 
-These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The correspondence to the JavaScript and C implementations remains open.
+These proofs model selected steps in the [research draft](../docs/security-proof.md). A theorem about an intermediate experiment applies to that experiment under its hypotheses. The [arithmetic and packing models](../docs/implementation-44.md) cover selected C operations. Whole-program correspondence for C and JavaScript remains open.
 
 An axiom report lists foundational dependencies. A theorem can use only standard foundations and still require unproved hypotheses. For example, [the work comparison](../docs/assumption-coverage.md#what-the-work-theorem-takes-as-input) takes the implementation and hardness bounds as inputs.
+
+## Honest signing and recovery
+
+| Question | Lean entry points | Scope |
+| --- | --- | --- |
+| What happens at each buffer operation? | [RefineRelation](RefineRelation.lean), [RefineTheorems](RefineTheorems.lean), [RefineFinish](RefineFinish.lean), [RefinePaired](RefinePaired.lean) | [Intermediate memory and remaining work](../verification/refinement.md) |
+| Does a successful call recover and verify? | [VerifiedPrefix44](VerifiedPrefix44.lean), [VerifiedPrefix65](VerifiedPrefix65.lean) | [Expanded keys and same-source verification](../docs/expanded-keys.md) |
+| What does the extracted recovery wrapper accept and reveal? | [RecoveryControl](RecoveryControl.lean), [RecoveryPath](RecoveryPath.lean) | [Acceptance, output and paired observations](../verification/recovery.md) |
+| Can a write change bits in an adjacent field? | [WriterStep](WriterStep.lean), [WriterContract](WriterContract.lean), [WriterModes](WriterModes.lean) | [Shared bytes and readback](../verification/writer.md) |
+| What connects random bytes and the transform arithmetic to a candidate? | [PolyBytes](PolyBytes.lean), [PolyRecovery](PolyRecovery.lean), [PolyAccess](PolyAccess.lean) | [Polynomial computations and access order](../verification/polynomials.md) |
+| How do WP cells correspond to C fields and Lean arrays? | [MemorySource](MemorySource.lean), [MemoryObjects](MemoryObjects.lean), [MemoryAreas](MemoryAreas.lean), [MemoryHandles](MemoryHandles.lean) | [Memory and layout](../verification/memory.md) |
+| Which bytes can callers observe on return? | [MemoryRecovery](MemoryRecovery.lean), [MemorySigning](MemorySigning.lean), [MemoryReuse](MemoryReuse.lean) | [Assumptions at each call](../verification/memory.md#what-the-caller-can-rely-on-under-those-assumptions) |
+| Who owns the signer and its temporary buffers? | [LifeControl](LifeControl.lean), [LifeOwn](LifeOwn.lean), [LifeInstall](LifeInstall.lean), [LifeSession](LifeSession.lean) | [Constructor, cleanup and disposal](../verification/lifetime.md) |
+| Which setup and cleanup events agree across calls? | [LifePaired](LifePaired.lean), [LifeWork](LifeWork.lean) | [Conditional control observations](../verification/lifetime.md#what-an-observer-can-see) |
+| What does key expansion install? | [KeySetup](KeySetup.lean), [KeyAccess](KeyAccess.lean), [KeyJudge](KeyJudge.lean) | [Packed key inputs and stored arrays](../verification/keys.md#what-setup-installs) |
+| When does a retrying call issue a signature or retire the key? | [CallerRelease](CallerRelease.lean), [CallerIssue](CallerIssue.lean), [CallerFailure](CallerFailure.lean), [CallerTrace](CallerTrace.lean) | [Two budgets and provider replies](../verification/keys.md#signing-with-two-budgets) |
+| Does finishing produce the exact signature suffix? | [HintModes](HintModes.lean), [HintRecovery](HintRecovery.lean), [HintAccess](HintAccess.lean) | [Hint generation, packing and clearing](../verification/hints.md) |
+| What if a signing candidate never gets issued? | [CandidateRecovery](CandidateRecovery.lean), [CandidateGate](CandidateGate.lean), [CandidateTrace](CandidateTrace.lean) | [Pre-verification recovery and refusal](../verification/candidates.md) |
+| Are charges and releases tracked across calls? | [SequenceReports](SequenceReports.lean), [PlanStudy](PlanStudy.lean) | [Budget and lifetime assumptions](../docs/signer-accounting.md) |
+| What is checked against C? | [ScalarField](ScalarField.lean), [SourceField](SourceField.lean), [SourceSample](SourceSample.lean) | [Source checks and trust boundary](../docs/source-correspondence.md) |
+| Can finite buffers run short? | [ExpansionBound](ExpansionBound.lean), [RetainedTables](RetainedTables.lean), [SetupRates](SetupRates.lean) | [Uniform finite sampling](../docs/finite-shortages.md) |
+| How often does a fixed payload finish? | [Interval44](Interval44.lean), [Interval65](Interval65.lean) | [Both endpoints on one byte population](../docs/completion.md#what-the-profile-table-certifies) and [why the variance matters](../docs/completion-variance.md) |
+| How does setup affect completion? | [FiniteSetup44](FiniteSetup44.lean), [FiniteSetup65](FiniteSetup65.lean), [LargestProfiles](LargestProfiles.lean) | [Averaged lower bounds](../docs/completion.md) and [largest-payload upper bounds](../docs/largest-profiles.md) |
+
+Use `sh proofs/check.sh --wire` for the Lean build plus executable
+comparisons. Run the [Python source checks](../docs/source-correspondence.md) separately to compare
+the generated Lean definitions with both C configurations.
 
 ## Hardness and proof costs
 
@@ -14,7 +41,7 @@ The normal build checks the [conditional certificate cutoff](Hardness/Tape.lean)
 
 ## ML-DSA-44 scope
 
-[The 44 analysis](../docs/ml-dsa-44.md) explains the experiments and their limits. The two main conclusions use the **full** $t=A s_1+s_2$. The ordinary public key supplies its rounded part $t_1$. Neither conclusion supplies a bound on forgery probability.
+[The 44 analysis](../docs/ml-dsa-44.md) distinguishes signing simulation, which uses the full $t=As_1+s_2$, from the [conditional comparison](../docs/comparison-44.md), whose ordinary client receives $A$ and the rounded column. Numerical hardness remains open.
 
 | Where to start | Result |
 | --- | --- |
@@ -31,8 +58,11 @@ The last two rows assume a uniform expanded matrix, an independent uniform chall
 3. [Mask44](Mask44.lean) connects independent 32-bit words to the uniform offsets and bounds exhaustion. [Challenge44](Challenge44.lean) models the 248 index bytes after the signs. `boundedExpansion` in Bounded44 supplies this partial expansion to the exact transcript theorem.
 4. [Counts44](Counts44.lean), [Rank44](Rank44.lean) and [Peak44](Peak44.lean) bound the mean of the largest commitment probability over all 33 widths. The matrix and mask projection arguments use four rows and four columns. The narrowest source has 667 possible offsets per coefficient.
 5. [quantum44.sh](quantum44.sh) emits `QuantumGame44.lean` in the temporary build directory. It uses the shared proof bodies from QuantumPotential through QuantumSimulation with the Sign44 types, oracle space, transitions and exponent 2280. Lean elaborates and checks the result before compiling Quantum44. To inspect the generated source, run `(cd proofs && sh quantum44.sh)` from the repository root.
+6. [Wire44](Wire44.lean), [Verify44](Verify44.lean) and [Byte44](Byte44.lean) connect a successful finite attempt to the ordinary verifier. [Machine44](Machine44.lean) and [PackedLoops](PackedLoops.lean) prove the verdict in the [arithmetic and packing models](../docs/implementation-44.md). The wire tests include canonical packets for all profiles, malformed inputs, and the verified fixtures.
+7. [Binding44](Binding44.lean) and [Verdict44](Verdict44.lean) prove the strong event split. [Game44](Game44.lean) and [Client44](Client44.lean) include the final verification read and implement the simulated view with a private log. [Comparison44](Comparison44.lean) uses the exact uniform lift. [Finite44](Finite44.lean) adds fatal termination and [Cost44](Cost44.lean) checks path budgets. [WordComparison44](WordComparison44.lean) adds finite auxiliary coins. [ByteComparison44](ByteComparison44.lean) handles byte queries and raw submissions. Run `python3 tests/comparison44.py` for independent arithmetic and small examples.
+8. [SharedYield44](SharedYield44.lean) and [SharedYield65](SharedYield65.lean) prove first-attempt and capped [completion lower bounds](../docs/completion.md) over expanded setups. [Geometric44](Geometric44.lean) and [Geometric65](Geometric65.lean) preserve the full geometric term. [FiniteCompletion44](FiniteCompletion44.lean) and [FiniteCompletion65](FiniteCompletion65.lean) include finite mask and challenge buffers in both modes. Run `python3 tests/completion.py` for independent calculations.
 
-The earlier [Recall44](Recall44.lean) strong-forgery transfer covers no signing calls or a public filter over ordinary replies. Its signing-history premise is still separate. The `--wire` checks compare C with the 44-mode accepted-residue list and challenge expansion on boundary inputs as well as the recovery codec on public fixtures.
+The earlier [Recall44](Recall44.lean) strong-forgery transfer covers no signing calls or a public filter over ordinary replies. Its signing-history premise is separate from the interval signer's new comparison.
 
 The remaining sections concern ML-DSA-65. Their bounds do not transfer by changing constants.
 

@@ -291,6 +291,35 @@ theorem highStable (r : Int) (e : Shift 78)
   simp only [lowPart, high_eq, rounded] at *
   rcases carry with h|h|h <;> split at guardLo <;> split at guardHi <;> split <;> omega
 
+/-- FIPS 204 Algorithm 40 at ML-DSA-44 parameters, with a Boolean hint. -/
+def useHint (h : Bool) (x : Int) : Int :=
+  if h then
+    if lowPart x > 0 then (high x + 1) % 44 else (high x - 1) % 44
+  else high x
+
+private theorem cyclicUp (x : Int) :
+    (high x + 1) % 44 = if high x = 43 then 0 else high x + 1 := by
+  unfold high
+  split <;> omega
+
+private theorem cyclicDown (x : Int) :
+    (high x - 1) % 44 = if high x = 0 then 43 else high x - 1 := by
+  unfold high
+  split <;> omega
+
+set_option maxHeartbeats 2000000 in
+theorem hintCorrect (x u : Int) (hu : -95232 < u ∧ u < 95232) :
+    useHint (decide (high x ≠ high (x + u))) x = high (x + u) := by
+  by_cases h : high x = high (x + u)
+  · simp [useHint, h]
+  simp only [useHint, decide_eq_true h, if_true, cyclicUp, cyclicDown]
+  have carry := wrap x u hu
+  simp only [lowPart, high_eq, rounded] at h ⊢
+  rcases carry with hc|hc|hc <;> split at h <;> split at h <;>
+    (repeat' first | omega | split)
+
+#print axioms hintCorrect
+
 def encode (v : Image) : Digits :=
   fun j => ⟨(high (v j)).toNat, by unfold high; omega⟩
 
