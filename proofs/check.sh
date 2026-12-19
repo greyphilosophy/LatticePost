@@ -130,7 +130,7 @@ for module in LatticePost SixCodec Counts GateLimit OverlapLimit PointMass Space
     PolySource PolyWords PolyRoots PolySchedule PolyStage PolyTransform PolyAccess PolyProducts PolyArrays PolyRows PolyCoefficients PolyFinish PolyCommit PolyAttempt PolyBytes PolyRecovery \
     KeySource KeyDecode KeyCompare KeyVectors KeyRows KeyInstall KeyMatrix KeySetup KeyTrial KeyJudge KeyAccess \
     CallerSource CallerLoop CallerGate CallerRelease CallerFailure CallerTrace CallerIssue \
-    LifeSource LifeControl LifeOwn LifeInstall LifeWork LifeSession \
+    LifeSource LifeControl LifeOwn LifeInstall LifeWork LifeSession LifePaired \
     Hardness/PaidBlocks Hardness/FiniteGap Hardness/Board Hardness/Claim \
     Hardness/Bridge Hardness/Compact Hardness/Control Hardness/Count \
     Hardness/Budget Hardness/Marginal Hardness/Publication Hardness/Genuine \
