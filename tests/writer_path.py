@@ -20,16 +20,47 @@ def expected(test, length, base, size, bits):
     return buf
 
 
+def instrument():
+    text = (HERE.parent / "reference" / "checks.h").read_text()
+    for i, expr in enumerate(("x", "(x >> 8)", "(x >> 16)")):
+        site = f"out[{i}] |= (uint8_t){expr};"
+        if text.count(site) != 1:
+            raise ValueError(f"Review OR assignment {i}")
+        text = text.replace(site, f"observed_or(out+{i}, (uint8_t){expr});")
+    return text
+
+
 class WriterPath(unittest.TestCase):
     def check_mode(self, mode, signature, seed, size, bits, high):
         with TemporaryDirectory() as tmp:
             binary = Path(tmp) / "writer"
-            subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-Wall", "-Wextra",
-                            "-Werror", "-O2", "-Wconversion", "-Wsign-conversion",
-                            f"-DLP_ML_DSA={mode}", HERE/"writer_path.c", "-o", binary], check=True)
+            root = Path(tmp)
+            command = [os.environ.get("CC", "cc"), "-std=c11", "-Wall", "-Wextra",
+                       "-Werror", "-O2", "-Wconversion", "-Wsign-conversion",
+                       f"-DLP_ML_DSA={mode}", HERE/"writer_path.c", "-o", binary]
+            if os.environ.get("LP_SANITIZE") == "1":
+                command[1:1] = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                                "-fno-omit-frame-pointer", "-no-pie"]
+            subprocess.run(command, check=True)
             c = subprocess.check_output([binary])
+            (root/"observed.h").write_text(instrument())
+            subprocess.run(command[:1] + ["-DRECORD_WRITES", "-I", root, "-I",
+                                         HERE.parent/"reference"] + command[1:], check=True)
+            self.assertEqual(subprocess.check_output([binary], cwd=root), c)
             lean = subprocess.check_output(["lean", "-s", "65536", "-DwarningAsError=true",
-                                            "--run", HERE/"WriterCases.lean", str(mode)])
+                                            "--run", HERE/"WriterCases.lean", str(mode),
+                                            root/"lean-writer.bin"])
+            observed = (root/"writer.bin").read_bytes()
+            events = (root/"lean-writer.bin").read_bytes()
+            # Each OR assignment gives one 4-byte load and one 4-byte store record.
+            # Two of every four six-bit fields cross a byte boundary. Four-bit fields
+            # each fit in a single byte. Both commitment layouts need 1536 pairs.
+            pairs = 3 * (size * 8 // bits) + 1536
+            self.assertEqual(len(observed), 4 * pairs * 8)
+            self.assertEqual(len(events), len(observed))
+            if events != observed:
+                first = next(j for j, (x, y) in enumerate(zip(events, observed)) if x != y)
+                self.fail(f"Mode {mode} packing event {first // 4} differs")
         self.assertEqual(len(c), 4*(signature+840))
         self.assertEqual(len(c), len(lean))
         pos = 0
