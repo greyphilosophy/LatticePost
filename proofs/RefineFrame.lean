@@ -19,7 +19,7 @@ def total (m : Mode) := (layout m).head + maximum m
 
 def header (m : Mode) (t : Byte) (h : Sites) : Log :=
   let n := (layout m).label.length
-  [.copy h.st h.lab n,.store (shift h.st n) t]
+  [.copy h.st h.lab n,.store (shift h.st n) t,lookup m t]
 
 def prepare (m : Mode) (i : ProfileId) (h : Sites) (xs : Buffer) : Log :=
   header m (Wire.code i) h ++ decodeOps m i h.sig (shift h.st (layout m).head) xs
@@ -79,7 +79,7 @@ theorem headerSafe (tag : Byte) (u : Chunk) (w : Workspace t m h)
     rw [← (labelLengths m).1,splitRead,next.preserve (adjacent _ _ _)]
     exact congr (congrArg List.append (readWrite a h.st (layout m).label)) (readWrite start _ [tag])
   simp only [header,Safe,Event.allowed,replay,List.foldl_cons,List.foldl_nil,Event.apply,label]
-  exact ⟨⟨⟨live,w.label,prefixRange w.labSep (by omega)⟩,tagLive,trivial⟩,
+  exact ⟨⟨⟨live,w.label,prefixRange w.labSep (by omega)⟩,tagLive,lookupAllowed m tag t last,trivial⟩,
     transFrame (prefixFrame first (by omega)) (subFrame next bound),out⟩
 
 theorem prepareSafe (i : ProfileId) (typed : is_uint8_chunk a) (clean : is_uint8_chunk u)

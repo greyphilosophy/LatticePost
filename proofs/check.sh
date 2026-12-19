@@ -169,6 +169,7 @@ done
 if "$wire"; then
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/wire_interface.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/recovery_path.py
+    PYTHONDONTWRITEBYTECODE=1 python3 ../tests/refine_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/candidate_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/writer_path.py
     PYTHONDONTWRITEBYTECODE=1 python3 ../tests/hint_path.py

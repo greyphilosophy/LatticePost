@@ -9,6 +9,7 @@ from hashlib import sha256
 from defensive_invariants import PINS
 from source_loops import Loops, match
 import source_recovery as wrapper
+import source_scalars as scalars
 from source_scalars import ROOT, ast, children, kind, require
 
 TARGET = ROOT / "proofs" / "RefineSource.lean"
@@ -58,6 +59,7 @@ def sites(unit, mode):
 def generate(clang):
     for name, pin in PINS.items():
         require(sha256((ROOT / "reference" / name).read_bytes()).hexdigest() == pin, name)
+    require(scalars.generate(clang) == scalars.TARGET.read_text(), "Stale scalar tables")
     left, small = sites(ast(clang, 44), 44)
     right, large = sites(ast(clang, 65), 65)
     require(left == right, "Different recovery sites")

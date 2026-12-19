@@ -123,9 +123,18 @@ int main(int argc, char **argv) {
         len = header[9] + 256u*header[10];
         assert(header[0] == LP_ML_DSA && pn <= sizeof keys && len < sizeof outputs);
         memset(out, 0xa5, sizeof outputs);
+#ifdef RECORD_MEMORY
+        assert(argc == 2);
+        log_file = fopen("events.bin", "wb");
+        assert(log_file);
+#endif
         int status = lp_recover(header[2] == 1 ? NULL : pk, pn, header[1],
                                 header[2] == 2 ? NULL : sig, sn,
                                 header[2] == 3 ? NULL : out, len);
+#ifdef RECORD_MEMORY
+        assert(!ferror(log_file) && fclose(log_file) == 0);
+        log_file = NULL;
+#endif
         printf("%d|", status);
         if (header[2] == 3) putchar('-');
         else hex_bytes(out, len);

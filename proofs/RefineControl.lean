@@ -29,10 +29,11 @@ def effects (x : Input) (h : Sites) (s : State) : Action → Log
   | _ => []
 
 def checking (x : Input) (h : Sites) : Test → Log
+  | .length => [lookup x.mode x.tag]
   | .decode =>
     match Wire.profile x.tag with
     | none => []
-    | some i => decodeOps x.mode i h.sig (shift h.st (layout x.mode).head) (x.signature.getD [])
+    | some i => lookup x.mode x.tag :: decodeOps x.mode i h.sig (shift h.st (layout x.mode).head) (x.signature.getD [])
   | _ => []
 
 def record (x : Input) (h : Sites) : Code → State → Log
@@ -53,7 +54,7 @@ theorem eventsValid (m : Mode) (e : Provider) (h : Sites) (i : ProfileId) (pk xs
     (key : pk.length = (layout m).publicBytes)
     (sig : xs.length = (layout m).signatureBytes) :
     events m e h (Wire.code i) (some pk) (some xs) true (capacity m i) =
-      .fill h.dst (capacity m i) :: (prepare m i h xs ++
+      .fill h.dst (capacity m i) :: lookup m (Wire.code i) :: (prepare m i h xs ++
         tailOps m h (capacity m i) (Recovery.candidate m i e pk xs)) := by
   have pos := Nat.ne_of_gt (widths m i).2.2.2
   simp only [events,program,record,probe,act,effects,checking,Option.isNone_some,
@@ -72,17 +73,20 @@ theorem eventsValid (m : Mode) (e : Provider) (h : Sites) (i : ProfileId) (pk xs
       Recovery.frame,List.cons_append,List.nil_append,fr,decide_eq_true_eq]
     cases e.key <;> cases e.context <;> simp only [Bool.and_self,Bool.false_and,
       Bool.and_false,Bool.false_eq_true,if_false,if_true]
-    all_goals first | rfl | (by_cases hInit : e.init = 1 <;> by_cases hAccept : e.verify m pk xs ((layout m).label ++ Wire.code i :: List.ofFn a) = 1 <;> simp [hInit,hAccept] <;> rfl)
+    all_goals first | rfl | (
+      by_cases hInit : e.init = 1 <;>
+        by_cases hAccept : e.verify m pk xs ((layout m).label ++ Wire.code i :: List.ofFn a) = 1 <;>
+        simp [hInit,hAccept] <;> rfl)
 
 def entry (m : Mode) (e : Provider) (h : Sites) (tag : Byte) (pk xs : Option Buffer)
     (len : Nat) : Log :=
   match pk,xs with
   | some key,some sig =>
     if key.length ≠ (layout m).publicBytes ∨ sig.length ≠ (layout m).signatureBytes ∨
-        len = 0 ∨ len ≠ size m tag.val then []
-    else match Wire.profile tag with
+        len = 0 then []
+    else lookup m tag :: (if len ≠ size m tag.val then [] else match Wire.profile tag with
       | none => []
-      | some i => prepare m i h sig ++ tailOps m h len (Recovery.candidate m i e key sig)
+      | some i => prepare m i h sig ++ tailOps m h len (Recovery.candidate m i e key sig))
   | _,_ => []
 
 theorem eventsEq (m : Mode) (e : Provider) (h : Sites) (t : Byte) (pk xs : Option Buffer)

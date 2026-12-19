@@ -24,7 +24,7 @@ theorem candidateSafe (e : Provider) (i : ProfileId) (pk sig : Buffer)
     (w : Inputs t a m h (capacity m i) pk sig) :
     let n := capacity m i
     let r := Recovery.candidate m i e pk sig
-    let ops := .fill h.dst n :: (prepare m i h sig ++ tailOps m h n r)
+    let ops := .fill h.dst n :: lookup m (Wire.code i) :: (prepare m i h sig ++ tailOps m h n r)
     Safe t u a ops ∧
       Frame (write a h.dst (r.output.getD [])) (replay u a ops) h.st (total m) := by
   let n := capacity m i
@@ -57,7 +57,7 @@ theorem candidateSafe (e : Provider) (i : ProfileId) (pk sig : Buffer)
     have hh := unique (writeTyped startTyped _ _) final
     unfold n at len
     rwa [← len,readWrite] at hh
-  refine ⟨⟨w.dst,safeAppend.mpr ⟨safe,ok⟩⟩,?_⟩
+  refine ⟨⟨w.dst,lookupAllowed _ _ _ _,safeAppend.mpr ⟨safe,ok⟩⟩,?_⟩
   change Frame (write a h.dst (r.output.getD []))
     (replay u start (init ++ tailOps m h n r)) h.st (total m)
   rw [replayAppend,← overwrite]
@@ -85,19 +85,34 @@ theorem entrySafe (e : Provider) (tag : Byte) (pk xs : Option Buffer)
     cases xs with
     | none => exact earlyStop
     | some sig =>
-      simp only [entry,Recovery.recover,if_true]
-      split
-      · exact earlyStop
-      · rename_i ok
-        have eq : n = size m tag.val := by omega
-        have args := allow key sig rfl rfl (by omega) (by omega)
+      have checked : Safe t u a [.fill h.dst n,lookup m tag] ∧
+          Frame (write a h.dst (zeros n)) (write a h.dst (zeros n)) h.st (total m) :=
+        ⟨⟨live,lookupAllowed _ _ _ _,trivial⟩,reflFrame _ _ _⟩
+      by_cases bad : key.length ≠ (layout m).publicBytes ∨
+          sig.length ≠ (layout m).signatureBytes ∨ n = 0
+      · have skip : key.length ≠ (layout m).publicBytes ∨
+            sig.length ≠ (layout m).signatureBytes ∨ n = 0 ∨ n ≠ size m tag.val := by omega
+        simp only [entry,Recovery.recover,if_true,bad,skip]
+        exact earlyStop
+      have kl : key.length = (layout m).publicBytes := by omega
+      have sl : sig.length = (layout m).signatureBytes := by omega
+      have nz : n ≠ 0 := by omega
+      simp only [entry,Recovery.recover,if_true,kl,sl,nz,ne_eq,not_true_eq_false,
+        false_or,if_false]
+      by_cases eq : n = size m tag.val
+      · rw [if_neg (show ¬ n ≠ size m tag.val from fun bad => bad eq),if_neg (show ¬ n ≠ size m tag.val from fun bad => bad eq)]
+        have args := allow key sig rfl rfl kl sl
         cases hp : Wire.profile tag with
-        | none => exact earlyStop
+        | none => exact checked
         | some i =>
           rw [table,hp] at eq
           change n = capacity m i at eq
           subst n
+          have ht := (Wire.profileOnly _ _).mp hp
+          subst tag
           exact candidateSafe e i key sig typed clean args
+      · rw [if_pos eq,if_pos eq]
+        exact checked
 
 #print axioms candidateSafe
 #print axioms entrySafe
