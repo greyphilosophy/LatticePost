@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from memory_bridge import parse, translate, definitions
 from annotate import HERE, ROOT, attach, prepare
 from wp import check_coverage, check_task
 from coverage_report import review
@@ -33,6 +34,18 @@ class VerificationTests(unittest.TestCase):
         for file in list(HERE.glob("*.acsl")) + list((HERE / "include").rglob("*.h")):
             if file != header:
                 self.assertNotRegex(file.read_text(), r"\b(?:axiom|admit)\b")
+
+    def test_typed_translation(self):
+        shift = "(assert (forall ((p addr) (k Int)) (= (shift p k) (addrqtmk (base p) (+ (offset p) k)))))"
+        self.assertIn("⟨p.base, (p.offset + k)⟩", translate("shift'def", shift))
+        for wrong in (shift.replace("shift p k", "shift k p"), shift.replace("+", "*"),
+                      shift.replace("(base p)", "(base z)"), shift + shift):
+            with self.assertRaises(ValueError):
+                translate("shift'def", wrong)
+        with self.assertRaises(ValueError):
+            parse("(select (unclosed)")
+        with self.assertRaises(ValueError):
+            definitions("(declare-sort addr 0)")
 
     def test_overlay_rejects_code(self):
         with self.assertRaises(ValueError):
@@ -84,7 +97,7 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Stale source"):
             review(self.root, 44, src)
         header.write_bytes(original)
-        (folder / "command.json").write_text(json.dumps(["-wp", "-wp-rte", "offline",
+        (folder / "command.json").write_text(json.dumps(["-wp", "-wp-rte", "offline", "-wp-model", "Typed",
                                                         "-DLP_ML_DSA=44"]))
         names = ["frame", "expand_matrix", "xof"]
         (folder / "checked.json").write_text(json.dumps(

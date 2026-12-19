@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import tempfile
 
+import memory_bridge
 from annotate import HERE, prepare
 from flow import TARGET, canonical, extract, generate, require
 from wp import CONVERSIONS, GROUPS, check_coverage
@@ -34,6 +35,7 @@ def review(root, mode, sources):
         if group == "conversions":
             require("-warn-invalid-pointer" in cmd and "-warn-signed-downcast" in cmd,
                     "Missing conversion flags")
+        require(cmd[cmd.index("-wp-model") + 1] == "Typed", "Wrong WP memory model")
         result = read(folder / "checked.json")
         raw = read(folder / "report.json")
         transcript = (folder / "wp.log").read_text()
@@ -52,6 +54,7 @@ def review(root, mode, sources):
         tasks = list((folder / "tasks").rglob("*.why"))
         require(len(tasks) == result["Z3"] + result["CVC4"], "Missing external tasks")
         for path in tasks:
+            require(path.parent == folder / "tasks" / "typed", "Wrong WP task directory")
             require(path.with_suffix(".log").read_bytes().splitlines().count(b"unsat") == 1,
                     f"Missing external proof for {path}")
         if group == "conversions":
@@ -119,6 +122,7 @@ def summarize(root, clang):
                 row = rows.setdefault(m.name, stats.copy())
                 require(row[:3] == stats, "Mode mismatch")
                 row.append(goals)
+    memory_bridge.check(root)
     return render(rows)
 
 
