@@ -1,3 +1,4 @@
+import MemoryInstall
 import KeyAccess
 import KeyMatrix
 import PolyArrays
@@ -9,7 +10,7 @@ open Polynomial Expansion
 open LatticePost.Stream (Byte)
 open Transform (Index)
 
-private def runCase (d : Key.Layout) (l k sk pk : Nat) (bad : Nat → Bool)
+private def runCase (mode : CSource.Recovery.Mode) (d : Key.Layout) (l k sk pk : Nat) (bad : Nat → Bool)
     (word : Nat → Nat) (xs : Array Byte) : IO Unit := do
   let base := sk+pk+64
   if xs.size != base+k*l*1024 || d.n != (l+k)*256 || d.m != k*256 then
@@ -41,7 +42,25 @@ private def runCase (d : Key.Layout) (l k sk pk : Nat) (bad : Nat → Bool)
   let tail := Array.ofFn fun r : Fin k => Arrays.forward fun j => low[r.val*256+j.val]!
   let results := [1] ++ rootTable.toList ++ (List.ofFn digest).map Fin.val ++
     (mat ++ first ++ second ++ tail).toList.flatMap Array.toList
-  IO.println (String.intercalate " " (results.map toString))
+  -- Exercise the Typed chunk representation at an interior object offset.
+  let image : Typed.Image := ⟨fun _ => 165,fun _ => 42,fun _ => 7⟩
+  let p : Typed.Addr := ⟨9,17⟩
+  let pub := (xs.extract sk (sk+pk)).toList
+  let installed : Typed.Data (k*l*256) l k :=
+    ⟨fun j => Fin.ofNat 8380417 (mat[j.val/256]![j.val%256]!),digest,
+      ⟨fun i => Arrays.view first[i.val]!, fun i => Arrays.view second[i.val]!,
+       fun i => Arrays.view tail[i.val]!⟩⟩
+  let heap := Typed.storeKey mode p image installed pub (2^64-1)
+  let loaded := Typed.state mode p heap (k*l*256) l k
+  let roots := List.ofFn fun j : Index => Typed.fetch mode p heap.u32 .key_root j.val
+  let flatten := fun {n : Nat} (v : Fin n → Words) => List.ofFn (Polynomial.flat v)
+  let back := [1] ++ roots ++ (List.ofFn loaded.tr).map Fin.val ++
+    (List.ofFn loaded.a).map Fin.val ++ flatten loaded.vectors.first ++
+    flatten loaded.vectors.second ++ flatten loaded.vectors.tail
+  unless back == results && Typed.firstBytes mode p heap == pub &&
+      Typed.allowance mode p heap == 2^64-1 do
+    throw (IO.userError "Signer memory mismatch")
+  IO.println (String.intercalate " " (back.map toString))
 
 def main (args : List String) : IO Unit := do
   let input ← IO.getStdin
@@ -53,6 +72,6 @@ def main (args : List String) : IO Unit := do
       let some x := token.toNat? | throw (IO.userError "invalid digit")
       if h : x < 256 then xs := xs.push ⟨x,h⟩ else throw (IO.userError "invalid byte")
     match args with
-    | ["44"] => runCase Key.mode44 4 4 2560 1312 shortBad44 shortWord44 xs
-    | ["65"] => runCase Key.mode65 5 6 4032 1952 shortBad65 shortWord65 xs
+    | ["44"] => runCase .small Key.mode44 4 4 2560 1312 shortBad44 shortWord44 xs
+    | ["65"] => runCase .large Key.mode65 5 6 4032 1952 shortBad65 shortWord65 xs
     | _ => throw (IO.userError "expected mode 44 or 65")
